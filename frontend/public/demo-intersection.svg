@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 720" role="img" aria-labelledby="title desc">
+  <title id="title">AI-SSAS 路口車輛軌跡分析示意圖</title>
+  <desc id="desc">俯視城市路口、車道、車輛軌跡與交通衝突標記的示意圖。</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#dce5e3"/><stop offset="1" stop-color="#bccbc7"/></linearGradient>
+    <filter id="shadow"><feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#0f2033" flood-opacity=".18"/></filter>
+    <marker id="arrowCyan" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0L6 3 0 6Z" fill="#17b6bd"/></marker>
+    <marker id="arrowAmber" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0L6 3 0 6Z" fill="#f4a52c"/></marker>
+  </defs>
+  <rect width="1200" height="720" fill="url(#bg)"/>
+  <g opacity=".45" fill="#879b95">
+    <rect x="0" y="0" width="330" height="205"/><rect x="870" y="0" width="330" height="205"/>
+    <rect x="0" y="515" width="330" height="205"/><rect x="870" y="515" width="330" height="205"/>
+  </g>
+  <g fill="#9eb0ab">
+    <rect x="38" y="34" width="250" height="130" rx="8"/><rect x="912" y="35" width="248" height="128" rx="8"/>
+    <rect x="38" y="555" width="250" height="130" rx="8"/><rect x="912" y="555" width="248" height="130" rx="8"/>
+  </g>
+  <path d="M0 250H1200V470H0Z" fill="#3f4a52"/>
+  <path d="M485 0H715V720H485Z" fill="#3f4a52"/>
+  <g stroke="#f5f8fa" stroke-width="5" stroke-dasharray="32 22" opacity=".9">
+    <path d="M0 315H485M715 315H1200M0 405H485M715 405H1200"/>
+    <path d="M550 0V250M550 470V720M650 0V250M650 470V720"/>
+  </g>
+  <g stroke="#f3c74f" stroke-width="4">
+    <path d="M0 355H485M715 355H1200"/><path d="M600 0V250M600 470V720"/>
+  </g>
+  <g fill="#eef3f5" opacity=".92">
+    <g transform="translate(450 220)"><rect width="35" height="8"/><rect y="17" width="35" height="8"/><rect y="34" width="35" height="8"/><rect y="51" width="35" height="8"/></g>
+    <g transform="translate(715 448)"><rect width="35" height="8"/><rect y="17" width="35" height="8"/><rect y="34" width="35" height="8"/><rect y="51" width="35" height="8"/></g>
+    <g transform="translate(455 470) rotate(-90)"><rect width="35" height="8"/><rect y="17" width="35" height="8"/><rect y="34" width="35" height="8"/><rect y="51" width="35" height="8"/></g>
+    <g transform="translate(746 250) rotate(90)"><rect width="35" height="8"/><rect y="17" width="35" height="8"/><rect y="34" width="35" height="8"/><rect y="51" width="35" height="8"/></g>
+  </g>
+  <g filter="url(#shadow)">
+    <g fill="#f8fafc" stroke="#152b49" stroke-width="4">
+      <rect x="205" y="286" width="58" height="32" rx="9"/><rect x="780" y="387" width="58" height="32" rx="9"/>
+      <rect x="622" y="93" width="32" height="58" rx="9"/><rect x="532" y="558" width="32" height="58" rx="9"/>
+    </g>
+    <g fill="#17b6bd"><rect x="375" y="378" width="58" height="32" rx="9"/><rect x="532" y="168" width="32" height="58" rx="9"/></g>
+    <g fill="#f4a52c"><rect x="741" y="287" width="58" height="32" rx="9"/><rect x="623" y="504" width="32" height="58" rx="9"/></g>
+  </g>
+  <path d="M130 392C350 392 440 392 520 345C585 308 620 250 620 110" fill="none" stroke="#17b6bd" stroke-width="9" stroke-linecap="round" opacity=".9" marker-end="url(#arrowCyan)"/>
+  <path d="M1070 302C850 302 720 302 640 355C585 392 552 475 552 650" fill="none" stroke="#f4a52c" stroke-width="9" stroke-linecap="round" opacity=".9" marker-end="url(#arrowAmber)"/>
+  <g transform="translate(598 350)">
+    <circle r="44" fill="#d84747" opacity=".2"/><circle r="27" fill="#d84747"/><path d="M-8-8L8 8M8-8L-8 8" stroke="#fff" stroke-width="6" stroke-linecap="round"/>
+  </g>
+  <g transform="translate(38 38)" filter="url(#shadow)">
+    <rect width="308" height="92" rx="14" fill="#102945" opacity=".94"/>
+    <text x="22" y="34" fill="#7fe1e4" font-family="Arial,sans-serif" font-size="15" font-weight="700" letter-spacing="2">DEMO ANALYSIS</text>
+    <text x="22" y="65" fill="#fff" font-family="Arial,sans-serif" font-size="22" font-weight="700">車輛軌跡與交叉衝突</text>
+  </g>
+  <g transform="translate(850 587)" filter="url(#shadow)">
+    <rect width="312" height="95" rx="14" fill="#fff" opacity=".94"/>
+    <circle cx="28" cy="29" r="6" fill="#17b6bd"/><text x="45" y="34" fill="#23384f" font-family="Arial,sans-serif" font-size="15">車輛 A 軌跡</text>
+    <circle cx="28" cy="65" r="6" fill="#f4a52c"/><text x="45" y="70" fill="#23384f" font-family="Arial,sans-serif" font-size="15">車輛 B 軌跡</text>
+    <circle cx="178" cy="47" r="6" fill="#d84747"/><text x="195" y="52" fill="#23384f" font-family="Arial,sans-serif" font-size="15">衝突點</text>
+  </g>
+</svg>

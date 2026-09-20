@@ -1,0 +1,19 @@
+[Unit]
+Description=AI-SSAS Project video thumbnail backfill
+After=postgresql.service
+
+[Service]
+Type=oneshot
+User=eric
+Group=eric
+WorkingDirectory=/var/www/ssas
+EnvironmentFile=/etc/ssas/ssas-api.env
+EnvironmentFile=/etc/ssas/ssas-worker.env
+ExecStart=/home/eric/anaconda3/envs/earth/bin/python /var/www/ssas/workers/backfill_project_thumbnails.py --apply
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=read-only
+ReadOnlyPaths=/var/www/ssas /etc/ssas
+ReadWritePaths=/home/eric/data/trans
+

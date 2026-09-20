@@ -1,0 +1,15 @@
+# OC-SORT settings for the real-time 3.75 FPS Songshan camera.
+tracker_type: ocsort
+track_high_thresh: 0.25
+track_low_thresh: 0.10
+new_track_thresh: 0.25
+# Keep a raw track through about four seconds of red-light queue occlusion.
+# The stable-ID layer still uses tighter geometry and boundary retirement.
+track_buffer: 15
+match_thresh: 0.90
+fuse_score: true
+
+# Roughly 0.8 seconds of motion history at 3.75 FPS.
+delta_t: 3
+inertia: 0.2
+use_byte: true

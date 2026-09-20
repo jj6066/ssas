@@ -1,0 +1,394 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-ssas.example/schemas/run-manifest/1.0.0",
+  "title": "AI-SSAS ProcessingRun Manifest",
+  "description": "Immutable, machine-readable handoff from an AI-SSAS processing run to the Application API.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "run_id",
+    "project_id",
+    "site_id",
+    "calibration_id",
+    "status",
+    "generated_at",
+    "source_video",
+    "software",
+    "analysis",
+    "stages",
+    "artifacts",
+    "record_sets",
+    "registration",
+    "qa"
+  ],
+  "properties": {
+    "schema_version": { "const": "1.0.0" },
+    "run_id": { "$ref": "#/$defs/id" },
+    "project_id": { "$ref": "#/$defs/id" },
+    "site_id": { "$ref": "#/$defs/id" },
+    "calibration_id": { "$ref": "#/$defs/id" },
+    "status": { "$ref": "#/$defs/run_status" },
+    "generated_at": { "$ref": "#/$defs/timestamp" },
+    "source_video": { "$ref": "#/$defs/source_video" },
+    "software": { "$ref": "#/$defs/software" },
+    "analysis": { "$ref": "#/$defs/analysis" },
+    "stages": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/stage" }
+    },
+    "artifacts": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/artifact" }
+    },
+    "record_sets": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/record_set" }
+    },
+    "registration": { "$ref": "#/$defs/registration" },
+    "qa": { "$ref": "#/$defs/qa" }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "status": { "const": "approved" } } },
+      "then": { "properties": { "qa": { "properties": { "status": { "const": "approved" } } } } }
+    },
+    {
+      "if": { "properties": { "qa": { "properties": { "status": { "const": "approved" } } } } },
+      "then": { "properties": { "status": { "const": "approved" } } }
+    }
+  ],
+  "$defs": {
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "checksum": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["algorithm", "value"],
+      "properties": {
+        "algorithm": { "enum": ["sha256", "sha512"] },
+        "value": {
+          "type": "string",
+          "pattern": "^[a-fA-F0-9]{64}([a-fA-F0-9]{64})?$"
+        }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "algorithm": { "const": "sha256" } } },
+          "then": { "properties": { "value": { "minLength": 64, "maxLength": 64 } } }
+        },
+        {
+          "if": { "properties": { "algorithm": { "const": "sha512" } } },
+          "then": { "properties": { "value": { "minLength": 128, "maxLength": 128 } } }
+        }
+      ]
+    },
+    "run_status": {
+      "enum": [
+        "uploading",
+        "uploaded",
+        "queued",
+        "processing",
+        "qa_required",
+        "approved",
+        "failed",
+        "superseded"
+      ]
+    },
+    "source_video": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "asset_id",
+        "storage_key",
+        "checksum",
+        "mime",
+        "size_bytes",
+        "width_px",
+        "height_px",
+        "fps",
+        "frame_count",
+        "duration_seconds",
+        "time_source"
+      ],
+      "properties": {
+        "asset_id": { "$ref": "#/$defs/id" },
+        "storage_key": { "$ref": "#/$defs/storage_key" },
+        "checksum": { "$ref": "#/$defs/checksum" },
+        "mime": { "type": "string", "pattern": "^video/[-+.A-Za-z0-9]+$" },
+        "size_bytes": { "type": "integer", "minimum": 1 },
+        "width_px": { "type": "integer", "minimum": 1 },
+        "height_px": { "type": "integer", "minimum": 1 },
+        "fps": { "type": "number", "exclusiveMinimum": 0 },
+        "frame_count": { "type": "integer", "minimum": 1 },
+        "duration_seconds": { "type": "number", "exclusiveMinimum": 0 },
+        "captured_at": {
+          "oneOf": [{ "$ref": "#/$defs/timestamp" }, { "type": "null" }]
+        },
+        "time_source": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["method"],
+          "properties": {
+            "method": {
+              "enum": [
+                "container_fps",
+                "burned_in_clock",
+                "frame_timestamps",
+                "external_clock",
+                "unknown"
+              ]
+            },
+            "artifact_id": { "$ref": "#/$defs/id" },
+            "notes": { "type": "string", "maxLength": 2000 }
+          }
+        }
+      }
+    },
+    "software": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["git_commit", "repository", "runtime"],
+      "properties": {
+        "git_commit": { "type": "string", "pattern": "^[a-fA-F0-9]{7,64}$" },
+        "repository": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "runtime": {
+          "type": "object",
+          "additionalProperties": { "type": ["string", "number", "boolean", "null"] },
+          "required": ["python"],
+          "properties": {
+            "python": { "type": "string", "minLength": 1 },
+            "cuda": { "type": ["string", "null"] },
+            "worker_image": { "type": ["string", "null"] }
+          }
+        }
+      }
+    },
+    "analysis": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["model", "tracker", "parameters"],
+      "properties": {
+        "model": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["name", "version"],
+          "properties": {
+            "name": { "type": "string", "minLength": 1 },
+            "version": { "type": "string", "minLength": 1 },
+            "checksum": { "$ref": "#/$defs/checksum" }
+          }
+        },
+        "tracker": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["name", "version", "configuration"],
+          "properties": {
+            "name": { "type": "string", "minLength": 1 },
+            "version": { "type": "string", "minLength": 1 },
+            "configuration": { "$ref": "#/$defs/json_object" }
+          }
+        },
+        "parameters": { "$ref": "#/$defs/json_object" },
+        "metric_registry_version": { "type": ["string", "null"] }
+      }
+    },
+    "stage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "sequence",
+        "attempt",
+        "status",
+        "started_at",
+        "finished_at",
+        "warnings",
+        "errors",
+        "quality_summary"
+      ],
+      "properties": {
+        "name": {
+          "enum": ["geocord", "track_oc", "verify", "kinematics", "conflicts", "report"]
+        },
+        "sequence": { "type": "integer", "minimum": 1 },
+        "attempt": { "type": "integer", "minimum": 1 },
+        "status": { "enum": ["queued", "running", "succeeded", "failed", "cancelled", "skipped"] },
+        "started_at": {
+          "oneOf": [{ "$ref": "#/$defs/timestamp" }, { "type": "null" }]
+        },
+        "finished_at": {
+          "oneOf": [{ "$ref": "#/$defs/timestamp" }, { "type": "null" }]
+        },
+        "warnings": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/notice" }
+        },
+        "errors": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/error" }
+        },
+        "quality_summary": { "$ref": "#/$defs/json_object" }
+      }
+    },
+    "notice": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code", "message"],
+      "properties": {
+        "code": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "message": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "details": { "$ref": "#/$defs/json_object" }
+      }
+    },
+    "error": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code", "category", "retryable", "message"],
+      "properties": {
+        "code": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "category": {
+          "enum": [
+            "input_invalid",
+            "calibration_invalid",
+            "resource_exhausted",
+            "dependency_unavailable",
+            "worker_crash",
+            "timeout",
+            "cancelled",
+            "internal"
+          ]
+        },
+        "retryable": { "type": "boolean" },
+        "message": { "type": "string", "minLength": 1, "maxLength": 4000 },
+        "details": { "$ref": "#/$defs/json_object" }
+      }
+    },
+    "artifact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "artifact_id",
+        "type",
+        "stage",
+        "storage_key",
+        "checksum",
+        "size_bytes",
+        "mime",
+        "access",
+        "version"
+      ],
+      "properties": {
+        "artifact_id": { "$ref": "#/$defs/id" },
+        "type": {
+          "enum": [
+            "source_video",
+            "proxy_video",
+            "aerial_map",
+            "calibration",
+            "camera_registration",
+            "frame_timestamps",
+            "tracking_video",
+            "trajectory_video",
+            "trajectory_data",
+            "conflict_evidence",
+            "sqlite_snapshot",
+            "csv",
+            "report_pdf",
+            "report_data",
+            "log",
+            "other"
+          ]
+        },
+        "stage": {
+          "enum": ["upload", "geocord", "track_oc", "verify", "kinematics", "conflicts", "report"]
+        },
+        "storage_key": { "$ref": "#/$defs/storage_key" },
+        "checksum": { "$ref": "#/$defs/checksum" },
+        "size_bytes": { "type": "integer", "minimum": 0 },
+        "mime": { "type": "string", "pattern": "^[^/\\s]+/[^\\s]+$" },
+        "access": { "enum": ["private", "reviewer", "project", "downloadable"] },
+        "version": { "type": "integer", "minimum": 1 },
+        "metadata": { "$ref": "#/$defs/json_object" }
+      }
+    },
+    "storage_key": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1024,
+      "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$))[^\\\\]+$"
+    },
+    "record_set": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "row_count",
+        "id_count",
+        "synthetic_ratio",
+        "interpolation_ratio",
+        "thresholds"
+      ],
+      "properties": {
+        "name": { "enum": ["carlist", "carlist1", "kinematics", "conflicts"] },
+        "row_count": { "type": "integer", "minimum": 0 },
+        "id_count": { "type": "integer", "minimum": 0 },
+        "synthetic_ratio": { "type": "number", "minimum": 0, "maximum": 1 },
+        "interpolation_ratio": { "type": "number", "minimum": 0, "maximum": 1 },
+        "thresholds": { "$ref": "#/$defs/json_object" },
+        "quality_summary": { "$ref": "#/$defs/json_object" }
+      }
+    },
+    "registration": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "matches", "inliers", "inlier_ratio", "rmse_px"],
+      "properties": {
+        "status": { "enum": ["not_required", "not_available", "passed", "warning", "failed"] },
+        "matches": { "type": "integer", "minimum": 0 },
+        "inliers": { "type": "integer", "minimum": 0 },
+        "inlier_ratio": { "type": "number", "minimum": 0, "maximum": 1 },
+        "rmse_px": { "type": ["number", "null"], "minimum": 0 },
+        "thresholds": { "$ref": "#/$defs/json_object" },
+        "warnings": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/notice" }
+        }
+      }
+    },
+    "qa": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "reviewer", "reviewed_at", "reason"],
+      "properties": {
+        "status": { "enum": ["pending", "changes_requested", "approved", "rejected"] },
+        "reviewer": { "type": ["string", "null"], "maxLength": 128 },
+        "reviewed_at": {
+          "oneOf": [{ "$ref": "#/$defs/timestamp" }, { "type": "null" }]
+        },
+        "reason": { "type": ["string", "null"], "maxLength": 4000 }
+      }
+    },
+    "json_value": {
+      "oneOf": [
+        { "type": ["string", "number", "integer", "boolean", "null"] },
+        { "type": "array", "items": { "$ref": "#/$defs/json_value" } },
+        { "$ref": "#/$defs/json_object" }
+      ]
+    },
+    "json_object": {
+      "type": "object",
+      "additionalProperties": { "$ref": "#/$defs/json_value" }
+    }
+  }
+}

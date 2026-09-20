@@ -1,0 +1,21 @@
+# Deep OC-SORT settings for the fixed 7.5 FPS Songshan road camera.
+tracker_type: deepocsort
+track_high_thresh: 0.15
+track_low_thresh: 0.05
+new_track_thresh: 0.15
+track_buffer: 30
+match_thresh: 0.9
+fuse_score: true
+
+# Observation-centric motion association.
+delta_t: 3
+inertia: 0.2
+use_byte: true
+
+# The camera is fixed; appearance assists re-association after missed frames.
+gmc_method: none
+with_reid: true
+model: auto
+proximity_thresh: 0.3
+appearance_thresh: 0.75
+alpha_fixed_emb: 0.95

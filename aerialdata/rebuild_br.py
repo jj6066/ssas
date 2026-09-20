@@ -1,0 +1,195 @@
+#!/usr/bin/env python3
+"""Recalculate only current BR from physical speed/time and current TTC events."""
+
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+import shutil
+from typing import Any
+from uuid import UUID
+
+from fhwa_ttc import METHOD as TTC_METHOD
+from publish_safety_result import publish_result
+from rebuild_physical_safety import connect, export_physical_csv, load_source, run_calculator
+from safety_lineage import require_matching_physical_lineage
+from video_br import METHOD as BR_METHOD
+
+
+def compute(
+    analysis_root: Path,
+    source_csv: Path,
+    ttc_result_dir: Path,
+    output: Path,
+    source: dict[str, Any],
+    *,
+    source_conflict_version: int,
+) -> None:
+    run_calculator(
+        analysis_root,
+        "video_br.py",
+        "--normalized-csv",
+        source_csv,
+        "--ttc-result-dir",
+        ttc_result_dir,
+        "--output-dir",
+        output / "br",
+        "--fps",
+        source["fps"],
+        "--grid-meters",
+        source["grid_meters"],
+        "--source-conflict-version",
+        source_conflict_version,
+    )
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--run-id", type=UUID, required=True)
+    parser.add_argument("--ttc-result-dir", type=Path, required=True)
+    parser.add_argument("--output-dir", type=Path, required=True)
+    parser.add_argument("--publish", action="store_true")
+    parser.add_argument("--dry-run-publish", action="store_true")
+    parser.add_argument("--reuse-output", action="store_true")
+    arguments = parser.parse_args()
+    if arguments.publish and arguments.dry_run_publish:
+        parser.error("--publish and --dry-run-publish are mutually exclusive")
+
+    analysis_root = Path(__file__).resolve().parent
+    ttc_result_dir = arguments.ttc_result_dir.resolve()
+    output = arguments.output_dir.resolve()
+    if output.exists() and not arguments.reuse_output:
+        shutil.rmtree(output)
+    output.mkdir(parents=True, exist_ok=True)
+
+    ttc_summary = json.loads(
+        (ttc_result_dir / "summary.json").read_text(encoding="utf-8")
+    )
+    if ttc_summary.get("method") != TTC_METHOD:
+        raise ValueError("BR rebuild requires current stable vehicle-pose TTC")
+
+    with connect() as connection:
+        source = load_source(connection, arguments.run_id)
+        current = connection.execute(
+            """
+            SELECT conflict.id AS conflict_id, conflict.version AS conflict_version,
+                   conflict.parameters AS conflict_parameters,
+                   ttc.id AS ttc_id, ttc.method AS ttc_method,
+                   ttc.parameters AS ttc_parameters
+            FROM analysis.conflict_analysis_run AS conflict
+            JOIN analysis.ttc_analysis_run AS ttc
+              ON ttc.id=(conflict.parameters->>'ttc_analysis_run_id')::uuid
+             AND ttc.run_id=conflict.run_id AND ttc.status='succeeded'
+            WHERE conflict.run_id=%s AND conflict.status='succeeded'
+            ORDER BY conflict.version DESC LIMIT 1
+            """,
+            (arguments.run_id,),
+        ).fetchone()
+        if not current:
+            raise ValueError("Run has no current succeeded TTC/Conflict result")
+        if current["ttc_method"] != TTC_METHOD:
+            raise ValueError("current database TTC is not the stable vehicle-pose method")
+        require_matching_physical_lineage(
+            ttc_summary,
+            {"parameters": current["conflict_parameters"]},
+            {"parameters": current["ttc_parameters"]},
+        )
+
+        source_csv = output / "physical-kinematics.csv"
+        required = (
+            source_csv,
+            output / "br" / "summary.json",
+            output / "br" / "results.json",
+            output / "br" / "samples.json",
+        )
+        if arguments.reuse_output:
+            missing = [str(path) for path in required if not path.is_file()]
+            if missing:
+                raise FileNotFoundError(
+                    "--reuse-output requires complete prior output: " + ", ".join(missing)
+                )
+            exported = sum(1 for _ in source_csv.open(encoding="utf-8")) - 1
+        else:
+            exported = export_physical_csv(
+                connection,
+                arguments.run_id,
+                source,
+                source_csv,
+            )
+            compute(
+                analysis_root,
+                source_csv,
+                ttc_result_dir,
+                output,
+                source,
+                source_conflict_version=int(current["conflict_version"]),
+            )
+
+        br_summary = json.loads(
+            (output / "br" / "summary.json").read_text(encoding="utf-8")
+        )
+        if br_summary.get("method") != BR_METHOD:
+            raise ValueError("BR output method mismatch")
+        require_matching_physical_lineage(
+            br_summary,
+            ttc_summary,
+            {"parameters": current["conflict_parameters"]},
+            {"parameters": current["ttc_parameters"]},
+        )
+        result: dict[str, Any] = {
+            "run_id": str(arguments.run_id),
+            "source_conflict_analysis_run_id": str(current["conflict_id"]),
+            "source_ttc_analysis_run_id": str(current["ttc_id"]),
+            "physical_track_run_id": str(source["physical_track_run_id"]),
+            "physical_kinematics_run_id": str(source["physical_kinematics_run_id"]),
+            "time_basis_id": str(source["time_basis_id"]),
+            "exported_samples": exported,
+            "br_method": BR_METHOD,
+            "br": br_summary,
+        }
+        if arguments.publish or arguments.dry_run_publish:
+            with connection.transaction(force_rollback=arguments.dry_run_publish):
+                publication = publish_result(
+                    connection,
+                    "br",
+                    arguments.run_id,
+                    output / "br",
+                )
+                result[
+                    "publish_dry_run" if arguments.dry_run_publish else "published"
+                ] = publication
+        current_br = connection.execute(
+            """
+            SELECT id,version,status,method,source_signature
+            FROM analysis.br_analysis_run
+            WHERE run_id=%s
+            """,
+            (arguments.run_id,),
+        ).fetchone()
+        result["current_database_result"] = dict(current_br) if current_br else None
+        (output / "rebuild-summary.json").write_text(
+            json.dumps(result, ensure_ascii=False, indent=2, default=str) + "\n",
+            encoding="utf-8",
+        )
+
+    print(
+        json.dumps(
+            {
+                "run_id": result["run_id"],
+                "exported_samples": result["exported_samples"],
+                "event_count": br_summary["event_count"],
+                "computed_event_total": br_summary["computed_event_total"],
+                "sample_count": br_summary["sample_count"],
+                "published": bool(arguments.publish),
+                "publish_dry_run": bool(arguments.dry_run_publish),
+            },
+            ensure_ascii=False,
+            indent=2,
+        )
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

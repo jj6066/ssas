@@ -1,0 +1,82 @@
+{
+  "raw_id": 29,
+  "ultralytics_version": "8.4.126",
+  "official_configuration": {
+    "fps": 3.75,
+    "max_hist": 5,
+    "meter_per_pixel": 0.05,
+    "max_speed": 120.0
+  },
+  "official_formula_details": {
+    "first_frame": 235,
+    "last_frame": 239,
+    "pixel_distance": 21.95449840010015,
+    "seconds_from_fps": 1.0666666666666667,
+    "raw_speed_kph": 3.7048216050169005,
+    "locked_integer_speed_kph": 3
+  },
+  "clock_transition_frames": [
+    225,
+    230,
+    235,
+    239,
+    244,
+    248,
+    252,
+    256,
+    260,
+    264,
+    268,
+    271,
+    275,
+    278,
+    282,
+    286,
+    289,
+    293
+  ],
+  "first_window_actual_clock_seconds": 0.9750000000000001,
+  "first_window_ground_distance_meters": 3.698372250093734,
+  "local_effective_meter_per_pixel": 0.16845623993289974,
+  "line_crossing_benchmark": {
+    "distance_meters": 75.55,
+    "first_crossing_clock_seconds": 1.7291155502478919,
+    "last_crossing_clock_seconds": 13.726457903733035,
+    "elapsed_clock_seconds": 11.997342353485143,
+    "average_speed_kph": 22.67002074180135
+  },
+  "meter_per_pixel_needed_for_yolo_target_kph": {
+    "30": 0.404877794377135,
+    "40": 0.5398370591695133,
+    "50": 0.6747963239618917,
+    "60": 0.80975558875427
+  },
+  "comparison": {
+    "ultralytics_official_locked": {
+      "speed_kph": 3.0,
+      "unrounded_speed_kph": 3.7048216050169005,
+      "time_source": "frame_delta / container_fps",
+      "distance_source": "bbox_center_pixels * 0.05 m/pixel"
+    },
+    "ultralytics_default_scale_actual_clock": {
+      "speed_kph": 4.053138166172335,
+      "time_source": "burned-in clock transitions",
+      "distance_source": "bbox_center_pixels * 0.05 m/pixel"
+    },
+    "ultralytics_locally_calibrated_fps": {
+      "speed_kph": 12.482006344066352,
+      "time_source": "frame_delta / container_fps",
+      "distance_source": "bbox pixels * local effective 0.168456 m/pixel"
+    },
+    "homography_first_window_actual_clock": {
+      "speed_kph": 13.655528308038402,
+      "time_source": "burned-in clock transitions",
+      "distance_source": "registered bbox bottom-center homography"
+    },
+    "control_lines_actual_clock": {
+      "speed_kph": 22.67002074180135,
+      "time_source": "burned-in clock line-crossing time",
+      "distance_source": "WGS84-calibrated LT-RT/LB-RB distance"
+    }
+  }
+}

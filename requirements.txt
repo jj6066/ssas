@@ -1,0 +1,30 @@
+# Core numerical and geospatial analysis
+Pillow
+shapely
+opencv-python
+pandas
+numpy
+folium
+bokeh
+geographiclib
+matplotlib
+jsonschema>=4.18
+
+# Detection and tracking. The production worker must install a PyTorch build
+# matching the host's CUDA driver before installing Ultralytics.
+torch
+ultralytics
+
+# SUMO's traci module is provided by the OS SUMO installation and discovered
+# from SUMO_HOME or /usr/share/sumo/tools by replaytrajectory.py.
+
+fastapi>=0.115,<1
+uvicorn[standard]>=0.34,<1
+psycopg[binary,pool]>=3.2,<4
+argon2-cffi>=23.1,<26
+PyJWT>=2.10,<3
+httpx>=0.28,<1
+email-validator>=2.2,<3
+
+# Canonical backend/analysis verification runner.
+pytest>=8,<9

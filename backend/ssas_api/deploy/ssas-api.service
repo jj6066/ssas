@@ -1,0 +1,28 @@
+[Unit]
+Description=AI-SSAS Application API
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=www-data
+Group=www-data
+SupplementaryGroups=eric
+WorkingDirectory=/opt/ssas-api
+EnvironmentFile=/etc/ssas/ssas-api.env
+ExecStart=/home/eric/anaconda3/envs/earth/bin/python -m uvicorn ssas_api.main:app --host 127.0.0.1 --port 8000 --workers 2 --proxy-headers --forwarded-allow-ips=127.0.0.1
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/home/eric/data/trans
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+
+[Install]
+WantedBy=multi-user.target

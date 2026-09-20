@@ -1,0 +1,26 @@
+{
+  "exported_at": "2026-09-01T00:00:00+08:00",
+  "source": "Base44 AI-SSAS Site entity",
+  "sites": [
+    {
+      "legacy_base44_id": "6a93d6c24d58f985d28e8e4a",
+      "name": "臺中市文心路三段",
+      "address": "臺中市文心路三段",
+      "latitude": 24.170964,
+      "longitude": 120.659076,
+      "status": "active",
+      "created_date": "2026-08-30T07:07:46.020000",
+      "updated_date": "2026-08-30T07:07:46.020000"
+    },
+    {
+      "legacy_base44_id": "6a8efea2ffb27158a1e01d90",
+      "name": "九如二路博愛路",
+      "address": "807高雄市三民區九如二路",
+      "latitude": 22.641935,
+      "longitude": 120.302688,
+      "status": "active",
+      "created_date": "2026-08-26T14:56:34.137000",
+      "updated_date": "2026-08-26T14:56:34.137000"
+    }
+  ]
+}

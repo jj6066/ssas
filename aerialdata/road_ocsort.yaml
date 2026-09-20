@@ -1,0 +1,13 @@
+# OC-SORT settings for the fixed 18 FPS Shixian road camera.
+tracker_type: ocsort
+track_high_thresh: 0.25
+track_low_thresh: 0.10
+new_track_thresh: 0.25
+track_buffer: 90
+match_thresh: 0.90
+fuse_score: true
+
+# Smooth the motion direction over several frames; use the low-score pass.
+delta_t: 5
+inertia: 0.2
+use_byte: true

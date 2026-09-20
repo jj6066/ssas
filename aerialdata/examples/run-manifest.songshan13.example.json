@@ -1,0 +1,266 @@
+{
+  "schema_version": "1.0.0",
+  "run_id": "run-songshan13-001",
+  "project_id": "project-songshan13-2026-08-31",
+  "site_id": "site-songshan13",
+  "calibration_id": "cal-songshan13-v1",
+  "status": "qa_required",
+  "generated_at": "2026-08-31T10:30:00+08:00",
+  "source_video": {
+    "asset_id": "video-songshan13-001",
+    "storage_key": "sites/site-songshan13/projects/project-songshan13-2026-08-31/videos/video-songshan13-001/source/v1/songshan13.mp4",
+    "checksum": {
+      "algorithm": "sha256",
+      "value": "1111111111111111111111111111111111111111111111111111111111111111"
+    },
+    "mime": "video/mp4",
+    "size_bytes": 123456789,
+    "width_px": 1920,
+    "height_px": 1080,
+    "fps": 3.75,
+    "frame_count": 13443,
+    "duration_seconds": 3584.8,
+    "captured_at": null,
+    "time_source": {
+      "method": "unknown",
+      "notes": "Example only. A burned-in-clock frame_timestamps artifact is required before physical speed is approved."
+    }
+  },
+  "software": {
+    "git_commit": "0123456789abcdef0123456789abcdef01234567",
+    "repository": "aerialdata8",
+    "runtime": {
+      "python": "3.12",
+      "cuda": "example",
+      "worker_image": null
+    }
+  },
+  "analysis": {
+    "model": {
+      "name": "yolo26m",
+      "version": "example",
+      "checksum": {
+        "algorithm": "sha256",
+        "value": "2222222222222222222222222222222222222222222222222222222222222222"
+      }
+    },
+    "tracker": {
+      "name": "OC-SORT",
+      "version": "example",
+      "configuration": {
+        "config_file": "road_ocsort_songshan13.yaml",
+        "confidence": 0.1,
+        "iou": 0.45
+      }
+    },
+    "parameters": {
+      "verify": {
+        "grid_meters": 0.03,
+        "time_system": "time_seconds=id/fps"
+      },
+      "kinematics": {
+        "smoothing_method": "weighted_local_polynomial",
+        "window_frames": 7,
+        "polynomial_order": 2,
+        "interpolated_weight": 0.25
+      }
+    },
+    "metric_registry_version": null
+  },
+  "stages": [
+    {
+      "name": "geocord",
+      "sequence": 1,
+      "attempt": 1,
+      "status": "succeeded",
+      "started_at": "2026-08-31T08:00:00+08:00",
+      "finished_at": "2026-08-31T08:05:00+08:00",
+      "warnings": [],
+      "errors": [],
+      "quality_summary": {
+        "mapping_created": true
+      }
+    },
+    {
+      "name": "track_oc",
+      "sequence": 2,
+      "attempt": 1,
+      "status": "succeeded",
+      "started_at": "2026-08-31T08:05:00+08:00",
+      "finished_at": "2026-08-31T09:30:00+08:00",
+      "warnings": [],
+      "errors": [],
+      "quality_summary": {
+        "raw_ids": 1392,
+        "carlist_rows": 92991
+      }
+    },
+    {
+      "name": "verify",
+      "sequence": 3,
+      "attempt": 1,
+      "status": "succeeded",
+      "started_at": "2026-08-31T09:30:00+08:00",
+      "finished_at": "2026-08-31T09:40:00+08:00",
+      "warnings": [],
+      "errors": [],
+      "quality_summary": {
+        "normalized_ids": 566,
+        "carlist1_rows": 81893
+      }
+    },
+    {
+      "name": "kinematics",
+      "sequence": 4,
+      "attempt": 1,
+      "status": "succeeded",
+      "started_at": "2026-08-31T09:40:00+08:00",
+      "finished_at": "2026-08-31T09:45:00+08:00",
+      "warnings": [
+        {
+          "code": "TIME_SOURCE_UNVERIFIED",
+          "message": "Physical speed is not approvable until frame timestamps are derived from the burned-in clock."
+        }
+      ],
+      "errors": [],
+      "quality_summary": {
+        "vehicles": 566
+      }
+    },
+    {
+      "name": "conflicts",
+      "sequence": 5,
+      "attempt": 1,
+      "status": "skipped",
+      "started_at": null,
+      "finished_at": null,
+      "warnings": [],
+      "errors": [],
+      "quality_summary": {
+        "reason": "Metric Registry has not been approved"
+      }
+    },
+    {
+      "name": "report",
+      "sequence": 6,
+      "attempt": 1,
+      "status": "skipped",
+      "started_at": null,
+      "finished_at": null,
+      "warnings": [],
+      "errors": [],
+      "quality_summary": {
+        "reason": "Run is awaiting QA"
+      }
+    }
+  ],
+  "artifacts": [
+    {
+      "artifact_id": "artifact-aerialmap",
+      "type": "aerial_map",
+      "stage": "geocord",
+      "storage_key": "sites/site-songshan13/projects/project-songshan13-2026-08-31/runs/run-songshan13-001/geocord/artifact-aerialmap/v1/aerialmap.jpg",
+      "checksum": {
+        "algorithm": "sha256",
+        "value": "3333333333333333333333333333333333333333333333333333333333333333"
+      },
+      "size_bytes": 123456,
+      "mime": "image/jpeg",
+      "access": "reviewer",
+      "version": 1,
+      "metadata": {
+        "coordinate_system": "aerial grid",
+        "grid_meters": 0.03
+      }
+    },
+    {
+      "artifact_id": "artifact-sqlite",
+      "type": "sqlite_snapshot",
+      "stage": "kinematics",
+      "storage_key": "sites/site-songshan13/projects/project-songshan13-2026-08-31/runs/run-songshan13-001/kinematics/artifact-sqlite/v1/songshan13.db",
+      "checksum": {
+        "algorithm": "sha256",
+        "value": "4444444444444444444444444444444444444444444444444444444444444444"
+      },
+      "size_bytes": 98765432,
+      "mime": "application/vnd.sqlite3",
+      "access": "downloadable",
+      "version": 1,
+      "metadata": {
+        "tables": ["carlist", "carlist1", "kinematics_runs", "kinematics_tracks", "kinematics_samples"]
+      }
+    }
+  ],
+  "record_sets": [
+    {
+      "name": "carlist",
+      "row_count": 92991,
+      "id_count": 1392,
+      "synthetic_ratio": 0.0,
+      "interpolation_ratio": 0.0,
+      "thresholds": {
+        "confidence": 0.1,
+        "iou": 0.45
+      },
+      "quality_summary": {}
+    },
+    {
+      "name": "carlist1",
+      "row_count": 81893,
+      "id_count": 566,
+      "synthetic_ratio": 0.0,
+      "interpolation_ratio": 0.0,
+      "thresholds": {
+        "source": "carlist1_meta"
+      },
+      "quality_summary": {
+        "values_are_examples_until_read_from_the_case_database": true
+      }
+    },
+    {
+      "name": "kinematics",
+      "row_count": 81893,
+      "id_count": 566,
+      "synthetic_ratio": 0.0,
+      "interpolation_ratio": 0.0,
+      "thresholds": {
+        "maximum_speed_mps": 30.0,
+        "maximum_acceleration_mps2": 10.0
+      },
+      "quality_summary": {
+        "time_source_approved": false
+      }
+    },
+    {
+      "name": "conflicts",
+      "row_count": 0,
+      "id_count": 0,
+      "synthetic_ratio": 0.0,
+      "interpolation_ratio": 0.0,
+      "thresholds": {},
+      "quality_summary": {
+        "stage_skipped": true
+      }
+    }
+  ],
+  "registration": {
+    "status": "not_available",
+    "matches": 0,
+    "inliers": 0,
+    "inlier_ratio": 0.0,
+    "rmse_px": null,
+    "thresholds": {},
+    "warnings": [
+      {
+        "code": "REGISTRATION_METRICS_NOT_IMPORTED",
+        "message": "Populate registration metrics from camera_registration.json before approval."
+      }
+    ]
+  },
+  "qa": {
+    "status": "pending",
+    "reviewer": null,
+    "reviewed_at": null,
+    "reason": null
+  }
+}

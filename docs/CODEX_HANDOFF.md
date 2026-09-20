@@ -1,0 +1,4701 @@
+# AI-SSAS Codex handoff
+
+Last updated: 2026-09-14 Asia/Taipei (reboot handoff)
+
+## Daily record — 2026-09-15 (failed analysis retry correction — paused)
+
+### Status
+
+The `Run status 不允許重算安全指標: queued` source defect is corrected in the
+Worker source and verified, but not yet activated.  Failed Songshan analyses
+will retain their original Run IDs: the Worker now physically clears only each
+failed Run's derived rows, recreates its Job, and atomically transitions that
+same Run to `processing` when the Job is claimed.  The original first-frame
+thumbnail backfill succeeded.  Recovery is now event-driven: immediately after
+a known recoverable Job failure it performs this same-Run reset once; it does
+not continuously scan failed jobs.
+
+### Previous-day carry-over
+
+The physical no-SUMO Pipeline required a confirmed time basis for a newly
+uploaded Project.  Automatic container-time basis source code and the initial
+thumbnail backfill were deployed.  The old retry code incorrectly reused a
+failed Run by changing its status, which is incompatible with safety
+publication requirements.
+
+### Today's objective
+
+Keep the original Project/Site/Run identity while deleting only the failed
+Run's derived database data and restarting analysis from YOLO.
+
+### Completed work
+
+- Confirmed from Worker logs that two jobs reached the former time-basis error,
+  were retried, then failed on stop parameters and later on queued safety
+  publication.
+- Confirmed thumbnail backfill succeeded for source Artifact
+  `f56b4760-7562-4a2e-a464-56be4cb978e2`.
+- Added default stop-and-go values in source (0.8 m/s, 3 s, 1 s, 1.5 m/s,
+  2 s), with non-null manually configured observation-window values taking
+  precedence.  This source change has verification evidence but must not be
+  represented as having repaired the failed jobs yet.
+- Replaced the incorrect failed-Run delete/new-Run recovery code.  The new
+  recovery reads the deployed PostgreSQL catalog for all current tables with a
+  `run_id`, physically clears their derived rows in FK-safe savepoint passes,
+  clears the physical-time RESTRICT dependency chain explicitly, retains the
+  Processing Run row, and creates one new queued Job for that same Run ID.
+  `claim_job` changes the claimed Run to `processing` before Pipeline code
+  runs, which makes safety publication valid.
+- Added one-shot automatic recovery at the point `fail_job` records a known
+  recoverable error (missing physical time basis, missing stop/go parameters,
+  or the obsolete queued safety-state error).  The replacement Job records its
+  source Job ID in private Job parameters and is deliberately excluded from
+  further automatic recovery, preventing an infinite retry loop.  The Worker
+  startup check remains only for legacy failures that existed before this code
+  was deployed.
+
+### Code/data/service changes
+
+- `workers/full_analysis_worker.py` now contains the same-Run cleanup
+  transaction.  It deliberately does not delete the Project, Site,
+  Calibration, source Artifact, or `core.processing_run` row, and does not use
+  a logical delete mark.  It has not yet been loaded by the service.
+
+### Verification evidence
+
+- Recent source verification passed `./deploy/ssas-backend.sh --verify` with
+  366 tests and the analysis runtime healthcheck.  That does not prove the
+  failed-Run database cleanup workflow.
+- The database rejected the attempted physical deletion because
+  `tracking.physical_track_run` still references the Processing Run.  This is
+  expected referential protection and identifies that all derived child rows
+  must be removed first in the same transaction.
+- `python -m py_compile workers/full_analysis_worker.py`: passed.
+- `pytest tests/test_full_analysis_worker.py tests/test_publish_safety_result.py -q`:
+  8 passed.
+- `./deploy/ssas-backend.sh --verify`: 366 passed; analysis runtime healthcheck
+  passed.
+- The live service journal confirms its currently loaded, older Worker is the
+  one still trying to delete `core.processing_run`; it has not loaded this
+  same-Run/event-driven implementation yet.
+- A direct activation attempt reran those checks successfully, then stopped
+  before changing services because this agent session has no interactive sudo
+  terminal.  No database or service mutation occurred in that attempt.
+
+### Known issues and risks
+
+- A Run is briefly `queued` only between recovery and Job claim; it is changed
+  to `processing` in the claim transaction before Pipeline/safety code starts.
+- Do not reuse or create a new Run for recovery.  The required operation is a
+  single transaction that deletes all derived rows for the existing failed
+  Run and recreates its Job on that same Run.
+- Existing successful current results must remain untouched.  Only the two
+  failed Songshan Run IDs are in scope.
+
+### Next ordered tasks
+
+1. Activate once from an administrator terminal to load the corrected Worker
+   source: `sudo ./deploy/ssas-backend.sh --activate`.
+2. Verify the two retained Run IDs enter `processing`, start YOLO, and do not
+   fail with a queued safety status.
+3. Verify that no Project, Site, Calibration, source Artifact, or Processing
+   Run row was deleted and that only generated Run data was replaced.
+
+### Restrictions for the next session
+
+- Backend-only: do not edit `frontend/src`, `frontend/public`, or
+  `frontend/dist`.
+- Do not use logical archive/delete marks for the failed analysis cleanup.
+- Do not delete Projects, Sites, Calibrations, source videos, or an existing
+  successful current result.
+
+## Daily record — 2026-09-15 (automatic Project time basis and thumbnail recovery — activation pending)
+
+### Status
+
+Source changes are ready and fully verified for the post-upload failure where a
+new Songshan Project reached the Worker but stopped with `來源影片尚未有已確認的
+physical time basis`.  The Pipeline now atomically creates a confirmed,
+provenance-labelled linear container timeline before preflight when a Project
+video has no existing confirmed basis.  Migration 043 permits the two new
+explicit source kinds.  A dry-run-first thumbnail backfill tool is also ready
+for legacy Project videos whose first-frame Artifact is missing.  No migration,
+database write, thumbnail backfill, or service restart has yet occurred in this
+entry.  Migration 043 was subsequently applied successfully.  The two already
+failed time-basis jobs still need a Worker restart to be requeued; thumbnail
+backfill is now deployed as a dedicated Worker-environment oneshot service.
+
+### Previous-day carry-over
+
+The local SSAS pipeline was converted to physical tracking/kinematics without
+SUMO, keeping only the Songshan result data.  After restart, the API, analysis
+Worker, calibration Worker, and Nginx were expected to run from
+`/var/www/ssas`; the next real Project upload then showed that new source videos
+were still blocked because only manually confirmed physical-time bases were
+accepted.  Existing Project cards also showed that the older completed source
+video had no visible thumbnail while newer uploaded Project videos did.
+
+### Today's objective
+
+Allow a newly calibrated Project video to proceed automatically through the
+physical analysis pipeline without losing time-basis provenance, and recover
+missing legacy Project thumbnails.
+
+### Completed work
+
+- Added automatic confirmed container time-basis publication in
+  `aerialdata/full_analysis.py`.  It uses validated FFprobe duration and frame
+  count, retains a capture-metadata origin when available, otherwise records
+  the upload-timestamp origin, and writes the origin plus uncertainty to the
+  basis evidence.  Existing confirmed bases are never replaced.
+- Added migration `043_automatic_container_time_basis.sql`, allowing only the
+  new `container_capture_interval` and `container_upload_interval` source
+  kinds with the existing `linear_interval` mapping rule.
+- Added `workers/backfill_project_thumbnails.py`.  It defaults to read-only
+  dry-run mode; `--apply` generates a first-frame JPEG only for missing Project
+  thumbnails and inserts an idempotent `video_thumbnail` Artifact linked to
+  its source video.
+- Added startup recovery in `workers/full_analysis_worker.py` that requeues
+  only old jobs which failed before tracking with the former missing-time-basis
+  error.  The current Pipeline then creates their basis during preflight.
+- Added `deploy/ssas-thumbnail-backfill.service`, a dedicated oneshot service
+  running as the analysis Worker account with its existing database and
+  case-data access; activation starts it after restarting the Workers.
+- Confirmed the Songshan data directory has two current upload thumbnails but
+  the legacy completed Project source is outside that current upload location,
+  consistent with its missing card thumbnail.
+
+### Code/data/service changes
+
+- Changed `aerialdata/full_analysis.py`, `tests/test_full_analysis.py`, and
+  added migration 043 plus the thumbnail recovery worker.  No frontend source
+  or generated frontend asset was touched.
+- Migration 043 is applied.  The currently running Worker predates the new
+  recovery code until the next successful activation; no thumbnail rows have
+  been written yet.
+
+### Verification evidence
+
+- `python -m pytest tests/test_full_analysis.py -q`: 11 passed.
+- `./deploy/ssas-backend.sh --verify`: 366 passed; requirements and analysis
+  runtime healthcheck passed.
+- Python compilation passed for the Pipeline and thumbnail recovery worker;
+  the worker's `--help` command passed.
+- A final `./deploy/ssas-backend.sh --verify` again passed all 366 tests and
+  the runtime healthcheck.  Activation then stopped before making changes
+  because this execution environment has no interactive sudo terminal.
+- The first administrator activation attempt reached migration 043 and failed
+  before any schema change because its information-schema query selected an
+  ambiguous `constraint_name` column.  The query is now qualified as
+  `constraints.constraint_name`; bash syntax and the full 366-test verification
+  pass again.
+- A second administrator activation applied migration 043 successfully, then
+  stopped because a PostgreSQL peer account could not execute Python below the
+  private `/home/eric` directory.  The thumbnail action was removed from that
+  context and replaced by the Worker-account oneshot service.
+- Recovery initially put failed runs back into `queued`, but the Worker did
+  not transition a claimed Processing Run to `processing`; the safety rebuild
+  correctly rejected that invalid state.  `claim_job` now makes the queued to
+  processing transition atomically before Pipeline stages run.  Recovery also
+  includes the former missing stop-parameter error.
+- Recovery was then revised at explicit user direction: matching failed Jobs
+  and Processing Runs are physically deleted inside one transaction and fresh
+  queued Run/Job rows are created from the same immutable source video,
+  Calibration, model, tracker, and parameters.  Failed Runs are never reused;
+  their partial result rows are removed by database referential cleanup.
+
+### Known issues and risks
+
+- Migration 043 must be applied before the new Pipeline code can insert a
+  container-origin basis.  The API and analysis Worker then require a restart
+  so the active processes load the new source.
+- Thumbnail backfill must run through the analysis Worker environment so it
+  has both service database credentials and case-data access.  The dedicated
+  oneshot unit now provides that context.
+- The automatic time basis preserves provenance but a basis rooted at upload
+  time is not a camera wall-clock observation; consumers must retain that
+  distinction in evidence and interpretation.
+- The standard activation command was attempted after verification but did not
+  run its privileged portion; sudo required a terminal.  No password was
+  printed, stored, or passed through source control or a command.
+
+### Next ordered tasks
+
+1. Activate the current source to restart the Worker, requeue the two failed
+   time-basis Jobs, and start the thumbnail backfill unit.
+2. Confirm the thumbnail backfill service completed, then
+   confirm the legacy Songshan Project returns a thumbnail Artifact and its
+   authenticated content endpoint returns HTTP 200.
+3. Requeue the two failed new Project analysis jobs (or create a fresh Project
+   upload), then verify automatic basis creation, tracking HLS, physical
+   kinematics, traffic/safety results, report artifacts, and the Project card.
+
+### Restrictions for the next session
+
+- Do not use unlabelled FPS as an implicit physical time source.  Preserve the
+  automatic basis origin and uncertainty evidence.
+- Do not touch frontend source or `frontend/dist`; the repair is backend/data
+  only.
+- Do not restore a SUMO input, fallback, replay, or prerequisite.
+
+## Daily record — 2026-09-15 (Project and Site deletion API)
+
+### Status
+
+The backend now exposes a Project DELETE endpoint alongside the existing Site
+DELETE endpoint. Both are intentionally logical deletion (archiving), so
+current lists no longer expose removed objects while audit, completed analysis,
+and referenced storage remain recoverable.
+
+### Previous-day carry-over
+
+Automatic container time-basis recovery and thumbnail backfill remain pending
+the next successful activation of the Worker source.
+
+### Today's objective
+
+Provide backend-only Project and Site deletion APIs without a frontend change.
+
+### Completed work
+
+- Added `DELETE /api/projects/{project_id}`. Owner/admin users can archive a
+  Project; queued/running analysis Jobs and their nonfinal Runs are cancelled,
+  the Project is archived, and an audit event is written.
+- Retained `DELETE /api/sites/{site_id}` as the Site archive API. It already
+  requires owner/admin permission and writes a Site audit event.
+- Excluded archived Projects from `GET /api/sites/{site_id}/project-videos`.
+
+### Code/data/service changes
+
+- Changed only `backend/ssas_api/main.py` and this handoff. No frontend,
+  schema, database row, artifact, or service change has been made.
+
+### Verification evidence
+
+- `./deploy/ssas-backend.sh --verify`: 366 tests passed and the analysis
+  runtime healthcheck passed.
+
+### Known issues and risks
+
+- These endpoints archive rather than irreversibly purge database rows or
+  media. A separate purge workflow would need explicit retention policy and
+  filesystem cleanup safeguards.
+
+### Next ordered tasks
+
+1. Activate the verified backend source to expose the new endpoint.
+2. Verify owner/admin 204, analyst 403, not-found 404, and archived-Project
+   omission from the active Project list.
+
+### Restrictions for the next session
+
+- Do not turn logical deletion into irreversible media/database purge without
+  a separate explicit retention and recovery decision.
+
+## Daily record — 2026-09-14 (SUMO removal and Songshan-only recovery — pending service reload)
+
+### Status
+
+The on-disk local SSAS application is converted to a SUMO-independent primary
+analysis pipeline: Tracking → Verify → Physical Time → Physical Kinematics →
+Traffic → Conflict Zones/TTC/SSMs → Report.  The retained primary UI consumes
+only the tracking HLS stream and the Calibration aerial map; it no longer
+requests a SUMO/network replay.  Test/test-site data was reduced to the
+Songshan `songshan13.mp4` Project and its current result.  Source and frontend
+build verification pass.  The analysis Worker was restarted and is running
+the new source.  The remaining activation action is a privileged restart of
+`ssas-api.service`, which this non-interactive session cannot perform because
+sudo requires a terminal password.
+
+### Reboot handoff
+
+The user is restarting the machine now.  Before the restart, Nginx was already
+serving the rebuilt `index-CLQ5stux.js` bundle byte-for-byte, `/api/health`
+returned HTTP 200, and protected API paths correctly returned HTTP 401 without
+a session.  The analysis Worker was restarted at 20:10 CST and had loaded the
+new pipeline.  The API process was still its 18:24 CST pre-change process only
+because non-interactive sudo cannot provide the host password.  A normal reboot
+should start both services from the current `/var/www/ssas` source; after boot,
+verify rather than assume that this occurred.
+
+### Previous-day carry-over
+
+Project-owned Calibration v1 was deployed with one source Video Asset,
+one Project Calibration, durable calibration jobs, and atomic current-run
+switching.  The newly exercised Project path then revealed that the historical
+full-analysis orchestrator still required SUMO network inputs even though the
+formal traffic and safety methods use canonical physical tracking/kinematics.
+
+### Today's objective
+
+Remove SUMO from the required analysis and display path, retain only the
+Songshan `songshan13.mp4` test Project, and restore its readable current
+frontend result.
+
+### Completed work
+
+- Removed SUMO network, GUI, executable, stage, replay-media, and audit
+  requirements from the primary Pipeline; its declared version is now
+  `full-analysis-v4-physical-no-sumo`.
+- Added the missing automatic Physical Time and Physical Kinematics stages
+  between verification and traffic/safety work.  Traffic now requires the
+  succeeded physical-kinematics publication rather than falling back to legacy
+  kinematics/SUMO rows.
+- Updated report speed data to read physical kinematics and changed current
+  conflict trajectory reads to prefer persisted physical vehicle-pose data.
+- Removed network replay candidates from the frontend stream helper and from
+  the overview/conflict workspace layouts; tracking HLS and the Calibration
+  aerial image remain the supported visual evidence.
+- Removed non-Songshan test Projects/Sites, their failed/obsolete jobs, and
+  their associated test tracking/result rows.  The intended retained scope is
+  one Songshan Site, one `songshan13.mp4` Project, Calibration v1, and its
+  current Run.  Per the user direction, no database backup was created.
+
+### Code/data/service changes
+
+- Updated `aerialdata/full_analysis.py`, `aerialdata/traffic_analysis.py`,
+  `aerialdata/report_artifacts.py`, API result/trajectory routes, analysis
+  Worker/healthcheck, focused Pipeline tests, Project result status, stream
+  helper, and the affected workspace views.
+- Rebuilt `frontend/dist`; current assets are
+  `assets/index-CLQ5stux.js` and `assets/index-wRwA_nTi.css`.
+- No SUMO calculation is part of new Project execution.  Historical SUMO
+  modules/schema columns remain only as inactive compatibility/audit material;
+  they are not required by preflight, Worker execution, artifact validation,
+  or the retained UI.
+
+### Verification evidence
+
+- `./deploy/ssas-backend.sh --verify` passed: 364 tests passed, source
+  compilation/dependency checks passed, and `analysis_healthcheck.py` passed.
+- `frontend/`: `npm run lint`, production Vite build, and Node stream/status
+  tests passed.
+- `/api/health` returned HTTP 200 with `status=ok` and database `ssas` after
+  the machine restart.
+
+### Known issues and risks
+
+- The API process was started before this source change.  The Worker was
+  safely restarted after verification and has a new 2026-09-14 20:10 CST
+  process; `ssas-api.service` still needs its privileged restart.  The combined
+  systemctl command was attempted but could not authenticate non-interactively;
+  no password or secret was read or exposed.
+- The old SUMO source/tests and nullable legacy database columns have not been
+  destructively deleted.  They are deliberately inactive so historical schema
+  compatibility remains intact while the current product does not depend on
+  SUMO.
+
+### Next ordered tasks
+
+1. From an authorized host terminal, restart `ssas-api.service`.
+2. After reboot, verify `ssas-api.service`, `ssas-analysis-worker.service`,
+   `ssas-calibration-worker.service`, and `nginx.service` are active; then
+   verify `/api/health`, signed-in Songshan Project result, traffic,
+   trajectories, Conflict Zones, Conflict, and report views; confirm the
+   served bundle is `index-CLQ5stux.js`.
+3. Submit a new Project only after a confirmed physical-time basis is present;
+   its full analysis must proceed without any SUMO file or executable.
+
+### Restrictions for the next session
+
+- Do not restore a SUMO prerequisite, SUMO fallback, network replay, or
+  SUMO artifact requirement to the primary analysis flow.
+- Keep only Songshan test data unless the user explicitly asks for a new Site
+  or Project.
+- The user has authorized frontend repair for this recovery; continue to keep
+  data/API/service changes tightly scoped to the SUMO removal and readable
+  Songshan result.
+
+## Daily record — 2026-09-14 (Project-owned Calibration v1 backend and frontend)
+
+### Status
+
+The approved invariant is implemented and active in production: one Project
+owns one source Video Asset, one Calibration fixed at version 1, and one
+explicitly selected current analysis result. Calibration inputs are staged in
+a durable Project-scoped Job and are published only after geocord succeeds.
+ETag stale writes, per-Project concurrency, worker leases, failure rollback,
+pending analysis, and atomic current-run switching are deployed. Migration 042
+is applied, and the dedicated Calibration Worker is enabled and running. Under
+the user's one-time frontend exception, the production React UI now follows
+the same Project-first contract; the retired Site-shared Calibration screen and
+upload flow are no longer exposed.
+
+### Previous-day carry-over
+
+The prior Calibration flow belonged to the Site/Camera: it could create later
+Calibration versions, modified live control-point columns before conversion
+succeeded, started a detached one-shot process, and rejected any second job for
+the same camera. A process restart left a queued/processing row without a live
+worker, while the frontend displayed a contradictory conversion failure. The
+user then replaced the architecture decision: Calibration and analysis scope
+must be Project-local, Calibration has no history chain, and a separate Project
+will represent another LT/RT/LB/RB analysis range. Project copying remains a
+future feature.
+
+### Today's objective
+
+Implement and deploy the Project-owned single-Calibration backend model, then
+use the user's explicit one-time frontend exception to connect the existing
+React UI to that contract. Project copy remains out of scope.
+
+### Completed work
+
+- Changed Project video creation to create the Project, its one Video Asset,
+  and a draft Project-owned Calibration v1; no analysis run is queued before
+  Calibration succeeds.
+- Added `GET/PUT /api/projects/{project_id}/calibration`. GET returns an HTTP
+  ETag; PUT requires exact `If-Match`, returns 412 for stale editors, 409 for a
+  Project already converting/analysing, and queues an immutable control-point
+  snapshot without modifying the working Calibration.
+- Disabled the old Site-shared Calibration mutation endpoint with `410 Gone`.
+- Converted the calibration worker into a durable lease/heartbeat worker. It
+  stages output under a unique path, transactionally replaces the same v1,
+  current aerialdata Dataset and current Artifact, and preserves the old file
+  and database state on failure.
+- Made successful Calibration publication enqueue one pending complete
+  analysis. A failed analysis clears only pending state; a successful analysis
+  atomically marks its Job succeeded, switches `project.current_run_id`, clears
+  stale/pending state, and supersedes the old run.
+- Added migration logic that splits a legacy Calibration shared by several
+  Projects into independent v1 rows. Existing mapping rows, aerial-map Artifact
+  references, road/lane geometry and Processing Run links are cloned/repointed;
+  source video bytes are not copied.
+- Added a dedicated `ssas-calibration-worker.service` definition and deployment
+  activation handling. Project-copy behavior was intentionally not added.
+- Took and validated a full production PostgreSQL backup, stopped the API and
+  analysis worker for the migration transaction, applied migration 042, then
+  installed and activated the API, analysis worker and Calibration worker.
+- Split the one shared production Calibration into Project-owned rows. The
+  migration copied 520,815 mapping rows for the extra Project, repointed its
+  Processing Run, and left source video bytes untouched.
+- Cancelled the one unsafe queued legacy job connected to a current Project.
+  The three remaining queued jobs belonged only to unowned historical
+  Calibrations; the new worker drained them without creating Project analysis
+  jobs. No Calibration job remains queued or processing.
+- Replaced the Site-first frontend flow with Project-first navigation. Uploading
+  a source video creates a Project and opens that Project's Calibration v1
+  editor; Project cards distinguish Calibration-required, converting, failed,
+  analysing, ready, and replacement-result states.
+- Added a dedicated Project Calibration route. It reads the Project Calibration
+  and ETag, sends `PUT /api/projects/{project_id}/calibration` with `If-Match`,
+  polls the durable job, and offers an explicit reload when a 412 stale-editor
+  conflict prevents an overwrite.
+- Kept the previous bird's-eye Artifact visible beneath converting/error
+  status. A failed conversion now says the previous successful result remains
+  usable, while a successful conversion shows the automatic analysis-rebuild
+  state until the pending Run finishes.
+- Added Calibration access from an existing analysis workspace, removed the
+  Site-level Calibration tab/status badges, and updated Project/result status
+  handling to use pending replacement analysis jobs without hiding the current
+  result.
+
+### Code/data/service changes
+
+- Added `migrations/042_project_single_calibration.sql`,
+  `backend/ssas_api/project_calibrations.py`,
+  `deploy/ssas-calibration-worker.service`, and
+  `tests/test_project_calibrations.py`.
+- Updated `backend/ssas_api/analysis_jobs.py`, `backend/ssas_api/main.py`,
+  `workers/calibration_job.py`, `workers/full_analysis_worker.py`,
+  `workers/full_analysis_smoke.py`, `aerialdata/full_analysis.py`, deployment
+  scripts, the backend README, and the full-analysis contract documents.
+- Applied PostgreSQL migration 042 to production. There are now three Projects
+  and three distinct Project-owned Calibration v1 rows; two Projects retain
+  their selected current Runs, with no pending or stale Project.
+- Installed and enabled `/etc/systemd/system/ssas-calibration-worker.service`;
+  restarted the API and analysis worker and reloaded Nginx through the standard
+  activation script. Source video and case-data files were not changed.
+- Added `frontend/src/pages/ProjectCalibration.jsx` and
+  `frontend/src/lib/projectAnalysis.js`; updated the router, API error parsing,
+  Site/Project pages, Calibration workspace, analysis status model, upload
+  worker, and focused status tests.
+- Rebuilt `frontend/dist`; Nginx now serves `assets/index-DP9DnaHv.js` and
+  `assets/index-Cq6uwktZ.css`. The pre-change frontend source backup is
+  `deploy/backups/20260914-before-project-calibration-frontend/`.
+- The verified database backup is
+  `deploy/backups/20260914-182400-before-project-calibration-v1-production/`.
+  Installed-service configuration rollback files are in
+  `deploy/backups/20260914-182417-before-activation/`.
+
+### Verification evidence
+
+- `./deploy/ssas-backend.sh --verify` passed: 364 tests passed, Python source
+  compiled, dependency checks passed, and the analysis healthcheck passed.
+- A fresh isolated PostgreSQL 16/PostGIS database successfully applied the full
+  001–042 migration chain. A fixture with two Projects sharing Calibration v7
+  finished with two distinct owned Calibrations, both `version=1`, no
+  supersession, cloned mapping/Artifact/road geometry, and every old Run
+  repointed to its Project Calibration.
+- Rollback-only role tests passed for Project/Calibration creation and pending
+  analysis enqueue using `SET ROLE ssas_api`.
+- Integration checks passed for one active Calibration Job per Project, expired
+  lease reclaim, automatic ETag bump, atomic v1/Dataset/Artifact publication,
+  automatic analysis enqueue, successful current-run swap, and failure
+  preservation of the previous current result.
+- FastAPI TestClient verified Calibration GET/ETag, stale PUT 412, accepted PUT
+  202, and concurrent PUT 409. The production API runtime imported the new
+  route into OpenAPI successfully. `systemd-analyze verify` accepted the new
+  Calibration Worker unit.
+- The production custom-format dump is 131,282,121 bytes, mode `0600`, owned by
+  root, passed `sha256sum -c`, and can be listed by `pg_restore`.
+- Post-migration production checks found zero invalid Project/Calibration
+  links, zero Processing Runs linked to another Project Calibration, zero
+  active Calibration jobs, and zero Project jobs lacking an immutable
+  ETag/input snapshot.
+- `ssas-api.service`, `ssas-analysis-worker.service`,
+  `ssas-calibration-worker.service`, and `nginx.service` are active; the new
+  worker is enabled. `/api/health` returned database `ssas`, OpenAPI includes
+  `/api/projects/{project_id}/calibration`, and all three backend service logs
+  had zero error-priority lines after activation.
+- Frontend ESLint passed. Twelve focused Node tests passed, including first
+  Calibration, pending replacement analysis, current-result preservation, and
+  Calibration failure states. The Vite production build completed with 2,559
+  transformed modules.
+- The Nginx-served deep Project Calibration route returned byte-identical
+  `frontend/dist/index.html`; the same-origin health endpoint remained HTTP
+  successful. The production bundle contains the Project Calibration API and
+  route strings and contains neither the retired Site Calibration mutation URL
+  nor its reference-video upload path.
+- The served index SHA-256 is
+  `2767086d9926fd5ceebb068307a392d2d9c1edcd9e1fcbfe65bfee78c8acb59a`;
+  the JavaScript bundle SHA-256 is
+  `5f54bf8dd2780bfebf00af7871ed343023c46985314d0b645b74cf98f9ba2fc8`.
+- A production read-only audit confirmed all three Project Calibrations contain
+  the four image-point keys, the four geographic-point keys, and a current
+  bird's-eye Artifact. `npm run typecheck` was run and retains the documented
+  baseline JSX inference failures; configuration was not weakened or disabled.
+
+### Known issues and risks
+
+- Old superseded Processing Runs remain for audit/recovery, but only
+  `project.current_run_id` is served as the current result. Project copying is
+  not implemented.
+- Three unowned historical Calibrations were processed while the new durable
+  worker drained the pre-migration queue. They do not point to a Project and
+  produced no analysis Run; they remain only as legacy data.
+- No real Calibration PUT was submitted during frontend verification because
+  that would intentionally change control points and start a full production
+  analysis. The API transaction and UI states are covered by isolated backend
+  integration tests, frontend status tests, and read-only production audits;
+  the first user-directed conversion remains the live end-to-end check.
+
+### Next ordered tasks
+
+1. Exercise one real Project Calibration update through the deployed UI
+   and confirm staged publication plus automatic analysis current-run swap.
+2. Monitor the first real Project job in `ssas-calibration-worker.service` and
+   `ssas-analysis-worker.service`; retain the current result on any failure.
+3. Design the no-video-copy Project clone feature separately; it is not part of
+   this implementation.
+
+### Restrictions for the next session
+
+- Do not expose or copy `/etc/ssas` credentials; run migration and activation
+  only through an authorized administrator context.
+- Do not restore Site/Camera-shared Calibration versions, `max(version)+1`,
+  `supersedes_id`, or detached one-shot processing for Project Calibration.
+- Preserve the validated pre-migration database backup until at least one real
+  Project Calibration and replacement analysis complete successfully.
+- Keep Calibration and analysis concurrency Project-scoped; do not introduce a
+  Workspace-global or camera-global queued/processing guard.
+- The one-time frontend exception has been consumed. Return to the 2026-09-12
+  backend-only rule unless the user gives another explicit exception; do not
+  implement Project copy without separate direction.
+
+## Daily record — 2026-09-14 (Calibration status presentation)
+
+### Status
+
+The local Calibration page now distinguishes active processing from a terminal
+failure.  A camera-wide HTTP 409 whose detail says the Calibration is already
+being converted is presented as processing, not as `鳥瞰圖轉換失敗`.  The page
+also restores processing/error state from the Site API after reload and polls
+the Site until an aerial-map artifact appears or the Calibration is rejected.
+
+### Previous-day carry-over
+
+The Minsheng South Road camera had an existing non-active Calibration version
+1.  The backend was subsequently changed by the user to allocate a later
+camera-local version and to return HTTP 409 for a queued/processing job.  The
+frontend still treated every non-2xx response as a terminal error, producing a
+contradictory failure heading above the backend message `正在轉換中`.
+
+### Today's objective
+
+Make the Calibration output pane state unambiguous without changing backend,
+database, Worker, or case data.
+
+### Completed work
+
+- Derived the initial output state from `calibration_status` and the aerial-map
+  artifact returned by the Site API.
+- Treated the intentional 409 `正在轉換中` response as processing.
+- Added Site polling every three seconds when no job id is available, stopping
+  on an aerial-map artifact or rejected Calibration.
+- Replaced the contradictory warning with a spinner, `Calibration 正在轉換中`,
+  and a note that the result appears automatically and must not be resubmitted.
+
+### Code/data/service changes
+
+- Updated `frontend/src/components/sites/SiteCalibrationTab.jsx`.
+- Rebuilt `frontend/dist`; the generated JavaScript bundle is
+  `assets/index-C9mP0ZG_.js`.
+- No backend source, PostgreSQL row, Worker, service, configuration, case file,
+  or remote host was changed in this frontend correction.
+
+### Verification evidence
+
+- ESLint passed.
+- Vite production build passed.
+- Signed-in localhost verification for the Minsheng South Road Site showed
+  only `Calibration 正在轉換中` and the automatic-result message in the aerial
+  output pane.
+- `npm run typecheck` still reports the documented project-wide JSX inference
+  baseline, including pre-existing `SiteCalibrationTab.jsx` typing warnings.
+
+### Known issues and risks
+
+- At diagnosis time, the API returned HTTP 409 for an existing queued or
+  processing Calibration, but no `calibration_job.py` process was running.  The
+  backend job may be stale rather than actively converting and requires a
+  separate backend/job-state investigation.
+- Site polling can identify completed and rejected states, but cannot display a
+  job-specific failure reason unless the frontend has a Calibration job id.
+
+### Next ordered tasks
+
+1. Inspect and recover the exact Minsheng South Road Calibration job if the
+   processing state does not advance.
+2. Consider returning the existing job id/status in the backend 409 response so
+   the frontend can resume job-specific polling and show its terminal error.
+
+### Restrictions for the next session
+
+- Do not infer that HTTP 409 proves a Worker process is active; confirm the job
+  and process state separately.
+- Preserve the user's backend retry changes and all Calibration versions,
+  control points, reference-video artifacts, and case files.
+- Keep Base44 and the remote host outside this workflow.
+
+## Daily record — 2026-09-14 (Calibration retry version allocation)
+
+### Status
+
+The Calibration create API now supports retrying a camera whose earlier
+Calibration attempt exists but never became active.  It allocates the next
+camera-local version instead of attempting to insert `version=1` again.  The
+API service was restarted successfully so the user can validate the fix from
+the frontend.  At the user's explicit direction, no automated or direct API
+verification was performed after this change.
+
+### Previous-day carry-over
+
+The geometry-first safety pipeline, current-result TTC publication, and the
+Project Workspace Conflict Zones API/frontend were already deployed and
+verified for the Songshan project.  A newly created Chiayi Minsheng South Road
+site then exposed a separate Calibration retry defect: an earlier non-active
+Calibration version 1 remained in PostgreSQL while the camera had no
+`active_calibration_id`, causing every retry to collide with the unique
+`(camera_id, version)` constraint and return HTTP 500 before geocord started.
+
+### Today's objective
+
+Allow the Minsheng South Road Calibration to be submitted again without
+deleting the failed attempt or changing its control-point data, and leave the
+functional confirmation to the user's frontend workflow.
+
+### Completed work
+
+- Changed Calibration creation to lock and read the latest version for the
+  camera before allocating a new attempt.
+- A camera with no active Calibration now creates version 1 only when it has no
+  prior version; otherwise it creates `latest version + 1` and records the
+  latest attempt as `supersedes_id`.
+- Added a camera-wide queued/processing-job guard that returns HTTP 409 instead
+  of allowing concurrent Calibration submissions.
+- Restarted `ssas-api.service`; the restart command exited successfully.
+
+### Code/data/service changes
+
+- Updated `backend/ssas_api/main.py` in `create_calibration()`.
+- Restarted `ssas-api.service`.
+- No PostgreSQL row, migration, frontend file, generated frontend asset,
+  Calibration control point, reference video, case file, or Worker was changed
+  by this implementation.
+
+### Verification evidence
+
+- Pre-change production logs identified three HTTP 500 responses caused by
+  `calibration_version_camera_id_version_key` for the same camera/version 1.
+- The service restart command completed with exit status 0.
+- Per explicit user instruction, no tests, health request, Calibration POST,
+  database audit, Worker observation, or browser verification was run after
+  the edit.
+
+### Known issues and risks
+
+- Frontend submission is the first functional verification of this change.
+- If the earlier version-1 job is unexpectedly still queued or processing,
+  the retry will now return the intentional HTTP 409 message rather than 500.
+- The existing project-wide JSX typing baseline remains unrelated and open.
+
+### Next ordered tasks
+
+1. User resubmits Minsheng South Road Calibration from the frontend.
+2. If it fails, inspect the new response and corresponding Calibration job log
+   without deleting the prior failed version.
+3. After user confirmation, add focused Calibration retry regression coverage
+   if authorized.
+
+### Restrictions for the next session
+
+- Do not alter or delete the earlier Minsheng South Road Calibration version
+  or job without resolving its exact state and obtaining explicit direction.
+- Preserve Calibration history, reference-video artifacts, control points, and
+  current active Calibration semantics.
+- Keep TTC at 1.5 seconds and do not publish the prior 2/3-second dry runs.
+- Keep Base44 and the remote host outside this workflow.
+
+## Daily record — 2026-09-14 (Conflict Zones frontend contract and visible totals)
+
+### Status
+
+The local Project Workspace Conflict Zones page now matches the current
+`GET /api/runs/{run_id}/conflict-zones` contract and keeps the two primary
+survey totals visible at the normal signed-in desktop viewport.  The live
+localhost API route is loaded and the complete Zone 99 / V0113 / TTC navigation
+flow passed signed-in browser verification.  No backend or PostgreSQL change
+was made.
+
+### Previous-day carry-over
+
+The geometry-first safety rebuild had published 108 pre-TTC Conflict Zones and
+185 supporting pair observations.  A read-only API and `衝突區域` frontend were
+added on 2026-09-14, but the earlier handoff could not verify the live route or
+signed-in interaction and recorded that the 108/185 summary badges were hidden
+below the `xl` breakpoint.
+
+### Today's objective
+
+Reconcile the frontend with the current Run-based API contract, verify Zone and
+vehicle filters against the newest analysed Songshan project, verify the linked
+formal TTC event navigation, and correct any frontend-only presentation gap.
+
+### Completed work
+
+- Confirmed the page calls `/api/runs/{project.run}/conflict-zones` with
+  `limit=8`, `offset`, and the optional exact `zone_number`, `vehicle_id`,
+  `geometry_kind`, and `measurement_status` parameters.
+- Confirmed the Project Workspace route remains
+  `/sites/{siteId}/projects/{projectArtifactId}` and the `衝突區域` tab is local
+  UI state without an independent query parameter.
+- Made the primary `全體 Zones` and `配對觀測` badges visible below the `xl`
+  breakpoint; the four detailed category badges remain wide-screen details.
+- Verified Zone 99 returns V0113/V0117 and the linked TTC event; clicking the
+  event switches to `安全衝突` and selects CF-21940329.
+- Verified vehicle filter value `113` returns Zones 98, 99, and 100 without a
+  `V` prefix.
+
+### Code/data/service changes
+
+- Updated `frontend/src/components/sites/project/ConflictZones.jsx`.
+- Rebuilt `frontend/dist`; Nginx now serves `assets/index-GvDdMPlF.js` and the
+  existing `assets/index-BGFQ6Xw9.css`.
+- No backend source, API behavior, PostgreSQL row, Worker, service, Nginx
+  configuration, safety result, Artifact, case data, or remote host changed.
+
+### Verification evidence
+
+- Frontend ESLint passed.
+- Vite production build passed.
+- `npm run typecheck` still reports the documented project-wide JSX inference
+  baseline; it reports no error in `ConflictZones.jsx`.
+- Nginx index references the rebuilt bundle and the bundle returns HTTP 200.
+- Signed-in localhost verification showed 108 total Zones and 185 pair
+  observations at the normal viewport, 108 filtered map points, eight rows on
+  page 1, and 14 pages.
+- Zone 99 showed one supporting V0113/V0117 observation and TTC 1.431 s; the
+  linked action opened the exact Safety Conflict event at physical time
+  00:11:00.115.
+
+### Known issues and risks
+
+- The precision envelope remains a smoothing-residual proxy, not absolute
+  camera accuracy or a statistical confidence interval.
+- Conflict Zones remain per-video geometric survey candidates; 108 must not be
+  described as crashes or TTC events.
+- The existing project-wide TypeScript/JSX inference baseline remains outside
+  this scoped frontend correction.
+
+### Next ordered tasks
+
+1. Continue frontend work from the user's next specified page or interaction.
+2. Keep any newly discovered API, data, authorization, Worker, service, or
+   schema deficiency as a proposed backend requirement until the user gives
+   explicit direction for that specific backend change.
+
+### Restrictions for the next session
+
+- Frontend work is authorized for the user's current frontend program, but
+  backend and database behavior remain proposal-only until explicitly directed.
+- Do not recalculate or replace Conflict Zone, TTC, Conflict, or dependent SSM
+  results for UI work.
+- Keep Base44 and the remote host outside this workflow.
+
+## Daily record — 2026-09-14 (Conflict Zones frontend exposure)
+
+### Status
+
+At the user's explicit direction, the prior backend-only restriction was lifted
+for this specific Conflict Zone exposure.  The existing 108 pre-TTC Conflict
+Zones and 185 supporting vehicle-pair observations now have an authenticated,
+read-only FastAPI contract and a new Project Workspace `衝突區域` frontend.
+The production frontend bundle is built and served.  The on-disk API source is
+complete and fully tested, but the running API process has not loaded it because
+both systemd restart attempts timed out at the host authorization layer and a
+direct Uvicorn HUP was denied by operating-system permissions.
+
+### Previous-day carry-over
+
+The 2026-09-13 geometry-first rebuild retained 415 automatically qualified
+trajectories, published Conflict Zone run
+`b3d47eb5-c143-4067-9631-bd1aede4b375` with 108 zones and 185 pair
+observations, and restricted formal TTC publication to one V0113/V0117 event
+at 1.430625 seconds.  The two raw TTC interactions below 0.3 seconds remained
+audit-only.  The zones were stored in PostgreSQL but no API or frontend read
+path exposed them, so the existing Safety Conflict and Surrogate Safety pages
+could display only the one later TTC-linked event.
+
+### Today's objective
+
+Expose the existing pre-TTC Conflict Zone result to authorized project users
+without recalculating safety data: provide searchable backend reads, show all
+zones on the aerial map, display their pair evidence, and link a zone to any
+formal TTC event derived from it.
+
+### Completed work
+
+- Added authenticated `GET /api/runs/{run_id}/conflict-zones` using the normal
+  Processing Run/workspace authorization boundary.
+- Added exact filters for Zone number, vehicle ID, geometry kind, and
+  measurement status, plus pagination, global totals, complete filtered map
+  points, per-Zone observations, and linked current TTC events.
+- Added the Project Workspace `衝突區域` tab with aerial-map markers, precision
+  envelopes, global 108/185 summaries, query controls, paginated Zone rows,
+  pair-observation details, and a direct jump to a linked formal TTC event.
+- Built the production frontend.  Nginx serves JavaScript
+  `assets/index-C3SjALzD.js` and stylesheet `assets/index-BGFQ6Xw9.css`.
+
+### Code/data/service changes
+
+- Backend source: `backend/ssas_api/conflict_routes.py`.
+- Frontend source: new
+  `frontend/src/components/sites/project/ConflictZones.jsx` and updated
+  `frontend/src/components/sites/ProjectWorkspace.jsx`.
+- Regression coverage: `tests/test_conflict_routes.py`.
+- Generated `frontend/dist` was rebuilt from source as explicitly authorized.
+- No migration, PostgreSQL row, safety result, Artifact, case file, Worker,
+  Nginx configuration, or remote host was changed.
+- `ssas-api.service` remains active on its prior process and still serves the
+  old in-memory route set; the on-disk endpoint needs one privileged reload.
+
+### Verification evidence
+
+- Conflict route focused tests: 16 passed.
+- Canonical backend verification: 355 tests passed; analysis runtime
+  healthcheck passed.
+- Frontend ESLint passed and the Vite production build passed.
+- `npm run typecheck` still reports the documented pre-existing JSX inference
+  baseline; after correction it reports no error in `ConflictZones.jsx`.
+- Nginx serves the newly built JS/CSS bundle and `/api/health` returns HTTP 200
+  with database `ssas`.
+- Source OpenAPI generation contains the new route.  Live OpenAPI/data-path
+  verification is pending the API reload.
+- Browser discovery found no connected in-app or external browser instance, so
+  no signed-in visual interaction is claimed.
+
+### Known issues and risks
+
+- Until an administrator runs `sudo systemctl restart ssas-api.service`, the
+  newly served `衝突區域` tab will receive 404 from the old API process.
+- The live 108/185 response, Zone 99 vehicle filter, and Zone-to-event jump
+  still require a signed-in browser/API verification after that reload.
+- Precision radius remains a track-fit proxy, not absolute camera accuracy or
+  a statistical confidence interval; the UI labels it as a precision envelope.
+
+### Next ordered tasks
+
+1. Privileged-restart `ssas-api.service`, then verify the route appears in live
+   OpenAPI and `/api/health` remains HTTP 200.
+2. With an authorized session, verify the unfiltered response reports 108
+   zones/185 observations and `zone_number=99` or `vehicle_id=113` returns the
+   V0113/V0117 evidence plus the 1.430625-second TTC link.
+3. Perform signed-in visual QA of map selection, filters, pagination, and the
+   direct jump to the formal Safety Conflict event.
+
+### Restrictions for the next session
+
+- The user's frontend authorization applies to completing and correcting this
+  Conflict Zone exposure only; do not use it for unrelated frontend work.
+- Do not recalculate or replace the current Conflict Zone, TTC, conflict, or
+  dependent metric rows for API/UI verification.
+- Preserve workspace authorization, current-result policy, raw sub-0.3-second
+  audit evidence, the 1.0 m observed-path rule, and Base44 exclusion.
+
+## Daily record — 2026-09-13 (end-of-day pause)
+
+### Status
+
+Work stopped at the user's direction after the geometry-first safety rebuild
+and its result counts were confirmed.  The current survey result contains 108
+pre-TTC Conflict Zones, not 108 crashes or 108 TTC events.  They comprise 100
+shared-corridor zones and 8 transverse zones, supported by 185 qualified
+vehicle-pair observations.  No program, database, frontend, or service change
+was made after the user asked to stop; this entry is the final documentation
+change for the day.
+
+### Previous-day carry-over
+
+The 2026-09-12 safety result began from 475 tracks selected by a road-Y traffic
+counting rule and then produced 40 TTC interactions, 11 observed Conflict
+Points, and 29 PET zeroes.  That ordering and source qualification were not
+acceptable for unattended, long-term traffic surveying: Conflict Point
+geometry needed to precede TTC, ineffective trajectories needed automatic
+exclusion, sub-0.3-second TTC could not enter operational results, and known
+false PET zeroes had to be removed at the upstream measurement cause rather
+than hidden by a PET-specific patch.
+
+### Today's objective
+
+Make the unattended safety chain suitable for traffic-flow investigation and
+road-improvement planning: automatically qualify effective trajectories,
+establish shared-road Conflict Zones before TTC, retain measurement failures
+for audit without publishing them as safety values, and rebuild the current
+PostgreSQL safety results transactionally without depending on manual review.
+
+### Completed work
+
+- Added automatic safety-trajectory qualification using class/dimension
+  evidence, observation continuity, valid motion, pose stability, and anchor
+  ground-role consistency.
+- Added geometry-first Conflict Zones using the unchanged 1.0 m observed-path
+  rule and separated transverse zones from shared-corridor zones.
+- Restricted TTC to pairs supported by current Conflict Zone evidence.  Two
+  raw solver interactions below 0.3 seconds are audit-only; only the 1.430625
+  second event is formally published and available downstream.
+- Rebuilt Conflict, PET, PPET, SGAP, TGAP, DRAC, MDRAC, and BR in the same
+  current-result transaction chain.  Current observed PET is 0.518125 seconds
+  and there are no PET zeroes.
+- Confirmed the final count to the user: 108 pre-TTC Conflict Zones.  The one
+  formal TTC-linked Conflict event is a later-stage subset and must not be
+  mistaken for the Conflict Zone count.
+
+### Code/data/service changes
+
+- Current physical kinematics:
+  `1bda6b24-def5-4725-9394-0e51cdc0218c`; 557 candidate paths, 415 safety
+  eligible and 142 ineligible.
+- Current Conflict Zone run:
+  `b3d47eb5-c143-4067-9631-bd1aede4b375`; 108 zones and 185 supporting pair
+  observations.
+- Current TTC result: `f7cc96f8-c15e-4f50-bd71-dde06e365ba0`; one formal
+  event and two sub-0.3-second audit-only interactions.
+- Current Conflict result: `1d79de2f-b7c8-475f-b3a0-60838b03ac55`; one formal
+  TTC-linked event.
+- Current PET result: `eacf055f-251b-40a0-874f-ad531d47ce25`; one positive
+  result and zero PET zeroes.
+- The durable calculation bundle is under the Run's
+  `safety/qualified-conflict-zones-v1` directory and its 30 files are
+  registered with checksums.  This pause added documentation only.
+
+### Verification evidence
+
+- Complete backend/analysis verification passed 353 tests and the integrated
+  runtime healthcheck.
+- A forced-rollback rebuild preserved all prior working result IDs; the
+  committed rebuild left exactly one current compatibility version-1 result
+  for every safety metric.
+- PostgreSQL audits confirmed 108 zones, 185 pair observations, one published
+  TTC event, TTC minimum 1.430625 seconds, PET 0.518125 seconds, and no PET
+  zeroes.
+- `ssas-analysis-worker.service` is active with the final analysis source, and
+  Nginx `/api/health` returned HTTP 200 with database `ssas`.
+
+### Known issues and risks
+
+- The 108 zones are per-video geometric survey candidates, not yet a
+  cross-video site hotspot catalogue and not collision events.
+- The existing Conflict-event API/UI is post-TTC and can therefore show only
+  the one formal TTC-linked event.  The 108 pre-TTC zones are stored in the
+  new Conflict Zone tables.  Do not change the frontend under the current
+  backend-only restriction; any new backend API exposure also requires the
+  user's explicit direction under project change control.
+- The smoothing-residual envelope is a relative precision proxy, not absolute
+  homography accuracy or a statistical confidence interval.  Camera-region
+  calibration evidence is still needed.
+- The API process remains healthy but has not been privileged-restarted to
+  load the new on-disk enqueue metadata constants.  The restarted Worker
+  replaces those labels with v3 metadata when a Job begins, so current results
+  and new calculations are not blocked.
+
+### Next ordered tasks
+
+1. Build site-level, cross-video movement and Conflict Zone aggregation so
+   road-improvement ranking is based on repeated long-term observations.
+2. Establish a camera-region error model from independent road and
+   vehicle-ground checkpoints, replacing the present relative precision proxy.
+3. Measure automatic effective-trajectory coverage by region, class,
+   direction, and exclusion reason without tuning the 1.0 m rule to obtain a
+   preferred count.
+
+### Restrictions for the next session
+
+- Resume from the current database results; do not rerun or replace them
+  without evidence of a specific defect or a new user direction.
+- Keep Conflict Zone geometry before TTC and distinguish 108 pre-TTC zones
+  from one formal TTC-linked event.
+- Backend-only: do not edit or rebuild frontend files, and do not use Base44.
+- Do not make manual review a calculation dependency.  Preserve raw
+  `bottom_center`, automatic eligibility reasons, raw sub-0.3-second TTC audit
+  evidence, and transactional current-result replacement.
+- Keep the observed-path rule at 1.0 m unless the user explicitly changes it.
+
+## Daily record — 2026-09-13 (effective trajectories and geometry-first conflict zones)
+
+### Status
+
+The safety pipeline now treats this product as unattended traffic-survey
+measurement, not crash reconstruction.  It automatically qualifies whether a
+trajectory can support the complete surrogate-safety chain, calculates shared
+road geometry before TTC, excludes TTC below 0.3 seconds from publication and
+all downstream metrics, and no longer publishes the known false PET zero for
+the Songshan Run.  Manual review remains optional QA and is not a calculation
+dependency.  No frontend source or generated frontend asset was changed.
+
+### Previous-day carry-over
+
+On 2026-09-12 the Run had 475 physical tracks inherited from a traffic-counting
+Y-axis coverage rule, 40 TTC interactions, 11 observed Conflict Points, and 29
+PET zeroes.  The physical pose work retained detector `bottom_center`, added
+canonical vehicle centres and stable headings, and preserved raw solver TTC,
+but candidate generation still began with TTC and the source-track gate did not
+prove that class dimensions, observation continuity, or bottom-centre ground
+role were adequate for downstream OBB metrics.  The carried requirement was to
+move measurement validity ahead of Conflict Point/TTC without relying on human
+review or tuning counts to a desired answer.
+
+### Today's objective
+
+Create an automatic effective-trajectory gate, calculate Conflict Zones from
+qualified observed paths before TTC, enforce the 0.3-second operational TTC
+floor at publication and downstream boundaries, remove false PET zeroes at
+their upstream measurement cause, and transactionally rebuild the current
+PostgreSQL result chain.
+
+### Completed work
+
+- Replaced the safety source's road-Y-quarter filter with two-dimensional
+  observed-progress qualification; the old rule remains only for explicit
+  traffic-counting callers.
+- Added confidence-weighted vehicle-class evidence, dimension ambiguity,
+  observation-gap, valid-motion, smoothing-residual, pose, and anchor-role
+  checks in `tracking.safety_track_qualification`.
+- Corrected stopped-pose propagation so a sample without a reliable motion
+  chord cannot continue rotating an OBB.
+- Detects when one fixed bottom-centre half-length transform changes its
+  image-facing front/rear ground role within a track.  Such a track is retained
+  for lineage/traffic QA but is not an effective surrogate-safety trajectory.
+- Added geometry-first Conflict Zones and vehicle-pair observations using the
+  unchanged 1.0 m observed-path rule.  The 5-second temporal window is only a
+  recall window, not a risk threshold.
+- TTC now evaluates only pairs supported by the current Conflict Zone lineage.
+  Raw events below 0.3 seconds go to `rejected-events.json` only and cannot be
+  published or used by PET, PPET, SGAP, TGAP, DRAC, MDRAC, or BR.
+- Conflict event geometry links to the prior zone evidence; TTC predicted
+  position and observed shared-road position remain separate fields.
+- Reworked the targeted rebuild entry points so Conflict Zones, TTC, current
+  conflict events/geometry, and dependent metrics replace the prior working
+  result in one outer transaction.  A publication failure rolls the entire
+  group back.
+- Applied migrations 040 and 041, published physical-track version 2 and
+  physical-kinematics version 2, performed forced-rollback rebuilds, and then
+  published the corrected current safety chain.
+
+### Code/data/service changes
+
+- Physical track: `755ba539-0361-40b6-ac3a-8664a937617b`, version 2.
+- Current physical kinematics: `1bda6b24-def5-4725-9394-0e51cdc0218c`, version
+  2, `canonical_vehicle_pose_v3`.
+- Qualification model: `automatic-safety-track-qualification-v2`; 415 eligible
+  and 142 ineligible tracks.  Ineligibility reasons are persisted and may
+  overlap: 81 observation gaps, 47 ambiguous dimensions, 15 insufficient valid
+  motion tracks, and 13 bottom-centre ground-role changes.
+- Current Conflict Zone run: `b3d47eb5-c143-4067-9631-bd1aede4b375`; 108 zones
+  from 185 qualified pair observations (100 shared-corridor and 8 transverse
+  zones), with 60 stable and 48 boundary-sensitive zones.
+- Current TTC: `f7cc96f8-c15e-4f50-bd71-dde06e365ba0`, method
+  `fhwa-ssam-qualified-conflict-zone-path-obb-ttc-v5`.  Three raw interactions
+  were found; two solver minima below 0.3 seconds are audit-only and one event
+  at 1.430625 seconds is published.
+- Current Conflict result: `1d79de2f-b7c8-475f-b3a0-60838b03ac55`; its one
+  event retains both TTC prediction and observed Conflict Zone geometry.
+- Current downstream IDs: PET `eacf055f-251b-40a0-874f-ad531d47ce25`, PPET
+  `e68ef60a-94f4-4491-b82f-ff18784ff023`, SGAP
+  `f16b02cf-fe8a-4176-9c7b-edcbbd7aa772`, TGAP
+  `8267a450-b605-42f4-964a-aaefd4d9f46c`, DRAC
+  `261a23c5-ede5-434b-96b4-768a8e422cc2`, MDRAC
+  `b37dd21d-f9b7-4b26-bf25-1373b3b45095`, and BR
+  `3232e80c-4477-414f-acfe-6838cf0f74d4`.
+- Current PET has one computed value, 0.518125 seconds, and no zero or NULL.
+- New schema files: `migrations/040_safety_track_qualification.sql` and
+  `migrations/041_conflict_zones_before_ttc.sql`.
+
+### Verification evidence
+
+- Independent data diagnosis found that the former Y-axis gate rejected 97
+  tracks, including 24 with at least 20 m of actual two-dimensional progress.
+- For the removed V245/V246 false PET zero, raw bottom centres were about 8 m
+  apart at the critical frame, while the invalid fixed-role centre transform
+  moved their estimated centres toward one another and produced the false OBB
+  overlap.  V246 is now rejected automatically for changing anchor ground role.
+- Focused pose, qualification, physical, Conflict Zone, TTC, publication,
+  pipeline, and BR tests: 56 passed after the final pose correction.
+- Complete backend/analysis suite: 353 passed; analysis runtime healthcheck
+  passed.
+- Python compile verification passed for `aerialdata`, `backend/ssas_api`, and
+  `workers`.
+- Forced-rollback full publication completed with 415 effective tracks, 108
+  zones, 185 pair observations, one TTC event, and left every prior database ID
+  unchanged.
+- Committed rebuild created exactly one current version-1 result per safety
+  metric.  Published TTC minimum is 1.430625 seconds; PET is 0.518125 seconds;
+  neither current TTC nor PET contains zero.
+- The complete calculation bundle is stored below the Run at
+  `safety/qualified-conflict-zones-v1`; 30 files are registered with checksums.
+  `ttc/rejected-events.json` is explicitly marked audit-only and
+  `downstream_eligible=false`.
+- `ssas-analysis-worker.service` was cycled after the final source update and is
+  active on PID 93870 with the
+  new analysis source.  Nginx `/api/health` returned HTTP 200 with database
+  `ssas`.
+
+### Known issues and risks
+
+- The per-track residual envelope is an observed smoothing-precision proxy,
+  not absolute homography accuracy or a statistical confidence interval.
+  Independent calibration checkpoints are still unavailable.
+- Anchor-role-changing tracks are conservatively unavailable for surrogate
+  safety under the current half-length centre model.  They remain usable for
+  traffic-flow outputs and remain stored for future camera-specific ground-body
+  modelling.
+- Conflict Zones are current-Run geometry.  A cross-video, site-level movement
+  catalogue for multi-day hotspot aggregation remains future work.
+- PPET may legitimately be zero when its counterfactual predicted occupancies
+  overlap; this is distinct from observed PET=0 and is labelled as a prediction.
+- `ssas-api.service` remained healthy on PID 29283 but could not be cycled from
+  this non-interactive session because host sudo rejected the available service
+  credential.  Current result APIs are database-driven and already return the
+  new rows; the on-disk new-job metadata constants require the next privileged
+  API restart.  The worker overwrites run pipeline/registry metadata at job
+  start, so an upload queued before that restart still executes the v3 pipeline.
+
+### Next ordered tasks
+
+1. Add site-level, cross-video movement and Conflict Zone aggregation so road
+   improvement ranking uses repeated observations rather than one video alone.
+2. Validate homography and vehicle-ground localisation with independent
+   checkpoints by camera region, then replace the precision proxy with a
+   calibrated error model.
+3. Add automatic long-run evaluation of effective-measurement rate by region,
+   class, direction, and exclusion reason; do not tune the 1.0 m rule to counts.
+
+### Restrictions for the next session
+
+- Backend-only; do not edit or rebuild frontend source or `frontend/dist`.
+- Keep Base44 outside the project.
+- Do not use human review as a prerequisite for safety calculation.
+- Preserve raw `bottom_center`, class evidence, continuous solver TTC, rejected
+  sub-0.3-second audit rows, and current-result transactional replacement.
+- Keep the observed-path spatial rule at 1.0 m unless the user explicitly
+  changes it; do not treat the precision proxy as an absolute confidence bound.
+
+## Daily record — 2026-09-13
+
+### Status
+
+BR was recalculated from current persisted physical speed/time and current
+TTC interactions, independently audited, rollback-tested, and published
+successfully after PPET. All seven dependent safety metrics have now been
+rebuilt against the corrected current physical lineage.
+
+### Previous-day carry-over
+
+On 2026-09-12, detection `bottom_center` was retained as the raw positioning
+anchor while all formal safety geometry was moved to persisted physical
+vehicle-center coordinates and stable safety heading. TTC was rebuilt as
+`fhwa-ssam-stable-vehicle-pose-path-obb-ttc-v4`, producing 40 continuous
+vehicle-pair interactions and interval-censoring sub-frame solver estimates.
+Conflict Point was rebuilt from the same physical lineage as
+`observed_vehicle_center_shared_location_v4`, with 11 spatially valid points at
+the unchanged 1.0 m tolerance. The automatic pipeline fallback to normalized
+CSV/legacy kinematics was removed. Current TTC is
+`a72a751f-ec32-40ea-b8c3-36eb41764e9b`; current Conflict Point is
+`75708802-444e-4808-aca1-75c96f72ac19`. The unresolved work carried into today
+was recalculation of the seven remaining safety metrics, one metric at a time.
+
+### Today's objective
+
+Rebuild and publish SGAP, TGAP, DRAC, MDRAC, PET, PPET, and BR one metric at a
+time without modifying TTC, Conflict Point geometry, or any frontend file.
+
+### Completed work
+
+- Replaced the zero-producing SGAP logic with physical vehicle-center OBB
+  longitudinal bumper clearance.
+- Required matching persisted physical lineage across SGAP JSON, current
+  Conflict Point, and current TTC.
+- Treated modeled OBB overlap and ambiguous longitudinal order as
+  non-applicable instead of SGAP 0.
+- Applied 0.03 m spatial interval censoring while retaining the raw value.
+- Recalculated, independently audited, rollback-tested, and published SGAP.
+- Rebuilt TGAP as current physical SGAP divided by the same-frame persisted
+  physical follower speed.
+- Required matching TGAP, SGAP, Conflict, and TTC physical lineage and removed
+  the TGAP normalized-track path.
+- Preserved the raw and formal TGAP derived from the one interval-censored SGAP
+  sample, with an explicit QA flag.
+- Recalculated, independently audited, rollback-tested, and published TGAP.
+- Rebuilt DRAC from current physical vehicle-center position, stable safety
+  heading, physical speed/time, and bounded future yaw.
+- Required matching DRAC, SGAP, Conflict, and TTC physical lineage while using
+  SGAP only for lineage consistency, never as a numeric shortcut.
+- Retained TTC raw solver, observation-resolution, and interval-censoring
+  fields in every DRAC sample and avoided false sub-frame precision in event
+  descriptions.
+- Recalculated, independently audited, rollback-tested, and published DRAC.
+- Rebuilt MDRAC with a fixed 1-second PRT, persisted physical pose/speed/time,
+  and the same bounded-yaw OBB model as current TTC/DRAC.
+- Required matching MDRAC, DRAC, SGAP, Conflict, and TTC physical lineage;
+  current DRAC is the same-sample immediate-reaction lower bound and SGAP is
+  lineage-only.
+- Preserved reaction-before-complete, unavailable immediate DRAC, and
+  no-feasible-delayed-deceleration as distinct NULL causes.
+- Recalculated, independently audited, rollback-tested, and published MDRAC.
+- Rebuilt PET from persisted physical vehicle-center position, stable safety
+  heading, physical time, and current TTC-predicted contact seeds.
+- Made PET occupancy applicability explicitly independent of the observed
+  Conflict Point and stopped fabricating PET path separation as 0 m.
+- Fixed FastAPI conflict QA so it reads only current published Conflict Point
+  geometry and never derives Conflict Point validity from PET.
+- Interval-censored six positive PET values below the 0.265487-second physical
+  observation interval while retaining raw values; modeled occupancy overlap
+  remains PET zero with an explicit video-QA warning.
+- Recalculated, independently audited, rollback-tested, and published PET.
+- Rebuilt PPET from current physical pose/speed/time and PET-selected TTC
+  reference seeds, with class-bounded future yaw.
+- Kept PPET availability independent of observed Conflict Point validity and
+  removed fabricated PPET path separation.
+- Retained raw sample/model values while interval-censoring two positive event
+  minima below the 0.265487-second physical observation interval.
+- Recalculated, independently audited, rollback-tested, and published PPET.
+- Rebuilt BR from both participants' persisted physical speed and physical
+  time, using the exact previous/following timestamps for the central
+  difference.
+- Required matching BR, Conflict, and TTC physical lineage, removed the BR
+  normalized-track fallback, and strengthened publication-time formula and
+  aggregation validation.
+- Recalculated, independently audited, rollback-tested, and published BR.
+- Updated the SGAP, TGAP, DRAC, MDRAC, PET, PPET, and BR specifications plus
+  full-analysis pipeline documentation.
+
+### Code/data/service changes
+
+- Current method:
+  `physical-vehicle-center-obb-longitudinal-bumper-gap-sgap-v5`.
+- Current SGAP version 1:
+  `6cc73235-ef01-4338-b041-0c59cd10f105`.
+- Current TGAP method:
+  `physical-vehicle-center-space-gap-over-follower-speed-tgap-v3`.
+- Current TGAP version 1:
+  `1bf43e5f-1a47-4060-b286-f0e397ef9c48`.
+- Current DRAC method:
+  `physical-stable-vehicle-pose-path-obb-immediate-deceleration-drac-v3`.
+- Current DRAC version 1:
+  `1a893b37-bce5-4e48-bb55-6ffe0a9122c2`.
+- Current MDRAC method:
+  `physical-stable-vehicle-pose-path-obb-delayed-deceleration-mdrac-v3`.
+- Current MDRAC version 1:
+  `ae5d8d71-3572-4d4d-a192-166489780f89`.
+- Current PET method:
+  `fhwa-ssam-physical-vehicle-center-observed-obb-occupancy-pet-v3`.
+- Current PET version 1:
+  `4549b193-88ed-4c44-bfd3-b4913c6562f9`.
+- Current PPET method:
+  `physical-stable-vehicle-pose-path-obb-ppet-v3`.
+- Current PPET version 1:
+  `49412599-6c5f-46f3-92eb-9e2f08458982`.
+- Current BR method:
+  `physical-two-participant-central-speed-br-v3`.
+- Current BR version 1:
+  `142920a6-746f-4128-b726-15ca9b92ffaa`.
+- PostgreSQL result: 40 interactions, 20 finite values, 20 NULL values, zero
+  zero/negative values, and 1,327 samples for both SGAP and TGAP.
+- Event applicability: 20 computed, 14 without a follower-leader relation, and
+  6 held NULL because the interaction contains modeled OBB overlap.
+- Published min/median/mean/max:
+  SGAP 0.03/0.563957/0.931182/3.752359 m and TGAP
+  0.019152/0.224999/0.260163/0.632716 s.
+- DRAC published 40 finite event maxima and 259 samples: 233 finite and 26
+  `no_feasible_single_vehicle_deceleration`. Event min/median/mean/max are
+  0.166016/4.513672/8.473975/72.155273 m/s²; five events carry the ≥15 m/s²
+  QA flag.
+- DRAC retains 36 interval-censored source-TTC samples; 18 are selected event
+  maxima, including all five extreme events.
+- MDRAC published 40 event rows: 35 finite and 5 NULL. Its 259 samples contain
+  81 finite values, 163 reaction-before-complete NULLs, 4 source-immediate-DRAC
+  unavailable NULLs, and 11 no-feasible-delayed-deceleration NULLs.
+- MDRAC finite-event min/median/mean/max are
+  0.613281/9.993164/23.574107/167.158203 m/s². The maximum occurs only 0.00875
+  seconds after the fixed 1-second PRT and is explicitly QA-flagged.
+- PET published 40 event rows: 39 values and 1 NULL. Applicability is 10
+  computed, 29 reconstructed OBB occupancy overlaps, and 1 without shared
+  occupancy at any TTC seed. Six positive raw values are interval-censored.
+- PET formal min/median/mean/max are
+  0/0/0.134194/1.690000 seconds; raw mean is 0.105721 seconds.
+- PET has zero non-NULL `path_separation_m` rows and does not use the observed
+  Conflict Point 1.0 m rule. PostgreSQL separately retains 11/40 valid observed
+  Conflict Points and 39/40 applicable PET rows.
+- PPET published 40 event rows: 26 values and 14 NULLs. Applicability is 19
+  predicted OBB occupancy overlaps, 7 computed positive values, 13 insufficient
+  predictions, and 1 unavailable source-PET reference seed.
+- PPET formal min/median/mean/max are
+  0/0/0.257922/2.621250 seconds; raw mean is 0.249736 seconds. Two positive
+  event minima are interval-censored.
+- PPET has 133 raw model samples: 81 zeros and 19 positive sub-observation
+  samples carrying the censoring QA flag. All PPET path separations are NULL.
+- BR published 40 finite event maxima and 1,327 finite samples. Three event
+  maxima and 329 samples are valid zeroes; 998 samples show positive braking.
+- BR event min/median/mean/max are
+  0/1.156197/1.197678/3.231546 m/s². Two event maxima carry the ≥3.0 m/s² QA
+  search flag; that value is not a formal risk threshold.
+- Of 2,654 participant evaluations, 2,650 are computable and four are explicit
+  track-edge unavailability. Every event still has at least one finite sample.
+- Analysis worker restarted successfully and is active on PID 36781 with zero
+  restarts.
+- No frontend file or generated frontend asset was changed.
+
+### Verification evidence
+
+- Focused SGAP/lineage/publication tests: 25 passed.
+- Complete Python suite: 323 passed.
+- `workers/analysis_healthcheck.py`: passed.
+- Forced-rollback PostgreSQL publication: passed.
+- Committed PostgreSQL publication audit: 40 event rows, 20 finite values,
+  zero zeros, 1,327 samples, and 40 descriptions.
+- All 20 finite minima were independently reconstructed from the persisted
+  selected-sample centers, headings, lengths, and widths.
+- TGAP-focused SGAP/lineage/pipeline tests: 26 passed.
+- Complete Python suite after TGAP: 325 passed.
+- TGAP forced-rollback PostgreSQL publication: passed; the database retained
+  zero TGAP rows before the committed publication.
+- Committed TGAP audit: 40 event rows, 20 finite values, zero zeros, 1,327
+  samples, 81 finite samples, and 40 descriptions.
+- All TGAP samples were independently joined to the source SGAP artifact and
+  physical follower speed; SGAP, speed, formula, raw formula, and event-minimum
+  maximum error were all zero.
+- Post-restart analysis healthcheck passed and `/api/health` returned HTTP 200.
+- DRAC focused physical-lineage/pipeline tests: 32 passed.
+- Complete Python suite after DRAC: 327 passed.
+- DRAC forced-rollback publication passed and left zero DRAC rows before the
+  committed publication.
+- A second replacement dry-run after commit proved rollback preserves the
+  original current DRAC ID and leaves exactly one version-1 succeeded row.
+- Committed DRAC audit: 40 event rows and values, zero zero/NULL event values,
+  259 samples, 233 finite values, 26 NULL values, and 40 descriptions.
+- Independent DRAC reconstruction matched all TTC source fields and persisted
+  physical speeds exactly. All 240 feasible participant deceleration boundaries
+  were non-colliding at the published value and colliding 0.001 m/s² below it;
+  candidate selection, event maxima, interval counts, and descriptions had zero
+  mismatches.
+- MDRAC focused physical-lineage/pipeline tests: 25 passed.
+- Complete Python suite after MDRAC: 330 passed.
+- MDRAC forced-rollback publication passed and left zero MDRAC rows before
+  commit; a post-commit replacement dry-run preserved the original current ID
+  and exactly one version-1 succeeded row.
+- Independent MDRAC reconstruction matched all 259 TTC/DRAC source samples and
+  persisted physical speeds exactly. All 82 feasible participant boundaries
+  were non-overlapping at the result and overlapping 0.001 m/s² below it;
+  applicability, candidate selection, DRAC lower bound, event aggregation,
+  interval descriptions, and summary counts had zero mismatches.
+- PET-focused lineage/API/pipeline tests: 34 passed.
+- Complete Python suite after PET: 333 passed.
+- PET initial forced-rollback and post-commit replacement rollback both passed;
+  the latter preserved current PET ID `4549b193-88ed-4c44-bfd3-b4913c6562f9`
+  and exactly one version-1 row.
+- Independent PET reconstruction matched all 40 event outcomes, 39 values, 29
+  zeros, 6 interval-censored results, 1 NULL, and 78 participant occupancy
+  intervals. Committed SQL audit confirmed no PET path separation and kept
+  Conflict Point validity at 11/40.
+- Post-restart analysis healthcheck passed; both backend services are active,
+  their startup logs contain no error, and Nginx `/api/health` returned HTTP
+  200.
+- PPET-focused calculator/lineage/pipeline/publisher tests: 28 passed.
+- Complete Python suite after PPET: 335 passed.
+- PPET initial forced-rollback and post-commit replacement rollback both
+  passed; the latter preserved current PPET ID
+  `49412599-6c5f-46f3-92eb-9e2f08458982` and exactly one version-1 row.
+- Independent bounded-yaw PPET reconstruction matched all 40 event outcomes,
+  all 133 samples, 26 values, 19 event zeros, 2 interval-censored results, and
+  14 NULLs, and verified 266 participant projected-occupancy intervals.
+- Final service verification found Nginx, `ssas-api.service`, and
+  `ssas-analysis-worker.service` active; ports 80 and 8000 were listening and
+  Nginx `/api/health` returned HTTP 200 with `status=ok` and `database=ssas`.
+- BR/full-analysis/physical-lineage focused tests: 20 passed.
+- Complete Python suite after BR: 338 passed.
+- BR initial forced-rollback left zero BR rows. Committed publication created
+  one current version-1 row, and the post-commit replacement rollback preserved
+  current BR ID `142920a6-746f-4128-b726-15ca9b92ffaa`.
+- An independent BR implementation reconstructed all 2,654 participant
+  evaluations, 1,327 frame samples, and 40 event maxima with zero numeric or
+  selection mismatch. A separate PostgreSQL audit matched every value, time,
+  QA flag, description, and calculation input to the saved JSON.
+- Post-publication analysis healthcheck passed. The restarted Worker is active
+  on PID 36781 with zero restarts, and Nginx `/api/health` returned HTTP 200
+  with `status=ok` and `database=ssas`.
+
+### Known issues and risks
+
+- Modeled OBB overlap is only a QA condition; it must not be described as an
+  observed real-world collision.
+- Future recalculation must not silently use normalized CSV, legacy kinematics,
+  old dependent metrics, or stale TTC/Conflict provenance.
+- BR ≥3.0 m/s² is a QA search flag only, not a validated risk threshold.
+
+### Next ordered tasks
+
+1. Run one final read-only eight-metric lineage/API audit without recalculating
+   any current result.
+
+The final audit should verify that all eight current metric IDs, compatibility
+versions, source dependencies, physical-lineage fields, NULL/zero semantics,
+database counts, generic API registry entries, and event/sample retrieval agree
+with the saved artifacts. It must remain read-only unless it proves a specific
+defect that the user then directs us to change.
+
+### Restrictions for the next session
+
+- Backend only; do not modify or rebuild the frontend.
+- Do not recalculate completed TTC, Conflict Point, SGAP, TGAP, DRAC, MDRAC,
+  PET, PPET, or BR unless a specific source defect is demonstrated.
+- Keep only one current result per Run and metric; use transactional replace,
+  not calculation-result version accumulation.
+- Do not ask routine confirmation for already authorized in-scope work and do
+  not place passwords or other secrets in commands, source, notes, or output.
+
+## 2026-09-13 BR physical-time rebuild (current)
+
+At the user's direction, BR was processed as the final metric after PPET. This
+was backend-only work; no frontend source, public asset, generated dist file,
+or frontend build was touched.
+
+BR method is now `physical-two-participant-central-speed-br-v3`. For every
+synchronized frame in a current TTC interaction, each participant's central
+acceleration is `(next physical speed - previous physical speed) / (next
+physical time - previous physical time)`. Participant BR is the nonnegative
+braking magnitude, the frame value is the maximum across both participants,
+and the event value is the maximum frame BR. The calculation uses persisted
+`tracking.physical_kinematics_sample.speed_mps` and
+`physical_time_seconds`, including exact previous/following timestamps. It
+does not use normalized CSV, SUMO, TraCI acceleration, lane/network fields,
+`minGap`, or TTC numeric values. TTC supplies only current interaction and
+time-window provenance.
+
+BR is an observed rate over an explicit two-interval central-difference window,
+not a predicted sub-frame duration, so TTC/PET/PPET interval censoring does not
+apply. A valid zero means no speed decrease was observed; unavailable source
+triplets remain NULL. The ≥3.0 m/s² flag is retained only for QA searching and
+is not a validated risk threshold.
+
+Current BR is compatibility version 1
+`142920a6-746f-4128-b726-15ca9b92ffaa`, sourced from Conflict
+`75708802-444e-4808-aca1-75c96f72ac19`, TTC
+`a72a751f-ec32-40ea-b8c3-36eb41764e9b`, physical kinematics
+`2c769b75-2c67-4626-936f-7d9678428c32`, physical track
+`f658b26e-9017-4a22-97fe-e7e41e088a8a`, and time basis
+`65b61c72-01be-443d-b5ca-7ad7ead6b6ac`. All 40 interactions have finite BR;
+three are valid zero. Event min/median/mean/max are
+0/1.156197/1.197678/3.231546 m/s². Of 1,327 finite frame values, 998 are
+positive braking and 329 are zero. Two frames/events meet the QA search flag.
+Of 2,654 participant evaluations, 2,650 are computable and four are explicit
+track-edge unavailability.
+
+Publication first passed in a forced-rollback transaction and left zero BR
+rows, then committed transactionally. A post-commit replacement dry-run
+restored the same BR ID and exactly one version-1 row. Focused tests pass 20
+cases and the complete suite passes 338. An independent implementation,
+without importing production BR functions, reconstructed all participant,
+frame, and event values with zero formula, selection, value, or time error. A
+separate SQL comparison matched all 40 event values and all 1,327 samples,
+including QA flags, descriptions, and calculation inputs. Analysis healthcheck
+passes. The Worker was restarted and is active on PID 36781 with zero restarts;
+Nginx `/api/health` returned HTTP 200 with `status=ok` and `database=ssas`.
+
+Persistent artifacts are under
+`/home/eric/data/trans/songshan13/projects/runs/09d5d9e4-a14c-4c9c-a748-b3ff396f0189/safety/current-physical-br/`.
+Implementation and detailed methodology are in `aerialdata/video_br.py`,
+`aerialdata/publish_video_br.py`, `aerialdata/rebuild_br.py`, and `docs/br.md`.
+The next safe task is one read-only cross-metric lineage/API audit; do not
+recalculate any completed metric without evidence of a specific source defect.
+
+## 2026-09-13 PPET physical stable-pose rebuild (current)
+
+At the user's direction, PPET was processed as the next metric after PET. This
+was backend-only work; no frontend source, public asset, generated dist file,
+or frontend build was touched.
+
+PPET method is now `physical-stable-vehicle-pose-path-obb-ppet-v3`. PPET remains
+a project draft predictive surrogate and is not an FHWA SSAM output. For each
+synchronized observation in the three physical seconds before the first PET
+occupancy, both participants retain their persisted current speed and advance
+along their realized physical vehicle-center paths. Their future OBB headings
+start from persisted `safety_heading_rad` and are bounded by class yaw rate and
+travelled-distance turn radius, matching current TTC/DRAC/MDRAC. This prevents
+future-path lookup from applying an instantaneous heading change. The maximum
+projection horizon is 10 seconds; a vehicle below 0.5 m/s is not projected to a
+distant seed unless its current OBB already occupies that seed.
+
+The source position is current PET's TTC-predicted reference seed, not the
+observed Conflict Point. PPET does not use observed Conflict Point validity,
+coordinates, 1.0 m tolerance, or path separation; all PPET
+`path_separation_m` values are NULL. Legacy result columns named
+`geometry_valid`, `effective_conflict`, and `conflict_x/y` are retained for
+schema compatibility but explicitly mean source-PET seed availability,
+availability plus non-rejected QA, and the PET/TTC reference seed. Current
+Conflict Point remains 11/40 valid, PET remains 39/40 applicable, and PPET has
+26/40 values.
+
+Raw per-sample PPET is retained for formula and audit compatibility. Nineteen
+positive sample values below the 0.265487-second physical observation interval
+are QA-flagged. At event level, the raw minimum is retained separately and two
+positive sub-observation minima are interval-censored to the formal observation
+boundary. Descriptions state the interval and do not claim millisecond
+precision. Predicted OBB occupancy overlap remains PPET zero and is explicitly
+described as a model/QA result rather than an actual collision.
+
+Current PPET is compatibility version 1
+`49412599-6c5f-46f3-92eb-9e2f08458982`, sourced from Conflict
+`75708802-444e-4808-aca1-75c96f72ac19`, TTC
+`a72a751f-ec32-40ea-b8c3-36eb41764e9b`, PET
+`4549b193-88ed-4c44-bfd3-b4913c6562f9`, and physical kinematics
+`2c769b75-2c67-4626-936f-7d9678428c32`. Of 40 interactions, 26 have values and
+14 are NULL. Applicability is 19 predicted occupancy overlaps, 7 computed, 13
+insufficient predictions, and 1 unavailable PET seed. Formal event
+min/median/mean/max are 0/0/0.257922/2.621250 seconds; raw mean is 0.249736
+seconds. There are 133 sample rows, including 81 zeros.
+
+Publication first passed in a forced-rollback transaction and left no PPET
+row, then committed transactionally. A post-commit replacement dry-run restored
+the same PPET ID and exactly one version-1 row. Focused tests pass 28 cases and
+the complete suite passes 335. An independent implementation, without importing
+the production PPET functions, reconstructed all 40 event outcomes and all 133
+samples, matched 26 values, 19 event zeros, 2 censored values, and 14 NULLs,
+and verified 266 participant projected-occupancy intervals. Analysis
+healthcheck passes. Worker PID 32458 is active with zero restarts. Final service
+verification found Nginx, API, and Worker active, ports 80 and 8000 listening,
+and Nginx `/api/health` returned HTTP 200 with `status=ok` and `database=ssas`.
+
+Persistent artifacts are under
+`/home/eric/data/trans/songshan13/projects/runs/09d5d9e4-a14c-4c9c-a748-b3ff396f0189/safety/current-physical-stable-pose-ppet/`.
+Implementation and detailed methodology are in `aerialdata/fhwa_ppet.py`,
+`aerialdata/publish_fhwa_ppet.py`, `aerialdata/rebuild_ppet.py`, and
+`docs/ppet.md`. Next process BR separately without recalculating completed
+metrics unless a specific source defect is demonstrated.
+
+## 2026-09-13 PET physical vehicle-center rebuild (current)
+
+At the user's direction, PET was processed as the next metric after MDRAC. The
+read-only diagnosis first exposed an independent backend defect: the conflict
+QA review endpoint selected `analysis.conflict_pet_result.geometry_valid` and
+used it as observed Conflict Point validity. The user explicitly authorized
+fixing that backend behavior before PET publication. The endpoint now reads the
+current Conflict analysis's published `metadata.conflict_point_geometry`; its
+legacy fallback recalculates only from current Conflict trajectories. It never
+queries PET validity. This matters because 28 current events have applicable
+PET occupancy but an invalid observed Conflict Point.
+
+PET method is now
+`fhwa-ssam-physical-vehicle-center-observed-obb-occupancy-pet-v3`. It evaluates
+each current TTC-predicted first-contact position as a reference seed, then
+reconstructs both participants' occupancy intervals from persisted physical
+`center_x_m`, `center_y_m`, `safety_heading_rad`, vehicle dimensions, and
+physical timestamps. PET is the nonnegative gap from the first OBB's exit to
+the subsequent OBB's entry, minimized over the interaction's TTC samples. No
+SUMO/network field is used. A zero means reconstructed OBB occupancy intervals
+overlap and is flagged for video QA; it is not described as an observed real-
+world collision.
+
+PET occupancy applicability is independent of observed Conflict Point
+validity. The calculation does not use the Conflict Point 1.0 m threshold and
+all PET `path_separation_m` values are NULL. Legacy PET columns named
+`geometry_valid` and `effective_conflict` are retained only for schema
+compatibility and are explicitly declared as PET occupancy applicability and
+PET applicability plus non-rejected QA. They are not fed back into Conflict
+Point status, totals, map coordinates, or review text.
+
+The raw continuous PET value is retained. Positive values below the physical
+0.265487-second observation interval are interval-censored to that formal
+reporting boundary; descriptions state the interval instead of presenting
+millisecond false precision. Occupancy overlap remains the semantically valid
+PET zero. Current PET is compatibility version 1
+`4549b193-88ed-4c44-bfd3-b4913c6562f9`, sourced from Conflict
+`75708802-444e-4808-aca1-75c96f72ac19`, TTC
+`a72a751f-ec32-40ea-b8c3-36eb41764e9b`, and physical kinematics
+`2c769b75-2c67-4626-936f-7d9678428c32`.
+
+Of 40 interactions, 39 have PET and 1 is NULL because neither vehicle pair OBB
+jointly occupied any evaluated TTC seed. Applicability is 10 computed, 29
+overlapping occupancy, and 1 legacy-labelled `geometry_invalid`; this label is
+PET occupancy non-applicability, not Conflict Point geometry. Six positive raw
+values are below observation resolution and interval-censored. Formal PET
+min/median/mean/max are 0/0/0.134194/1.690000 seconds; raw mean is 0.105721
+seconds. The separate current Conflict Point result remains 11/40 valid.
+
+Initial forced-rollback publication passed. Committed publication left exactly
+one succeeded version-1 PET with 40 rows, 39 values, 29 zeros, six censored
+values, and zero PET path separations. A post-commit replacement dry-run
+restored the same PET ID and one current row. Independent reconstruction,
+without importing production PET functions, matched all 40 event outcomes and
+39 values and verified 78 participant occupancy intervals. Focused tests pass
+34 cases, the complete suite passes 333, analysis healthcheck passes, and
+Nginx health returns 200. Both backend services restarted cleanly; worker PID
+29420 is active with zero restarts. Persistent artifacts are under
+`/home/eric/data/trans/songshan13/projects/runs/09d5d9e4-a14c-4c9c-a748-b3ff396f0189/safety/current-physical-pet-v3/`.
+
+Implementation and detailed methodology are in `aerialdata/fhwa_pet.py`,
+`aerialdata/publish_fhwa_pet.py`, `aerialdata/rebuild_pet.py`,
+`backend/ssas_api/conflict_routes.py`, and `docs/pet.md`. No frontend file or
+asset was changed. Publishing current PET transactionally removed stale PPET,
+as required by its dependency; next process PPET separately, then BR.
+
+## 2026-09-13 MDRAC physical stable-pose rebuild (current)
+
+At the user's direction, MDRAC was processed as the next metric after DRAC.
+This was backend-only work; no frontend source, public asset, generated dist
+file, or frontend build was touched.
+
+MDRAC method is now
+`physical-stable-vehicle-pose-path-obb-delayed-deceleration-mdrac-v3`. For each
+of the 259 current TTC samples, both counterfactuals retain observed physical
+speed for a fixed 1-second perception-reaction time, then one participant uses
+constant deceleration while the other continues at its observed-frame speed.
+Both vehicle-center OBBs follow persisted physical paths, and future heading is
+bounded by the same vehicle-class yaw-rate and travelled-distance turn-radius
+policy as current TTC/DRAC. The smaller feasible delayed participant value is
+bounded below by same-sample current DRAC, and the event stores the maximum
+finite sample. The PRT is a model assumption, not an observed individual-driver
+reaction time.
+
+Current MDRAC is compatibility version 1
+`ae5d8d71-3572-4d4d-a192-166489780f89`, sourced from Conflict
+`75708802-444e-4808-aca1-75c96f72ac19`, TTC
+`a72a751f-ec32-40ea-b8c3-36eb41764e9b`, SGAP
+`6cc73235-ef01-4338-b041-0c59cd10f105`, and DRAC
+`1a893b37-bce5-4e48-bb55-6ffe0a9122c2`. SGAP values are not used. Of 40
+interactions, 35 have finite MDRAC and 5 are NULL because all samples predict
+overlap before the one-second reaction completes. There are 259 samples: 81
+finite, 163 reaction-before-complete, 4 with unavailable immediate DRAC, and 11
+with no feasible delayed single-vehicle deceleration. No event value is zero.
+Finite-event min/median/mean/max are
+0.613281/9.993164/23.574107/167.158203 m/s².
+
+Thirty-seven interactions contain at least one reaction-before-complete sample;
+32 of them also have a finite event maximum and therefore carry
+`contains_collision_before_reaction_complete`. Ten samples and nine selected
+event maxima are within 0.1 seconds of the PRT boundary. The overall maximum is
+at physical time 472.794643 seconds, where source TTC is 1.00875 seconds; its
+167.158203 m/s² result is retained with `mdrac_near_reaction_boundary` and must
+not be interpreted as actual vehicle capability. Source TTC raw solver,
+observation interval, and censoring state are retained; interval-censored NULL
+descriptions do not claim millisecond observed precision.
+
+Publication first passed in a forced-rollback transaction and left zero MDRAC
+rows, then committed transactionally. A post-commit replacement dry-run rolled
+back to the same current ID and exactly one version-1 row. Focused tests pass 25
+cases; the complete suite passes 330 tests; analysis healthcheck passes. An
+independent audit matched all 259 samples to TTC/DRAC and persisted physical
+speed with zero error, validated all 82 feasible participant deceleration
+boundaries at and 0.001 m/s² below the result, and found zero applicability,
+selection, lower-bound, aggregation, description, or summary mismatches. Worker
+PID 22748 is active with zero restarts and Nginx `/api/health` returns HTTP 200.
+Persistent artifacts are under
+`/home/eric/data/trans/songshan13/projects/runs/09d5d9e4-a14c-4c9c-a748-b3ff396f0189/safety/current-physical-stable-pose-mdrac/`.
+
+Detailed formula, lineage, applicability, result statistics, and audit evidence
+are in `docs/mdrac.md`. Next process PET separately; do not recalculate TTC,
+Conflict Point, SGAP, TGAP, DRAC, or MDRAC without a demonstrated source defect.
+
+## 2026-09-13 DRAC physical stable-pose rebuild (current)
+
+At the user's direction, DRAC was processed as the next metric after TGAP. This
+was backend-only work; no frontend source, public asset, generated dist file, or
+frontend build was touched.
+
+DRAC method is now
+`physical-stable-vehicle-pose-path-obb-immediate-deceleration-drac-v3`. Each of
+the 259 current TTC collision-course samples is replayed twice: one participant
+immediately applies constant deceleration while the other retains its persisted
+physical speed. Both vehicle-center OBBs move on their persisted physical paths,
+and future heading is constrained by the same class yaw-rate and travelled-
+distance turn-radius bounds as current TTC. The lower feasible participant
+deceleration is the sample value; the maximum finite sample is the event value.
+The model uses no SUMO/network field. Current SGAP is required only to prove the
+same physical lineage and its numeric values are explicitly unused.
+
+Current DRAC is compatibility version 1
+`1a893b37-bce5-4e48-bb55-6ffe0a9122c2`, sourced from Conflict
+`75708802-444e-4808-aca1-75c96f72ac19`, TTC
+`a72a751f-ec32-40ea-b8c3-36eb41764e9b`, and SGAP
+`6cc73235-ef01-4338-b041-0c59cd10f105`. All 40 interactions have a finite event
+maximum; 259 samples contain 233 finite results and 26 cases where neither
+participant alone can eliminate predicted overlap under the model. No event
+value is zero or NULL. Event min/median/mean/max are
+0.166016/4.513672/8.473975/72.155273 m/s²; five events and six samples are
+flagged at the ≥15 m/s² QA level.
+
+Every DRAC sample now retains source TTC formal value, raw continuous solver
+value, observation resolution, and interval-censoring state. Thirty-six samples
+have a source TTC below the 0.265487-second physical observation interval; 18
+become selected event maxima and all five extreme events are in this group.
+Descriptions call this an observation interval rather than reporting the raw
+millisecond estimate as observed precision. The DRAC numerical result remains
+the model output and carries both `source_ttc_interval_censored` and, when
+applicable, `extreme_drac` for QA.
+
+Publication first passed inside a forced-rollback outer transaction and left
+zero DRAC rows, then committed transactionally. A second replacement dry-run
+after commit rolled back to the same current ID and exactly one version-1 row,
+proving failed replacement preserves the working result. The complete Python suite passes
+327 tests and analysis healthcheck passes. An independent audit matched all 259
+samples to TTC and persisted physical speed with zero error, checked 240 feasible
+participant thresholds at and 0.001 m/s² below their published boundaries, and
+found zero candidate-selection, event-aggregation, interval-count, or description
+mismatches. The worker was restarted and is active on PID 17113 with zero
+restarts; Nginx `/api/health` returns HTTP 200. Persistent artifacts are under
+`/home/eric/data/trans/songshan13/projects/runs/09d5d9e4-a14c-4c9c-a748-b3ff396f0189/safety/current-physical-stable-pose-drac/`.
+
+Detailed formula, lineage, interval-censoring policy, result statistics, and
+audit evidence are in `docs/drac.md`. Next process MDRAC separately; do not
+recalculate TTC, Conflict Point, SGAP, TGAP, or DRAC without a demonstrated
+source defect.
+
+## 2026-09-13 TGAP physical follower-speed rebuild (current)
+
+At the user's direction, TGAP was processed as the next metric after SGAP. This
+was backend-only work; no frontend source, public asset, generated dist file, or
+frontend build was touched.
+
+TGAP method is now
+`physical-vehicle-center-space-gap-over-follower-speed-tgap-v3`. Each applicable
+current SGAP v5 sample is divided by the same vehicle/frame follower speed from
+`tracking.physical_kinematics_sample`. The calculator requires the same
+time-basis, physical-track, and physical-kinematics lineage as current SGAP,
+Conflict Point, and TTC. It rejects normalized-track input and does not use SUMO
+or TTC values. The automatic pipeline now passes physical kinematics to SGAP and
+TGAP; pending later metric paths must still be reviewed in their ordered tasks.
+
+Current TGAP is compatibility version 1
+`1bf43e5f-1a47-4060-b286-f0e397ef9c48`, sourced from SGAP
+`6cc73235-ef01-4338-b041-0c59cd10f105`, Conflict
+`75708802-444e-4808-aca1-75c96f72ac19`, and TTC
+`a72a751f-ec32-40ea-b8c3-36eb41764e9b`. Of 40 interactions, 20 have finite
+TGAP and 20 remain NULL: 14 have no SGAP follower-leader relation and six carry
+the SGAP modeled-OBB-overlap not-applicable state. There are 1,327 sample rows,
+81 finite sample values, no zero values, and no stationary or missing-speed
+cases. Event min/median/mean/max are
+0.019152/0.224999/0.260163/0.632716 seconds.
+
+The one interval-censored SGAP sample uses the formal 0.03 m numerator and
+produces formal TGAP 0.0234086600 s while retaining raw SGAP 0.0269777439 m and
+raw TGAP 0.0210504278 s. The result carries
+`tgap_derived_from_interval_censored_sgap`; this is source-resolution lineage,
+not a TGAP risk threshold.
+
+Publication first passed in a forced-rollback outer transaction, which left
+zero TGAP current rows, then committed transactionally. Independent full-
+artifact reconstruction matched all 1,327 SGAP samples and physical follower
+speeds with zero formula/raw/minimum error. A committed PostgreSQL reconstruction
+of all 20 finite selected events also had zero speed, time, and formula error.
+Focused tests pass 26 cases; the complete suite passes 325 tests; the analysis
+healthcheck and HTTP health check pass. The Worker was restarted and is active
+on PID 11577 with zero restarts. Persistent artifacts are under
+`/home/eric/data/trans/songshan13/projects/runs/09d5d9e4-a14c-4c9c-a748-b3ff396f0189/safety/current-physical-vehicle-center-tgap/`.
+
+Detailed formula, lineage, applicability, result, function map, and audit
+evidence are in `docs/tgap.md`. Next process DRAC separately; do not recalculate
+TTC, Conflict Point, SGAP, or TGAP without a demonstrated source defect.
+
+## 2026-09-13 SGAP physical vehicle-center rebuild (current)
+
+The user selected SGAP as the first metric after TTC/Conflict Point. This was a
+backend-only change; no frontend source, public asset, `frontend/dist` file, or
+frontend build was touched.
+
+SGAP method is now
+`physical-vehicle-center-obb-longitudinal-bumper-gap-sgap-v5`. It reads only the
+persisted physical kinematics lineage and uses `center_x_m/center_y_m`,
+`safety_heading_rad`, physical timestamps, and class dimensions to build each
+vehicle OBB. The publisher requires the SGAP JSON, current Conflict result, and
+current TTC result to have the same time-basis, physical-track, and
+physical-kinematics IDs. Normalized/legacy kinematics fallback is rejected.
+
+The previous calculation converted every non-positive longitudinal projection
+to SGAP 0, even when the vehicle OBBs overlapped or their longitudinal order was
+ambiguous. That produced 14 zero-valued events and 712 zero-valued samples in a
+read-only diagnostic calculation. The corrected model never reports modeled OBB
+overlap as observed zero clearance. An event containing an observed OBB overlap
+is SGAP-not-applicable with a QA flag, rather than selecting a convenient
+positive frame from the same interaction. A positive raw gap below the calibrated
+0.03 m/pixel spatial resolution is interval-censored to 0.03 m while retaining
+the raw value in `calculation_inputs`.
+
+For Processing Run `09d5d9e4-a14c-4c9c-a748-b3ff396f0189`, current SGAP is
+version 1 `6cc73235-ef01-4338-b041-0c59cd10f105`, sourced from Conflict
+`75708802-444e-4808-aca1-75c96f72ac19` and TTC
+`a72a751f-ec32-40ea-b8c3-36eb41764e9b`. Of 40 interactions, 20 have an
+applicable finite SGAP, 14 have no follower-leader relation, and 6 contain
+modeled OBB overlap and are held as NULL for QA. There are no zero or negative
+published SGAP values. Published min/median/mean/max are
+0.03/0.563957/0.931182/3.752359 m; the sole interval-censored raw minimum is
+0.026978 m. PostgreSQL contains 40 event values, 20 finite values, 1,327
+samples, and 40 calculation descriptions.
+
+The publication was first exercised in a forced-rollback transaction, then
+committed through the current-result publisher. All 20 finite event minima were
+independently reconstructed from the persisted selected-sample center poses and
+dimensions. The complete Python suite passes 323 tests and
+`workers/analysis_healthcheck.py` passes. The analysis worker was restarted and
+is active on PID 104276. Detailed SGAP formula, flow, applicability, functions,
+and database mapping are in `docs/sgap.md`.
+
+Work paused by user direction after SGAP publication. Do not recalculate or
+publish another metric in this session. Six metrics remain, in this dependency
+order: (1) TGAP, (2) DRAC, (3) MDRAC, (4) PET, (5) PPET, and (6) BR. TTC,
+Conflict Point, and SGAP are complete and must not be recalculated unless a
+later metric exposes a specific source defect.
+
+Handle each remaining metric separately. First inspect its formula,
+applicability, and coordinate/time lineage without publishing; require the
+current persisted physical vehicle-center/time lineage and reject normalized or
+legacy fallbacks. Diagnose implausible values, independently reconstruct the
+calculation inputs, run focused and complete tests plus the analysis
+healthcheck, exercise the PostgreSQL publication in a forced-rollback
+transaction, then publish exactly one current compatibility version-1 result
+and verify the committed row/sample counts. Update this handoff after each
+metric. Continue to leave all frontend source and built assets untouched.
+
+## 2026-09-12 stable vehicle pose, TTC, and interaction rebuild (current)
+
+The user authorized a backend-only rewrite of TTC pose/heading handling and
+Conflict Point semantics. No frontend source, public file, generated dist asset,
+or frontend build was touched.
+
+`aerialdata/vehicle_pose.py` is now the shared canonical pose model. Detection
+`bottom_center` remains persisted lineage. Reliable body heading requires speed
+at least 0.5 m/s and a local chord of at least 0.75 m; low-speed/stopped samples
+inherit a reliable heading. Sequential heading change is bounded by both a
+vehicle-class yaw-rate limit and distance travelled. Vehicle center is then the
+stable heading projection of the anchor by half vehicle length. Migration
+`039_stable_vehicle_pose_and_ttc_resolution.sql` adds
+`safety_heading_rad/pose_quality_flags` and explicit TTC solver/resolution/
+censor fields. It was rollback-tested and applied. The current physical
+kinematics run `2c769b75-2c67-4626-936f-7d9678428c32` was rebuilt in place:
+63,218 samples across 475 vehicles, maximum realised yaw rate 45 deg/s, 1,858
+rate-limited samples, and 46,575 samples inheriting heading without reliable
+local motion.
+
+TTC method is now `fhwa-ssam-stable-vehicle-pose-path-obb-ttc-v4`, prediction
+model `current-speed-along-path-bounded-yaw-v2`. Future OBB heading is bounded
+again by elapsed time and travelled distance, eliminating the prior instant
+rotation along tiny path segments. Continuous solver output is retained in
+`solver_ttc_seconds`; a solver result below the physical frame interval is
+published at that observation resolution with `ttc_interval_censored=true`, so
+the application no longer presents 0.001/0.004 seconds as observable precision.
+
+Vehicle-pair events now mean the same unordered pair remains continuously
+observed inside the TTC broad-phase engagement envelope. A temporary TTC-
+negative gap caused by braking/noise stays in the same interaction; actual
+separation, loss of continuous observations, or a distinct conflict region
+ends it. This reduced the prior fragmented 200 events to 40 interactions across
+39 pairs (259 TTC-positive samples). The current TTC result is version 1
+`a72a751f-ec32-40ea-b8c3-36eb41764e9b`. Published TTC minimum is the physical
+frame interval 0.26548699999989367 s. Thirty-six samples are interval-censored;
+their minimum retained solver estimate is 0.000625 s.
+
+Conflict Point method is now `observed_vehicle_center_shared_location_v4`.
+Spatial shared-location validity remains the declared 1.0 m rule. Observed
+arrival-time gap is calculated and stored independently; the 1.5 s temporal
+reference does not erase a spatial point because realised braking/avoidance can
+increase arrival separation after a TTC warning. Geometry is also classified
+as a unique transverse intersection, transverse closest approach, or shared/
+parallel-corridor representative. The current Conflict result is version 1
+`75708802-444e-4808-aca1-75c96f72ac19`: 40 candidates, 11 spatially valid,
+29 spatially invalid, and 2 of the 11 with observed arrival gap at most 1.5 s.
+Ten valid markers are shared/parallel-corridor representatives and one is a
+transverse closest approach; none is mislabeled as a unique exact intersection.
+
+The complete publication was first exercised inside a forced-rollback outer
+transaction, which preserved the old current result, then committed as one
+transaction. PostgreSQL audit confirms one TTC result and one Conflict result,
+both compatibility version 1; 259 TTC rows, 40 events, 11 published observed
+positions, and 39 distinct pairs. The full Python suite passes 316 tests and
+`workers/analysis_healthcheck.py` passes. The analysis worker was explicitly
+restarted again after the automatic physical-lineage fix and now runs PID 95610. Direct
+systemd API restart timed out because the execution environment could not
+complete the privileged bus operation; the existing API stayed healthy and
+served the new PostgreSQL result with HTTP 200. At the next privileged service
+maintenance, restart `ssas-api.service` so its two small fallback method-label
+literal changes are also loaded; this does not block the current published data.
+
+The detailed program architecture, data flow, database fields, formulas, and
+function index are documented in
+`docs/ttc-conflict-backend-architecture-2026-09-12.md`. The automatic pipeline
+lineage gap found while writing that document is now fixed. `Pipeline.ttc_and_geometry()`
+atomically exports the Run's succeeded persisted physical kinematics and passes
+that CSV to TTC. It compares both cached TTC JSON and the current PostgreSQL
+candidate against the selected time-basis/physical-track/physical-kinematics
+IDs; a mismatch forces TTC recomputation even when older stages are marked
+complete. The physical CSV is registered as a safety input Artifact.
+
+`publish_fhwa_ttc.publish()` now rejects normalized-track or otherwise missing
+physical lineage. `conflict_geometry.load_candidates()` verifies that lineage
+belongs to the same Run and reads only
+`tracking.physical_kinematics_sample.center_x_m/center_y_m`; its legacy
+`analysis.kinematics_sample` fallback was removed. A Run without succeeded
+physical-time/kinematics data therefore stops explicitly before formal TTC
+publication instead of silently switching coordinate systems. No frontend,
+PostgreSQL result, schema, or case data was changed for this fix. Focused tests
+pass 32/32, the complete Python suite passes 319 tests, and the analysis
+healthcheck passes. The local API health endpoint returned HTTP 200 before the
+final worker reload. The idle analysis Worker was restarted to load the new
+pipeline source and is active on PID 95610 with zero restarts; the API and Nginx
+services remain active. The post-interruption command sandbox could not connect
+to host loopback, so no second HTTP-health claim is made after that reload.
+
+The immediately following canonical vehicle-centre section describes the
+superseded v3 heading/TTC implementation and its 200 -> 7 result.
+
+## 2026-09-12 canonical vehicle-centre correction (superseded by stable pose)
+
+The user corrected the prior bottom-center-only decision. Calibrated detection
+`bottom_center` remains the raw localization anchor for tracking lineage and QA,
+but safety geometry now uses persisted `center_x_m/center_y_m`, derived using the
+trajectory direction, camera front/rear rule, and half vehicle length. TTC OBB
+and observed Conflict Point both consume that same vehicle-centre trajectory.
+No frontend source or built asset was changed.
+
+Migration `038_canonical_vehicle_center_coordinates.sql` was applied locally. It
+populates all 63,218 physical-kinematics samples; every displacement from the
+retained bottom-center anchor equals the applicable half vehicle length (2.25 m
+passenger car through 6.0 m bus), with zero mismatches. Direction is estimated
+from the same 60,368 derivative-valid sample population exported to TTC, which
+reproduces the expected 200-candidate TTC population.
+
+At the unchanged 1.0 m observed-path tolerance and +/-3 second window, the
+current result is 200 TTC candidates -> 7 valid Conflict Points and 193 invalid.
+Current TTC is `5107f8d4-2502-47c0-b2fc-8b0f454f6d51`, method
+`fhwa-ssam-vehicle-center-path-obb-ttc-v3`, version 1. Current Conflict result is
+`191ea792-25d5-489c-941c-46882779aefd`, method
+`observed_vehicle_center_polyline_closest_approach_v3`, version 1. All 200
+events retain TTC predicted positions; exactly 7 have independently validated
+observed positions. Publication transactionally replaced the previous current
+result; no calculation-version history was added.
+
+The complete backend verification passes 309 tests and the integrated runtime
+healthcheck. The local API health endpoint returns HTTP 200. The immediately
+following bottom-center-only section is superseded and retained only as the
+record of the rejected intermediate correction.
+
+## 2026-09-12 TTC and Conflict Point canonical bottom-center correction
+
+The user rejected the incorrect PET-to-Conflict-Point mapping and explicitly
+selected calibrated detection-box `bottom_center` as the sole coordinate
+reference for TTC and Conflict Point. No frontend source or built asset was
+changed. The wrong 169-point OBB/PET publication was replaced and must not be
+used.
+
+Migration `037_canonical_bottom_center_coordinates.sql` adds non-null
+`bottom_center_x_m/bottom_center_y_m` to all 63,218 physical-kinematics samples,
+constrained equal to their smoothed calibrated tracking position. TTC no longer
+applies the former direction-dependent half-vehicle-length shift. Both TTC and
+Conflict Point now consume exactly the same bottom-center coordinates.
+
+TTC predicted positions and observed Conflict Points are now distinct database
+fields: `conflict_event.ttc_predicted_position` is protected by an immutable
+update trigger, while `observed_conflict_position` is written only by geometry
+publication. `aerial_position` remains a compatibility projection of the
+observed result. A missing observed point never clears the TTC prediction.
+
+The current TTC result is `250f0fd2-c461-49ce-a6f2-0e29ed89bb84`, method
+`fhwa-ssam-bottom-center-path-obb-ttc-v2`, version 1. It contains 165 candidates.
+The current Conflict result is `a38a51ef-edfa-428a-ade5-dbebc3cd4f64`, method
+`observed_bottom_center_polyline_closest_approach_v2`, version 1. Keeping the
+declared 1.0 m and +/-3 second geometry policy unchanged gives 6 valid and 159
+invalid observed Conflict Points. All 165 events retain an immutable TTC
+position; 6 independently have an observed position.
+
+The result summary records the complete path-distance distribution by encounter
+type. No threshold was enlarged to influence the count. The user scoped this
+recalculation to TTC and Conflict Point only, so dependent PET, PPET, SGAP,
+TGAP, DRAC, MDRAC, and BR current results were removed and not recalculated.
+The Processing Run is `qa_required`, all 308 backend tests and the runtime
+healthcheck pass, and `/api/health` returns HTTP 200.
+
+## 2026-09-12 backend-only instruction
+
+The user explicitly directed that all future Codex work on SSAS is backend-only.
+Do not edit `frontend/src`, `frontend/public`, or generated `frontend/dist`, and
+do not run a frontend build that changes deployed assets. Read-only frontend
+inspection remains allowed only when needed to diagnose an API contract. If a
+future request requires a frontend change, stop and obtain a new explicit user
+direction lifting this restriction for that specific change. This rule is
+recorded as non-negotiable in the root `AGENTS.md`.
+
+## 2026-09-12 current-result policy and project-video navigation repair
+
+The user explicitly superseded the former immutable calculation-version policy.
+Traffic and safety calculations are now current-state data: each Processing Run
+keeps at most one traffic, TTC, conflict, PET, PPET, SGAP, TGAP, DRAC, MDRAC,
+and BR result. Recalculation replaces that result transactionally and writes it
+directly to PostgreSQL; a failed publication rolls back to the previous working
+result. Compatibility `version` columns remain fixed at 1. Formula definitions
+in `analysis.metric_version`, system audit events, uploaded source media, and
+physical tracking lineage are not calculation-result history and were not
+deleted by this change.
+
+Migration `036_current_analysis_results.sql` pruned the local calculation
+history and installed one-current-result constraints plus replacement triggers.
+The local database now has exactly one row, with `max_per_run=1`, for each of
+the nine safety result families. It retained Conflict result
+`1f6ae97a-df1b-4ba5-98eb-ccb68523344e`, normalized its compatibility version to
+1, and retained its 200 physical-time candidates. Five older conflict results,
+two older TTC results, and two review tasks referring only to removed historical
+events were deleted. Before that destructive migration, a protected 116,868,892
+byte custom-format database backup was saved at
+`/tmp/ssas-current-results-backup-20260912/ssas-before-current-results.dump`
+with SHA-256
+`4748f858f3fae68254fc0617c5b9e2c373ed3a77e72361f32fdb8603126d57e5`.
+
+The current safety publishers now write compatibility version 1. TTC
+publication replaces the complete prior safety graph in one transaction;
+subsequent metric publishers replace their own current rows. Conflict geometry
+now updates the current conflict events and analysis row in place instead of
+copying events into a superseding version. `AGENTS.md` records this as the new
+non-negotiable rule. The existing traffic publisher already used transactional
+single-result replacement and remains aligned.
+
+The reported project-video navigation failure was a frontend state regression,
+not an unavailable route or media file. Saving the observation window requeues
+a dependent background calculation and temporarily moves the existing Run to
+`processing`; `analysisViewStatus()` treated that as a first analysis and
+blocked access to the existing workspace. It now recognizes a queued/running
+dependent recalculation when tracks/results already exist, keeps the project
+workspace open, and reports that the currently displayed result is being
+recalculated. A failed dependent recalculation likewise leaves the last working
+result accessible. Initial analyses with no result still show the progress page.
+
+Frontend status and stream tests pass, as do ESLint and the Vite production
+build. Nginx serves `assets/index-COg9hur9.js`; local API health and the tracking
+HLS playlist return HTTP 200. Focused safety tests pass 49/49 and the complete
+backend verification passes 308 tests plus the integrated runtime healthcheck.
+`npm run typecheck` still reports the documented pre-existing JSX component
+typing baseline; it was run and was not suppressed. The analysis Worker was
+restarted after the queue was confirmed empty and is active on PID 48921.
+An authenticated dependency-overridden TestClient read against local PostgreSQL
+confirmed project-result, Artifact, traffic, and conflict endpoints all return
+HTTP 200 with 475 tracks and 200 current candidates. The in-app Browser runtime
+was unavailable, so no mouse-driven signed-in screenshot is claimed. No remote
+host or remote database was changed.
+
+The formal Chinese algorithm note for the current physical-time conflict-point
+calculation is `docs/conflict-point-physical-time-algorithm-2026-09-12.md`.
+It records the finite observed-polyline formula, 1.0 m acceptance rule,
+physical-time arrival interpolation, TTC-seed limitation, publication/display
+semantics, current Conflict v6 result, and immutable-version requirements.
+
+## NEXT SESSION — unresolved physical-time traffic work
+
+Stop here for 2026-09-11. The user explicitly deferred the remaining work to
+the next day. Do not deploy or synchronize anything to remote
+`118.163.207.42`; continue and verify locally first.
+
+The physical-time conflict geometry and all eight surrogate-safety measures
+were rebuilt locally on 2026-09-12 as recorded below. Do not rerun them unless
+their source lineage, method, or user-approved parameters change; if recalculated,
+replace the current result under the current-result policy above. The
+current traffic result must still not be treated as final for a
+safety-improvement report. Resolve these traffic items:
+
+1. **Free-flow baseline and delay are not validated.** The formula
+   `delay = actual physical travel time - free-flow travel time` follows the
+   normal FHWA definition, but this case's 50 km/h baseline was inherited from
+   the old SUMO lane speed, not measured from low-flow field/video trips and
+   not confirmed as the posted speed. Consequently 3.96 seconds for 55 m and
+   the displayed 30.38-second mean delay are conditional on an unsupported
+   assumption. Review low-flow, unimpeded complete physical trips and establish
+   a defensible case-specific baseline; until then publish delay as unavailable
+   or explicitly provisional rather than formal.
+2. **Stop-go count needs video validation and likely recalculation.** The user
+   reports that the displayed result is visibly inconsistent with the source
+   video and states there is certainly more than one stop-go event. Audit what
+   the page is actually displaying versus the current database summary (the
+   latest traffic calculation reported 210 aggregate stop-go events), then
+   inspect representative video/trajectory intervals. Verify the stop-speed,
+   resume-speed, minimum-duration, maximum-gap, event-merging, and population
+   rules. Do not assume either the UI value or the current aggregate is correct.
+
+The latest local traffic calculation is useful only as an intermediate state:
+475 tracks, 444 counting-line crossings, 286 eligible complete trips, 34.339 s
+mean eligible travel time, 5.766 km/h travel space-mean speed including stops,
+and 20.076 km/h running space-mean speed excluding classified stops. The UI
+now distinguishes travel and running speed, but delay and stop-go remain open
+QA items as described above. Do not generate a final report from these values.
+
+## 2026-09-12 physical-time conflict bird-eye publication correction
+
+The physical-time safety rebuild itself was already complete and remains
+unchanged: Conflict v6 `1f6ae97a-df1b-4ba5-98eb-ccb68523344e` has 200 TTC
+candidates and seven published observed conflict points at the retained 1.0 m
+tolerance. The Safety Conflict API nevertheless returned zero geometry-valid
+points because v6 inherited the candidate version's older
+`position_semantics=predicted_collision_position` parameter. That stale seed
+semantic took precedence over v6's newer
+`conflict_point_method=observed_polyline_closest_approach_v1`, causing the API
+to ignore the immutable geometry stored in each event's
+`metadata.conflict_point_geometry` and to attempt legacy-kinematics validation.
+
+`backend/ssas_api/conflict_routes.py` now gives an explicit published
+conflict-point method precedence over inherited seed-position semantics and
+uses the immutable event geometry directly. Recalculation remains only a
+compatibility fallback for older publications without stored geometry, and
+that fallback can now load `tracking.physical_kinematics_sample` from the
+analysis parameter lineage. `aerialdata/conflict_geometry.py` explicitly sets
+future geometry publications to `position_semantics=observed_common_point` so
+the contradictory inheritance cannot recur. Conflict v6, all metric rows, and
+all prior immutable versions were not rewritten.
+
+An authenticated FastAPI/TestClient request against the local PostgreSQL data
+confirmed Conflict v6, 200 candidates, seven geometry-valid map points with
+non-null aerial coordinates, and a valid single-event detail. The same API
+check confirmed the physical-time metric registry and available-value counts:
+TTC 200, PET 169, PPET 52, TGAP 70, SGAP 73, DRAC 178, MDRAC 92, and BR 200.
+The existing React bird-eye component already filters on
+`conflict_point.valid`, so its All mode now receives and draws exactly the
+seven published markers; Selected mode draws the chosen valid marker. The
+published geometry QA PNG was visually checked again: all seven markers are
+at the common observed trajectory locations, maximum accepted path separation
+is 0.992216 m, and there is no vehicle-length display shift.
+
+Focused conflict/physical-safety tests pass 15/15. Full backend verification
+passes 309 tests plus the integrated analysis runtime check. The restarted
+local API is healthy. The in-app browser runtime exposed no browser instance,
+so no signed-in mouse-driven screenshot was claimed; UI data flow was verified
+through the authenticated endpoint payload and the existing component's exact
+render filter. No frontend source or generated asset, PostgreSQL result,
+report, remote source, remote database, or remote service was changed.
+
+## 2026-09-12 physical-time conflict and eight-metric rebuild
+
+At the user's explicit direction, the local Songshan Run's conflict points and
+all eight surrogate-safety measures were recalculated from the current
+physical-time lineage rather than the older 572-track media-time population.
+The immutable inputs are time basis
+`65b61c72-01be-443d-b5ca-7ad7ead6b6ac`, physical-track run
+`f658b26e-9017-4a22-97fe-e7e41e088a8a`, and physical-kinematics run
+`2c769b75-2c67-4626-936f-7d9678428c32`: 475 eligible vehicles, 63,218 physical
+track samples, and 60,368 derivative-valid physical-kinematics samples.
+
+The new TTC publication is v3
+`f658b706-3e09-44c9-8074-d930467a1afe`: 632 samples and 200 candidate events
+(151 critical, 23 high, 26 moderate). Its metric version is
+`fhwa-trajectory-path-obb-ttc-v2-frame-aware-resolution-physical-time-v1`.
+Each result records the time-basis, physical-track, and physical-kinematics IDs,
+actual clock interval, per-frame physical resolution, uncertainty, and media
+values used only for QA. Values below the physical frame interval are flagged;
+frame number remains evidence/seek metadata rather than the time formula.
+
+TTC candidate Conflict v5 was followed by the separate observed-trajectory
+geometry publication Conflict v6
+`1f6ae97a-df1b-4ba5-98eb-ccb68523344e`. At the retained 1.0 m tolerance, 7 of
+200 candidates pass because both participant trajectories reach the same
+observed location. The maximum accepted path separation is 0.992216 m. All 200
+new events are `pending`; no old manual decision was copied onto the new
+physical-time population. Geometry QA was performed from the exact published
+physical-kinematics trajectories, with no display translation or vehicle-length
+point shift. The QA PNG and JSON are stored beside the calculation results.
+
+The remaining immutable metric publications are:
+
+- PET v4 `14c5a8e5-c641-4d94-8770-f9288475c40a`: 200 results, 169 values.
+- PPET v4 `f24e75b9-febb-463f-b1f2-0ed940bd43a7`: 200 results, 52 values,
+  242 samples.
+- SGAP v4 `502e63e2-f4dc-4c67-ad88-70266cb0b384`: 200 results, 73 values,
+  632 samples.
+- TGAP v3 `bfa7ad94-0731-4b33-879e-f90f20972964`: 200 results, 70 values,
+  632 samples.
+- DRAC v3 `5fce61db-85ea-4fb6-a094-5ce98e323e79`: 200 results, 178 values,
+  632 samples.
+- MDRAC v3 `f300076b-4ab6-4c34-b106-e66d24e244c2`: 200 results, 92 values,
+  632 samples.
+- BR v3 `7d9bede4-3c68-4195-9730-450c286a83c2`: 200 results, 200 values,
+  632 samples.
+
+All eight newest analysis runs resolve to the same three physical lineage IDs.
+Metric registry names use the `-physical-time-v1` suffix so they cannot be
+mistaken for the prior media-time definitions. Conflict versions 1–5 and every
+older metric analysis remain unchanged for audit. Publication was first tested
+inside a forced-rollback transaction, then committed atomically; partial new
+versions were never exposed.
+
+Canonical implementation is `aerialdata/rebuild_physical_safety.py`, with the
+physical CSV adapter and lineage validation in `fhwa_ttc.py` and
+`safety_lineage.py`. `conflict_geometry.py` now reads the versioned physical
+kinematics when that lineage is present. All metric publishers select a distinct
+physical-time metric version. The full verification passes 306 tests plus the
+integrated analysis healthcheck.
+
+Calculation artifacts are under
+`/home/eric/data/trans/songshan13/projects/runs/09d5d9e4-a14c-4c9c-a748-b3ff396f0189/safety/physical-time-video-obb-v1/`.
+The existing formal report was not regenerated because free-flow delay,
+stop-and-go parameters, and candidate video QA remain open. No remote source,
+database, media, or service was changed.
+
+## 2026-09-11 physical-time traffic publication (local production)
+
+At the user's explicit direction, migration `034_physical_time_tracks.sql` was
+applied to the local `ssas` database and the reviewed 30-second burned-clock
+anchor set was published without modifying the existing normalized tracks or
+legacy traffic results. Confirmed time basis
+`65b61c72-01be-443d-b5ca-7ad7ead6b6ac`, physical-track publication
+`f658b26e-9017-4a22-97fe-e7e41e088a8a`, and physical-kinematics publication
+`2c769b75-2c67-4626-936f-7d9678428c32` are the immutable lineage now used by
+the newest traffic result.
+
+The live PostgreSQL Run differs slightly from the later SQLite QA snapshot.
+Applying the same ordered endpoint-median Y-progress threshold (18.9 m, one
+quarter of the calibrated 75.6 m road axis) to the Run's persisted normalized
+source retains 475 vehicles and 63,218 samples. This is the authoritative live
+count; the earlier 479 was explicitly a read-only projection from a different
+565-ID SQLite snapshot and was not forced into PostgreSQL.
+
+`traffic_analysis.py` now prefers a successful physical-kinematics source,
+records `time_basis=physical_clock_anchors`, preserves native aerial-map Y for
+physical samples, and refuses to join the legacy media-time SUMO replay into a
+physical-time publication. Migration 034 adds the mutually exclusive
+`physical_kinematics_run_id` lineage column to `traffic_analysis_run`; legacy
+rows remain linked to `kinematics_run_id`. The API role remains read-only for
+traffic result tables; publication ran under the PostgreSQL publisher role.
+
+Traffic analysis `77fb10dd-298f-49cb-a82a-08760470d241` is the single current
+succeeded result (version 1) for Run
+`09d5d9e4-a14c-4c9c-a748-b3ff396f0189`. It reports
+475 valid tracks, 444 formal counting-line crossings, 286 eligible complete
+trips, and primary running space-mean speed 5.5766007537 m/s (20.0758 km/h).
+An earlier physical calculation exposed an inherited legacy SUMO Y-flip. The
+current result corrects this by using native aerial Y and is selected by the
+API. At the user's explicit direction, the five incorrect traffic publications,
+including the old 572-track result and the invalid Y-flipped result, were
+deleted with their dependent summaries/events. The current result is the only
+traffic publication for this Run; rejected results are not retained as audit
+data. Its residual version number 6 was normalized to 1.
+`traffic_analysis.save_analysis()` now replaces the existing reproducible
+traffic result inside one transaction instead of accumulating recalculation
+versions; a failed replacement rolls back and keeps the previous working
+result.
+
+The API service was restarted and returned healthy. An authenticated
+FastAPI/TestClient request to
+`/api/runs/09d5d9e4-a14c-4c9c-a748-b3ff396f0189/traffic-analysis?bucket_seconds=300`
+returned HTTP 200 and independently confirmed 475 tracks, 444 crossings,
+physical clock anchors, and native aerial Y. The subsequently corrected
+current result reports 20.0758 km/h. The old 572-track
+traffic version is no longer present. Existing safety-analysis versions were
+not changed by this traffic publication.
+
+The local tracking overlay was regenerated from the accepted physical-track
+publication, not from all legacy IDs. The new MP4 is
+`/home/eric/data/trans/songshan13/videos/songshan13-carlist1-ids-physical-v1.mp4`
+(H.264, 1920x1080, 13,443 frames, 3.75 FPS, 3,584.8 seconds, 2,341,213,766
+bytes) and contains 475 tracks / 63,218 published samples. Its tracking HLS is
+under
+`/var/lib/nginx/hls/songshan13/09d5d9e4-a14c-4c9c-a748-b3ff396f0189/tracking/`
+with 359 segments. The old tracking MP4/HLS registrations were marked
+unavailable and the old normalized payloads were removed. Artifact v2 HLS
+`044a795a-0456-4444-bc0c-ae3c7fc5f475` and MP4
+`42abbb26-ccf1-4c6e-a46e-1d74653b18d4` are the only available tracking media
+returned by the local Artifact API. The API and HLS endpoints both returned
+HTTP 200; the HLS manifest has the expected MIME type and its first segment is
+H.264 1920x1080. No compatible in-app browser runtime was available for a
+mouse-driven page check, so verification used the authenticated endpoints the
+page consumes plus direct media inspection.
+
+The project-result and Vehicle ID views initially still displayed 572 because
+their API queries counted every row in `tracking.normalized_track`, while the
+new traffic result and overlay used the 475-vehicle physical-track
+publication. A local-only correction now marks the 97 excluded normalized
+tracks with `unusable_reason=insufficient_road_coverage` and the same value in
+`quality_flags`. The 97 rows contain 6,319 normalized samples. They are not
+treated as valid tracks by the project-summary, track-list, search, or
+track-detail API queries, so all user-facing valid-track counts now resolve to
+475. The rows themselves were not physically deleted because historical
+TTC/conflict versions reference them (145 conflict-participant references and
+11,457 road-safety relationships); retaining those foreign-key targets is
+required to preserve immutable safety-analysis audit versions. This is an
+eligibility correction, not a claim that all 572 stored source identities are
+valid. The correction passed the complete 300-test suite, the API was
+restarted, and `/api/health` returned HTTP 200.
+
+A subsequent local UI/API audit found that the Vehicle ID list and detail API
+still obtained speed and acceleration from legacy `analysis.kinematics_*`, even
+though the physical kinematics publication already existed. Those endpoints
+now select the newest succeeded `tracking.physical_track_run` and
+`tracking.physical_kinematics_run`. The list aggregates physical speed and
+signed longitudinal acceleration; the detail response carries both
+`media_time_seconds` (as `time_seconds` for player seek) and
+`physical_time_seconds`/`physical_timestamp`, with motion source
+`physical_kinematics`. The trajectory page labels player and physical time
+separately. Speed/acceleration charts use physical elapsed time on the X axis,
+then map chart clicks back to the corresponding media time for playback.
+Local PostgreSQL verification found 475 vehicles, 63,218 physical samples and
+60,368 valid derivative samples. A vehicle spot check demonstrated distinct
+media and physical ranges (54.67 versus 41.93 seconds) and populated physical
+speed plus signed acceleration. The final local change passed 300 Python
+tests, frontend lint, and the Vite production build. No remote action was
+performed for this correction.
+
+The original current result reported a 70.14 km/h maximum eligible running
+trip for vehicle 112, while that vehicle's maximum physical instantaneous
+speed was only 56.66 km/h. The cause was denominator loss: physical
+derivatives are intentionally invalid at trajectory boundaries, and
+`interval_exposure()` omitted 0.923 seconds between the interpolated reference
+line crossings and the derivative-valid range. `running_time_seconds()` now
+defines running exposure as complete physical line-to-line travel time minus
+positively classified stopped exposure; derivative-invalid edge time is not
+discarded. A regression test covers this boundary case. The local traffic
+result was transactionally replaced. V0112 now has 3.746 seconds travel and
+running time, 52.85 km/h running speed, and remains the maximum of the 286
+eligible trips; its instantaneous maximum remains 56.66 km/h. The full suite
+passes 301 tests. No remote data or program was changed.
+
+The travel/delay UI was then reconciled with the same physical-time eligible
+trip population. Previously `travel_time_seconds` displayed all 287 complete
+traversals and therefore included vehicle 300's 1,733.24-second long
+non-traffic dwell, while delay and both speed aggregates already used the 286
+eligible trips. The current result defines the displayed travel-time
+population as `eligible_complete_reference_traversals`: arithmetic mean 34.339
+seconds and P85 96.471 seconds. The all-complete population remains only as
+`complete_travel_time_seconds` diagnostic data. Mean delay is 30.379 seconds,
+calculated per eligible trip as physical travel time minus the 3.96-second
+free-flow time for the 55 m reference-line distance at the configured 50
+km/h. Travel space-mean speed, including stopped exposure, is 5.766 km/h;
+running space-mean speed, excluding classified stopped exposure, is 20.076
+km/h. The frontend now displays both with explicit labels and no longer calls
+the running value a generic full-period average. Stop-go 210 is explicitly
+labelled as an event total across all 475 valid tracks, not an average over the
+286 eligible trips. The current traffic result was transactionally replaced,
+and frontend lint/build plus 301 Python tests passed. Remote was not touched.
+
+## 2026-09-11 physical-time remote deployment paused after database stage
+
+Before the user changed the deployment sequence to local-first, the reviewed
+source/migration files and the database publication stage had already reached
+remote host `118.163.207.42`. Remote publications are time basis
+`c91ca47f-c3c0-440f-ada2-40e409875fc5`, physical tracks
+`bf649678-d02e-40c7-9e74-017de6d95fdc`, physical kinematics
+`c0af4ca7-9a76-4844-882c-15b482e45dba`, and traffic analysis
+`8c269cf3-f20b-4067-b6d5-dc4249d922c1`. They contain 475 vehicles, 63,218
+samples, 444 crossings, and the same 20.3253 km/h primary speed. Four incorrect
+remote traffic versions were deleted, and the restarted remote API returned
+healthy.
+
+Remote media publication is deliberately incomplete. The MP4 transfer was
+stopped immediately when the user directed work back to local; no remote HLS
+or Artifact switch was performed. A partial rsync destination may exist and
+must be resolved when remote deployment resumes. Do not continue remote work
+until the verified local stage is explicitly taken up as the next deployment
+stage.
+
+## 2026-09-11 post-verify physical-time stage (implementation and QA record)
+
+At the user's explicit direction, physical time is introduced only after
+`track_oc.py` and `verify.py` have completed detection, OC-SORT, stable-ID
+cleanup, road-segment eligibility, and road-coordinate positioning.
+`track_oc.py` remains unchanged. `verify.py` now treats the current mode as a
+Y-axis road segment. It measures ordered longitudinal progress from the median
+Y of the first and last five non-synthetic detections and requires at least
+25% of `aerial_grid_height * grid_meters`. X movement is retained for lane
+changes and all two-dimensional calculations but cannot satisfy longitudinal
+coverage. Rejected chains remain in identity audit with reason
+`insufficient_road_coverage` and are not published as normalized tracks.
+Intersection rules are intentionally deferred. Legacy FPS use remains a
+tracking/ID heuristic; `time_seconds=frame/fps` is not accepted as a formal
+physical measurement by the new stage.
+
+New additive migration `migrations/034_physical_time_tracks.sql` defines
+versioned `core.video_time_basis`, `core.video_time_anchor`,
+`tracking.physical_track_run`, `tracking.physical_track_sample`, and immutable
+physical-kinematics run/sample tables. It keeps media/player time separate from
+physical elapsed time and timestamp, binds publications to checksummed sources,
+uses restrictive foreign keys, and does not update or delete normalized tracks.
+The migration and both publishers passed an isolated temporary-PostgreSQL
+apply/constraint/publication test before the later local production publication
+recorded above. The later limited remote database stage is recorded above;
+remote media publication remains paused.
+
+New `aerialdata/physical_time.py` can create/supersede a confirmed time basis,
+publish immutable post-verify physical tracks from PostgreSQL, and write a
+read-only comparison CSV directly from a verified `carlist1` SQLite database.
+User-supplied start/end intervals use `linear_interval`; burned-in clocks use
+versioned `piecewise_clock_anchors`. Unit tests are in
+`tests/test_physical_time.py`.
+
+New `aerialdata/burned_clock.py` learns position-specific cyan digit templates
+from reviewed frames, requires leave-one-out recognition to pass, and applies
+monotonic Viterbi decoding between reviewed endpoints. For `songshan13`, 31
+visually reviewed labels all passed leave-one-out validation. The one-second QA
+pass decoded 3,586 observations into 3,331 unique clock seconds and corrected
+one isolated direct OCR error. It also exposed a method boundary: using those
+integer-second observations directly for derivatives amplifies clock-display
+quantization, so the current operational candidate uses 121 thirty-second
+anchors while retaining the dense output as negative/diagnostic evidence.
+Machine points store their uncalibrated margin and `confidence=NULL`; only the
+31 manually reviewed labels claim confidence 1.0.
+
+Read-only `songshan13` evidence found 13,443 decoded frames at 3.75 FPS and a
+59:44.8 container duration. The visible clock runs from
+2022-07-29 12:58:08+08:00 to 13:58:07+08:00 and is strongly non-linear. With
+the thirty-second candidate, verified-sample physical-minus-media deltas range
+from -62.13 to +36.13 seconds. The visually confirmed 13:40:06 to 13:40:50
+advance during media seconds 2520–2550 demonstrates a genuine local 1.47 time
+scale. QA evidence and checksums are under
+`/home/eric/data/trans/songshan13/checks/physical-time/`. It covers all 81,906
+verified rows and 565 stable IDs with source checksum `814f3c50...12e5186`;
+it did not write PostgreSQL and is not yet a confirmed formal time basis.
+
+New `aerialdata/physical_kinematics.py` uses each sample's physical time in a
+weighted local quadratic fit, supports non-uniform intervals, writes QA CSVs,
+compares legacy SQLite results, and can publish a new immutable PostgreSQL
+kinematics version. It leaves legacy `aerialdata/kinematics.py` unchanged. The
+thirty-second candidate calculated 78,524 valid derivatives. For 30,697
+matched samples with legacy speed above 0.1 m/s, mean speed changed from
+3.22198 to 3.17451 m/s; physical/legacy speed-ratio P5/median/P95 is
+0.80721/0.99556/1.13414. The wider range is supported by reviewed clock frames,
+not OCR error. These remain QA comparisons and were not written to PostgreSQL.
+
+A follow-up aggregation check confirmed that the all-sample arithmetic mean
+is not a valid road-speed KPI: it was 4.54 km/h because 74.84% of samples were
+at or below 1 km/h and long near-static IDs were weighted once per frame. The
+new user-defined road-segment rule uses the complete 75.6 m Y axis for
+`songshan13`, hence an 18.9 m minimum longitudinal progress. A read-only
+projection over the existing SQLite result retains 479 of 565 IDs and rejects
+86, removing 19,204 of 78,524 valid derivative samples (24.46%). The old
+SQLite/PostgreSQL outputs were not overwritten. Stops within a qualifying trip
+remain available for queue/rear-end safety; traffic summaries must aggregate
+eligible vehicles/trips rather than average every frame. The projected
+equal-vehicle mean is 21.62 km/h; this is QA, not a republished result.
+The projected filtered files and per-ID eligibility audit are preserved beside
+the other `songshan13` physical-time evidence. They contain 62,194 physical
+samples and 59,320 valid derivatives. For 25,061 samples matched to legacy run
+2 with legacy speed above 0.1 m/s, the physical mean is 3.71734 m/s
+(13.38 km/h). No existing analysis version was mutated.
+
+Verification passed with 298 Python tests and the integrated analysis
+healthcheck. The focused suites include 19 verify-policy tests and 18
+physical-time/clock/kinematics tests; isolated PostgreSQL checks cover
+linear-v1 to piecewise-anchor-v2 supersession, physical-track publication, and
+physical-kinematics publication. The physical-time design keeps time enrichment
+after verify and now records the Y-quarter road-segment eligibility rule.
+This paragraph records the pre-publication QA state. The later publication
+record above supersedes its counts and deployment status. After the tracking
+media integration, the full local suite passes 300 tests and the integrated
+analysis healthcheck passes. Frontend source and safety metrics remain
+unchanged; the limited remote database stage and paused media stage are
+recorded separately above.
+
+## 2026-09-11 remote Calibration reference-video restoration
+
+Remote `ai-system1` (`carboom.tw`) Calibration job
+`4b7d2687-bdd7-4681-9b2f-9c985ae10db1` failed because its registered
+`songshan13.mp4` reference-video payload was truncated. The remote file at
+`/home/eric/data/trans/site-4eaa3e31/calibration/reference-video/`
+`d77f513d-0f74-4f4a-bf9f-d5f2947b65b8-songshan13.mp4` was only
+335,800,320 bytes; the canonical local payload is 2,059,390,181 bytes with
+SHA-256 `16a3afc0...4d22c`. The complete payload was resumably transferred,
+verified by full SHA-256 and `ffprobe` (MPEG-4, 1920x1080, 3584.8 seconds),
+then atomically installed. The truncated remote payload remains recoverable as
+the adjacent `.truncated-20260911-1544.bak` file.
+
+The first recovery attempt exposed a separate remote directory-permission
+gap: `/home/eric/data/trans/site-4eaa3e31/calibration` was `2755`, so the API's
+`www-data` Calibration worker could not create the version output directory.
+Only that directory was changed to `eric:eric 2775`; the one-shot worker was
+then run as `www-data:www-data` with supplementary group `eric`, matching the
+installed API service permission model. No application source, schema,
+service configuration, or unrelated Artifact was changed.
+
+The recovered job completed for Calibration
+`03398449-d7f9-40a3-95d6-986e1e302e33` and registered output Artifact
+`9f582243-fd34-428f-ad8b-ced7aa939b3d`. Its physical `aerialmap.jpg` exists,
+is a readable 912x2520 JPEG (709,673 bytes, mode 0644), and the final job row
+was `completed` with no error summary. `https://carboom.tw/api/health` also
+returned HTTP 200 with database `ssas` healthy after recovery.
+
+## 2026-09-11 remote formal report Artifact publication
+
+The reusable report-only remote deployment procedure is now recorded in
+`docs/remote-deployment-runbook.md` section 10.1. It identifies the two runtime
+Python files, excludes the test file from production requirements, requires a
+new formal stage attempt plus Artifact registration, documents the remote
+LibreOffice 7.3 headless fallback and render checks, and states when frontend
+sync/build or service restarts are unnecessary. The SSH account may be named in
+operations documentation; SSH and sudo passwords remain excluded.
+
+The report-only deployment target was remote `ai-system1` (`carboom.tw`), not
+the local runtime. Before deployment, the remote
+`aerialdata/report_artifacts.py` and
+`aerialdata/report_template_20260908.py` already matched the canonical local
+files exactly (SHA-256 `2dd3588a...fc6b2e` and
+`cacb0813...7ad3f1` respectively), so no source file was unnecessarily copied.
+The remote `AnalysisReport.jsx` also matched local source and already supports
+the formal `analysis_report_html` Artifact preview. The test file and frontend
+were not synchronized, and npm was not rebuilt.
+
+The remote queue had no queued or running Job. For Run
+`09d5d9e4-a14c-4c9c-a748-b3ff396f0189`, the first formal
+`report_artifacts` attempt failed before DOCX conversion because remote
+LibreOffice 7.3 tried to use the configured `gen` VCL plugin without an X
+display. The failed attempt remains recorded for audit and registered no
+Artifact. A task-scoped `/tmp` wrapper selected LibreOffice's built-in `svp`
+headless plugin without changing report source, installing a package, or
+altering a service/runtime configuration. Attempt 2 then succeeded and
+registered 16 files.
+
+Remote current report Artifact IDs are HTML
+`dd777f61-99ed-46c6-aacd-084b9eedd669`, Word
+`2fdf587b-5201-48f5-b836-f6d149dc0e94`, and PDF
+`732f82ea-d32c-4a0c-8a0e-fd490fae0503`. Database size/checksum values match all
+16 physical payloads. The set contains report data, HTML, DOCX, PDF, the cover
+image, and eleven report figures; the output directory contains twelve images
+in total. Report version is
+`technical-analysis-final-draft-2026-09-08-v2`, and the obsolete
+`ttc-distribution.png` is absent.
+
+Remote LibreOffice 7.3 paginates this DOCX/PDF as 21 Letter pages rather than
+the 20 pages produced by the newer local LibreOffice runtime. The additional
+page is the complete references page, not a blank page. All 21 rendered pages
+were visually inspected and have no clipping, overlap, broken tables, missing
+glyphs, or blank pages. DOCX ZIP integrity, PDF header/page size, and all 21 QA
+PNGs passed. API, Worker, and Nginx remained active; direct and public health
+checks passed. No API/Worker/Nginx restart, PostgreSQL analysis-value change,
+frontend deployment, npm build, or service configuration change was made.
+
+## 2026-09-11 reusable remote deployment runbook
+
+`docs/remote-deployment-runbook.md` is now the operational checklist for
+deploying the canonical local SSAS tree to a remote production host. It
+separates source/frontend deployment, PostgreSQL changes, local Artifact/case
+payloads, and HLS projections so a database or program sync is never mistaken
+for a complete data/media deployment. It records the API `/opt` venv versus
+Worker `earth` split, SUMO and shared-icon requirements, safe no-delete source
+sync exclusions, queue-aware service activation, production TLS/HLS Nginx
+preservation, Artifact checksum reconciliation, validation by change type,
+and rollback/closeout requirements. No credentials or `.env` contents are
+included.
+
+`docs/README.md` links the new runbook as a current operations document. This
+documentation change did not modify or deploy application source, runtime,
+service configuration, PostgreSQL data, Artifact payloads, or HLS media.
+
+## 2026-09-11 remote aerial-map payload restoration
+
+The remote trajectory bird's-eye view and safety-conflict bird's-eye view
+both appeared without a background. Both views ultimately use the Site's
+latest `calibration_aerialmap` Artifact through `project.aerialmapUrl`. The
+remote PostgreSQL row existed, but its registered immutable JPEG payload had
+not accompanied the earlier database/environment synchronization.
+
+The existing local payload was restored to its already-registered remote path
+`/home/eric/data/trans/site-4eaa3e31/calibration/1fb99da0-675f-4a3b-89b9-645cd4011f04/aerialmap.jpg`.
+It is a valid 912 x 2520 JPEG, 709673 bytes, with SHA-256
+`b662d11a77cd66bb60bc54017f3e672b42ddc51d9217530120b980de4e2db441`,
+matching Artifact `472ffe12-9ceb-446c-949e-8d5bdacd17ad`. The other missing
+registered historical payload at calibration version
+`7502a73a-3e77-4ccd-8fd2-3f834a489439` was restored as well; it is 601559
+bytes with SHA-256
+`c4090d79159a69dc34c32178c80719c1f3489c7d0bf31eaede3d856b0071f440`.
+Both files are owned by `www-data:www-data`, mode 0644, and verified readable
+by the remote API service account.
+
+Conflict analysis v4 uses predicted collision-position semantics, so its API
+intentionally marks the SUMO network background unavailable and the frontend
+falls back to this same aerial map. The one missing latest payload therefore
+affected both pages. No frontend/backend source, API behavior, Worker,
+service, PostgreSQL row, analysis version, or safety calculation was changed.
+
+## 2026-09-11 remote HTTPS HLS source correction
+
+The remote analysis-result player showed no video even though the registered
+Songshan tracking playlist and segments were directly playable. The deployed
+frontend had been built without `VITE_STREAM_ORIGIN`; `runStreams.js` returned
+`null` for every unconfigured HTTPS origin and also discarded valid
+API-provided relative `stream_path` values. The player therefore received an
+empty candidate list even though Nginx and the HLS files were healthy.
+
+`frontend/src/lib/runStreams.js` now defaults HTTPS playback to
+`window.location.origin`, matching the deployed same-origin Nginx `/hls/`
+location. HTTP development retains its port-8088 default, and an explicit
+`VITE_STREAM_ORIGIN` remains supported. Three Node regression cases cover the
+HTTPS standard Run URL, the API-provided Artifact path, and the HTTP port-8088
+fallback in `runStreams.test.js`.
+
+The complete canonical frontend source and verified production build were
+synchronized to remote `carboom.tw` without deleting remote files or HLS data.
+Nginx now serves `assets/index-BkWyILaG.js`; local and remote source, test,
+index, and bundle checksums match. Node tests, ESLint, and the Vite production
+build passed. Public requests returned HTTP 200 for the new bundle, the
+registered `songshan13-v4-track` playlist, and its first TS segment with the
+correct HLS/MP2T MIME types. No API, Worker, PostgreSQL row, analysis result,
+or HLS payload was changed. The backup is
+`deploy/backups/20260911-0310-before-https-hls-origin/`.
+
+No browser-control target was connected, so signed-in visual clicking of the
+result player remains unverified. The deployed URL construction, exact served
+bundle, playlist, segment, and MIME checks are complete.
+
+## 2026-09-11 remote API returned to the dedicated `/opt` venv
+
+This section supersedes the 2026-09-10 remote API `earth` runtime entry. At the
+user's explicit direction, the local and remote API services now both start
+`/opt/ssas-api/.venv/bin/uvicorn`; the analysis Worker remains on the separate
+Conda `earth` runtime. The canonical `deploy/ssas-api.service` was changed to
+match the installed service so a later activation does not switch the API back
+to Conda.
+
+The old remote Python 3.10 venv is preserved at
+`/opt/ssas-api/.venv.rollback-before-python312-20260911`, and the prior remote
+systemd unit is preserved at
+`/etc/systemd/system/ssas-api.service.rollback-before-opt-20260911`. Remote
+Ubuntu 22.04 now has a standalone Python 3.12 venv under `/opt/ssas-api/.venv`.
+Its complete application dependency set is byte-for-byte version-locked to the
+local API venv by `deploy/ssas-api-requirements.lock.txt`; sorted `pip freeze`
+output on both hosts has SHA-256
+`aa77063d52f7a0d1e38dbac76609e881f74395c30677e448a226b09b61e9d77f`,
+and `pip check` reports no broken requirements. The local Ubuntu package is
+Python 3.12.3 and the remote Ubuntu 22.04 security-maintained package is Python
+3.12.13; their API package versions and Python 3.12 interface are identical.
+
+`deploy/ssas-backend.sh --verify` now requires the API lock file, an executable
+`/opt/ssas-api/.venv/bin/python`, Python 3.12, an exact dependency-lock match,
+and a clean `pip check` before the existing source, test, and analysis-runtime
+checks. It passed on both hosts; the remote run passed 273 tests and the full
+analysis healthcheck. The remote API, Worker, and Nginx are active and enabled,
+the installed API unit matches its versioned source, API restart count is zero,
+and both direct and public health endpoints return HTTP 200. No API behavior,
+PostgreSQL data/schema, analysis result, frontend, or HLS media was changed.
+The remote source/config backup is
+`deploy/backups/20260911-0300-before-remote-api-opt-venv/`.
+
+## 2026-09-11 remote analysis Worker installation and runtime alignment
+
+At the user's explicit direction, remote host `118.163.207.42` (`carboom.tw`)
+now has the versioned `ssas-analysis-worker.service` installed, enabled, and
+running. Its command uses
+`/home/eric/anaconda3/envs/earth/bin/python`, the canonical
+`/var/www/ssas/workers/full_analysis_worker.py`, analysis root
+`/var/www/ssas/aerialdata`, data root `/home/eric/data/trans`, and HLS root
+`/var/lib/nginx/hls`. The installed unit is byte-identical to
+`deploy/ssas-analysis-worker.service`; it has zero restarts after activation.
+
+The protected Worker runtime file was installed at
+`/etc/ssas/ssas-worker.env` with mode 0640 and ownership `root:www-data`.
+Its secret values were not printed, copied into the project, or documented.
+Before activation, the remote queue contained no queued or running Job (one
+older failed Job only), so enabling the Worker did not claim or rerun an
+analysis.
+
+Remote Ubuntu 22.04 initially had no SUMO installation. `sumo` and
+`sumo-tools` were installed from the same SUMO Stable PPA used locally and
+upgraded to SUMO 1.27.1, matching the local runtime. The shared vehicle icons
+`/home/eric/data/trans/car.png` and `motorcycle.png` were also restored from
+the local canonical data root with matching SHA-256 checksums, sizes, modes,
+and ownership. A stale remote `tests/test_report_artifacts.py` was synchronized
+to the current local test because the remote report generator was already the
+new version while its test still asserted the previous three-figure output.
+The prior remote test is recoverable under
+`deploy/backups/20260911-0245-before-remote-worker-alignment/`.
+
+The remote core Conda runtime versions match the local `earth` environment for
+Python, FastAPI, Uvicorn, Psycopg, OpenCV, PyTorch, Ultralytics, and NumPy.
+The full canonical `./deploy/ssas-backend.sh --verify` passed all 273 tests,
+Python compilation, shell validation, Worker entry-point imports, SUMO/TraCI,
+and the integrated analysis healthcheck. Direct and public API health remained
+HTTP 200. Because the operating systems intentionally differ, their system
+FFmpeg packages differ (local Ubuntu package 6.1.1; remote Ubuntu 22.04 package
+4.4.2); no third-party FFmpeg replacement was introduced, and current runtime
+verification passed with the supported remote package.
+
+## 2026-09-11 physical-time analysis design (not implemented)
+
+The user clarified that formal motion and safety calculations must first map
+decoded video frames onto the actual elapsed camera time. Container FPS,
+container playback duration, and `frame_number / fps` are not valid physical
+time when a compressed or sampled video may represent a different amount of
+real-world time. The selected source order is burned-in camera clock, then a
+complete user-supplied actual start/end interval; if neither is available, the
+system must require user input and must not begin formal analysis.
+
+The complete proposed design is in
+`docs/physical-time-analysis-design.md`. It specifies a versioned immutable
+video time basis, OCR/user confirmation flow, proposed PostgreSQL fields,
+source-video provenance, YOLO first/last actual detection times, removal of
+`frame/fps` from normalized tracking and calculations, all eight safety-metric
+impacts, legacy-data handling, phased implementation, and acceptance tests.
+
+This turn changed documentation only. No analysis source, frontend, backend
+API, migration, PostgreSQL row, Worker, service, or existing metric version was
+changed. Before implementation, follow the backend change-control checklist in
+section 13 of that design and obtain the user's explicit direction for the
+specific backend scope.
+
+## Mandatory local-only and backend change-control decision
+
+Decision recorded 2026-09-08: Base44 is no longer used for this project in any
+development, preview, data, or deployment workflow. Use only the local SSAS
+stack under `/var/www/ssas` (React/Vite, FastAPI, PostgreSQL, Nginx, and the
+local analysis runtime).
+
+If frontend or analysis work exposes a missing backend capability, first give
+the user a backend requirement describing what is missing, the proposed change,
+affected data/services, and verification. Do not independently change backend
+source or API behavior, authentication/authorization, database schema or
+migrations, workers, services, or production backend configuration until the
+user explicitly directs that specific backend change. Standing authorization
+for routine work already in scope does not expand backend scope.
+
+## Standing local-development authorization
+
+The user has already authorized routine local PostgreSQL inspection, isolated fixture writes, tests, builds, documented SSAS integration/deployment, and local API service restarts for this project. Do not stop for a second conversational confirmation. Credentials remain only in `.env/development-credentials.env`; reference that file and never duplicate its secret values in documentation or output. Platform-enforced approval dialogs cannot be bypassed, so request the narrowest reusable command prefix directly when one is unavoidable.
+
+For the 2026-09-07 safety-conflict work, validate conflict-point geometry first and TTC only afterward. A displayed conflict point must be reached by both participant trajectories within an explicit spatial tolerance; never shift it by a vehicle length solely for display.
+
+## 2026-09-08 physical-gap TTC recalculation
+
+The current TTC task is backend-only: calculation, verification, and versioned
+PostgreSQL writes. Do not modify frontend source or generated frontend assets
+unless the user explicitly requests that in a later message. This restriction
+is also recorded in the workspace and deployment `AGENTS.md` files.
+
+Migration `migrations/015_physical_gap_ttc.sql`, calculator `ttc.py`, unit tests
+in `test_ttc.py`, and the reproducible transaction runner
+`deploy/recalculate-physical-gap-ttc.sql` were added. TTC is now calculated as:
+
+```text
+physical_gap_m = leader_front_position_m
+                 - leader_length_m
+                 - ego_front_position_m
+closing_speed_mps = ego_speed_mps - leader_speed_mps
+TTC = physical_gap_m / closing_speed_mps
+```
+
+TTC is defined only when physical gap and closing speed are both positive.
+SUMO `minGap` is not subtracted. The constant-velocity assumption, class-based
+vehicle lengths, formula inputs, result, applicability, and quality flags are
+stored with the versioned analysis.
+
+Production processing run `09d5d9e4-a14c-4c9c-a748-b3ff396f0189` was
+recalculated and committed successfully. TTC analysis v1 is
+`10aa3351-9021-4e2b-855a-fe141dc6bc12`: 30,177 leader-pair samples, 5,023
+computable TTC samples, and 499 samples at or below the 1.5-second threshold.
+The applicability breakdown is 18,791 not closing, 6,363 nonpositive physical
+gap, and zero missing input. Formula audit maximum error is zero; the physical
+gap is exactly 2.5 m greater than the legacy SUMO residual gap for every
+reconstructed row, confirming that the previous result had subtracted
+`minGap`.
+
+New conflict-analysis v2 is `f5539bda-a572-4765-9ba5-69ad667e099b`: 124
+rear-end TTC events (82 critical, 15 high, 27 moderate). The prior v1 result
+`296cf7c1-8523-46f9-944c-708d6bef3ac1` with 181 events remains unchanged for
+audit. The new run intentionally publishes TTC only; SGAP/TGAP were not
+recalculated in this task.
+
+### Conflict-point tolerance changed to 1.0 m
+
+The read-only sensitivity comparison of the same 124 v2 TTC candidate events
+found 14 accepted points at 0.5 m (5 critical, 5 high, 4 moderate), 15 at
+0.75 m (5/5/5), and 15 at 1.0 m (5/5/5). The only newly admitted event above
+0.5 m was moderate event `eb3324d9-f834-4ee5-b486-0413aaa18a05`, whose path
+separation at the 0.75 m evaluation was 0.732 m. No additional event was
+admitted between 0.75 m and 1.0 m.
+
+The user selected 1.0 m as the operational conflict-point tolerance. Backend
+geometry defaults and API validation now use 1.0 m. Immutable conflict analysis
+v3 is `a8400f3a-81ff-4623-83f1-917993d40ba5`; it contains the same 124 events,
+248 participants, 124 TTC event values, and 499 TTC samples as v2. All 124 TTC
+values match v2 exactly (maximum difference zero). V2
+`f5539bda-a572-4765-9ba5-69ad667e099b` remains unchanged for audit. The
+frontend was not modified.
+
+Reproducible version runner:
+`deploy/reversion-conflict-point-tolerance.sql`. Any future tolerance change
+must create another immutable conflict-analysis version.
+
+Detailed implementation, schema/column, geometry, calculation, result, and
+deployment record: `docs/traffic-operation-analysis-deployment-2026-09-05.md`.
+
+Complete 2026-09-08 TTC formula, schema fields, production IDs, database
+counts, frontend verification, conflict-point tolerance finding, and
+2026-09-09 checklist: `docs/worklog-2026-09-08.md`.
+
+## 2026-09-08 safety-conflict manual QA actions
+
+The user explicitly requested a frontend change because the Safety Conflict
+page showed QA status but offered no action. This request is a narrow exception
+to the backend-only TTC scope; TTC calculation, metric rows, conflict-point
+geometry, and analysis versions were not changed.
+
+Implemented manual actions are `approved`, `rejected`, and `needs_review`.
+`PATCH /api/runs/{run_id}/conflicts/{event_id}/qa` accepts the selected state
+and an optional note of at most 1,000 characters. Only owner/admin/analyst/
+reviewer members may submit a decision, and the event must belong to the latest
+succeeded conflict-analysis version for that run.
+
+Every submission creates a completed `review.review_task`, an immutable
+`review.review_decision`, updates only `analysis.conflict_event.qa_status`, and
+writes `audit.audit_event` with the prior/new status. The event detail API
+returns newest-first `qa_reviews`. The frontend inspector now opens a manual-QA
+dialog with note entry, the three actions, saving/error feedback, and complete
+review history. Re-review is allowed, so a mistaken decision is corrected by a
+new traceable decision rather than deleting history.
+
+Migration `016_conflict_manual_qa.sql` adds the conflict-review history index
+and narrowly grants the API role the required review, QA-status, and audit
+permissions. A production-DB transaction/rollback smoke test as role
+`ssas_api` successfully inserted one task, one decision, updated one event to
+its original status, and inserted one audit row; rollback left no test data.
+Backend route tests, Python compilation, frontend ESLint/build, and the analysis
+healthcheck passed before deployment.
+
+Production deployment completed on 2026-09-08. The scoped backup is
+`/var/www/ssas/deploy/backups/20260908-121201-before-conflict-manual-qa/`.
+Only the QA-related backend files, `ConflictAnalysis.jsx`, the verified frontend
+build, migration 016, and updated documentation were synchronized; newer
+unrelated production modules were left untouched. After restart, direct API and
+Nginx health checks returned HTTP 200, OpenAPI contained the PATCH route, the
+served `index.html` checksum matched the tested build, and the unauthenticated
+PATCH returned HTTP 401 as expected. The deployed JavaScript bundle contains
+the manual-review UI, and there are zero test conflict-review rows in the
+database.
+
+An in-app browser check reached the production login page but had no authenticated
+session, and the external Chrome bridge was unavailable. Therefore signed-in
+visual clicking of the dialog remains unverified in this deployment record; do
+not describe it as completed. No real event decision was submitted merely for
+testing. The route/database transaction and production bundle checks above are
+complete.
+
+### 2026-09-08 conflict summary frontend update
+
+The user explicitly requested a frontend-only follow-up after the backend began
+returning conflict totals. `ConflictAnalysis.jsx` now presents four distinct
+summary badges: TTC candidates, geometry passed, manually excluded geometry-
+valid events, and final effective events. The event-table heading is now `TTC
+候選事件`, so the immutable candidate count is no longer labelled as the final
+conflict count. Values come directly from the existing API fields with
+`analysis.summary` fallbacks; no backend or database code was changed.
+
+The `PET／PPET：路段不適用` label was removed. Time-margin, braking-demand, and
+space-gap tabs now have hover/accessibility descriptions. Current production
+metric data still publishes only TTC (124 event values); TGAP, DRAC, MDRAC, BR,
+and SGAP definitions remain draft registry entries and have no current event
+values. Do not imply those metrics have been validated or calculated.
+
+Frontend ESLint and production build passed. Only `ConflictAnalysis.jsx` and
+the verified Vite build were synchronized to `/var/www/ssas/frontend`; Nginx
+and API health returned HTTP 200, and deployed source/build checksums match the
+workspace. Signed-in visual QA remains unavailable because the in-app browser
+has no authenticated session; no account or backend state was changed to
+bypass authentication.
+
+### Rejected-event synchronization contract
+
+The user subsequently authorized a backend-only correction to make a manual
+`rejected` decision propagate to conflict counts, the default event list, and
+the bird's-eye dataset. No frontend source or generated frontend asset was
+changed.
+
+`GET /api/runs/{run_id}/conflicts` now returns these global totals both at the
+response top level and in `analysis.summary`:
+
+- `candidate_total`: every immutable TTC candidate in the latest succeeded
+  conflict-analysis version, regardless of geometry or QA state.
+- `geometry_valid_total`: candidates whose two observed trajectories reach the
+  same location within the versioned spatial tolerance.
+- `rejected_valid_total`: geometry-valid candidates currently marked
+  `rejected`.
+- `effective_total`: `geometry_valid_total - rejected_valid_total`.
+
+The response also includes `rejected_total` for QA visibility. When
+`qa_status` is omitted, both `items` and `map_points` exclude rejected events.
+Passing `qa_status=rejected` returns the rejected events for audit. Event detail
+by ID remains available. Severity and encounter filters retain the same
+behavior, while the four global totals intentionally remain invariant under
+list filters.
+
+The QA PATCH route still updates only `analysis.conflict_event.qa_status` and
+writes the review/audit trail. It does not recalculate TTC, alter conflict
+metrics, delete a candidate, or create a new analysis version. Re-approving or
+marking an event `needs_review` makes it visible in the default query again.
+
+Live v3 verification after two real manual exclusions returned:
+`candidate_total=124`, `geometry_valid_total=15`,
+`rejected_valid_total=2`, and `effective_total=13`. Both excluded events are
+geometry-valid; the default query therefore returns 122 candidate rows and 13
+valid bird's-eye points, while `qa_status=rejected` returns both excluded
+events. A rejected geometry-invalid event would increase `rejected_total` but
+would not change `rejected_valid_total` or `effective_total`.
+
+Nine conflict-route tests and five conflict-point tests passed. A read-only
+FastAPI TestClient call against the live PostgreSQL v3 data returned HTTP 200
+for both the default and rejected-only queries with the counts above. The
+backend was deployed and `ssas-api.service` restarted successfully; its direct
+health check returned HTTP 200. Before and after deployment, the frontend
+`ConflictAnalysis.jsx` SHA-256 remained
+`f9423f6cd4960ab28f6d764b848517a32c8f05e6acd07c992439e6725f10cb75`
+and frontend `dist/index.html` remained
+`2b9c2e0cc7bc28d582d7f85dc3991bba630cc5c04c95e7ae9e9b1c9a39f09730`.
+
+### ngrok HTTPS login 403 correction
+
+On 2026-09-08, email/password login through the current ngrok HTTPS tunnel
+failed with `API request failed (403)`. The failure was reproduced without a
+login attempt by sending a same-host HTTPS `Origin` to the mutation middleware;
+the response body was `Cross-origin request rejected`.
+
+The external browser used HTTPS, but ngrok terminated TLS before forwarding to
+the local port 80. The active Nginx configuration overwrote
+`X-Forwarded-Proto` with its local `$scheme` (`http`), so FastAPI compared
+`https://<ngrok-host>` with `http://<ngrok-host>` and rejected the request.
+
+Backend module `ssas_api/origin.py` now treats HTTP/HTTPS TLS termination as
+same-origin only when the complete request authority (Host, including any
+port) exactly matches the Origin authority. The configured public origin is
+still allowed, non-HTTP origins are rejected, different hosts remain rejected,
+and hostname suffix tricks do not match. `ssas_api/main.py` uses this check for
+all POST/PUT/PATCH/DELETE requests.
+
+The deployment Nginx template also preserves a valid incoming
+`X-Forwarded-Proto` with a `$scheme` fallback. Its map syntax passed an isolated
+Nginx configuration test. The active site's root-owned Nginx file was not
+needed for the immediate recovery; the deployed backend check handles the
+current tunnel and the corrected template will be used on the next privileged
+layout activation.
+
+Six origin-policy tests plus the nine conflict-route regression tests passed,
+and Python compilation succeeded. After backend deployment and API restart, a
+same-host POST through the actual ngrok public URL returned HTTP 204 instead of
+403. The same request with `Origin: https://attacker.example` still returned
+HTTP 403. No frontend file was changed.
+
+## 2026-09-08 observed conflict-point PET v1
+
+PET is now calculated in a separate immutable analysis derived from conflict
+analysis v3 `a8400f3a-81ff-4623-83f1-917993d40ba5`. It does not replace that
+analysis, its 124 TTC candidate events, TTC metric values, or QA history. The
+published PET analysis is version 1,
+`a1b68927-8c40-4ce7-8b3e-cd168a7ec296`, with source signature
+`ad1932441724cb100c37add65dd01844e9b14513252e6d8d817a55a47e6d5b54`.
+
+The method uses the already validated 1.0 m observed conflict-point geometry.
+PET is the subsequent vehicle front-reference arrival time minus the first
+vehicle rear-clearance time. Rear clearance is interpolated when the first
+vehicle's front reference has travelled one class-based vehicle length along
+its observed smoothed path after the conflict point; there is no constant-speed
+extrapolation. Arrival before rear clearance is stored as PET zero with an
+`overlapping_occupancy` flag. The audit threshold is the FHWA SSAM default
+maximum PET of 5.0 seconds.
+
+The immutable result contains 124 rows: 15 are geometry-valid, 2 of those are
+rejected, and 13 are effective. All 13 effective conflicts have PET and all are
+at or below 5.0 seconds. Effective PET ranges from 0 to 2.106526 seconds, with
+median 0.553838, mean 0.704230, and P85 1.221550 seconds. One effective event,
+`2d85fdba-3661-43aa-8718-6a4f3d4928dc`, has PET zero because occupancy overlaps
+at the conflict point. The only geometry-valid row with insufficient trajectory
+coverage is rejected.
+
+Implementation files are `pet.py`, `test_pet.py`, migration 017, and the PET
+export/import SQL runners. The importer pins the source analysis, signature,
+QA snapshot, and candidate count. A full 124-row transaction dry-run was rolled
+back before commit. Database formula audit found zero discrepancies and zero
+rejected rows marked effective. A fresh live export and recalculation produced
+byte-identical input and result files. The frontend and conflict/TTC API were
+not changed; PET currently remains a PostgreSQL analysis result rather than a
+frontend field.
+
+## 2026-09-08 predicted PET v1
+
+PPET is now stored as a separate immutable analysis derived from conflict v3
+`a8400f3a-81ff-4623-83f1-917993d40ba5` and observed PET v1
+`a1b68927-8c40-4ce7-8b3e-cd168a7ec296`. The published PPET analysis v1 is
+`ab49774f-939e-4421-b363-6f764d5a4d0d`, source signature
+`bda6df9bf8305e31aa0106b621cc4410d97f405540a4d49e79c9603212db30dc`.
+
+At each observation during the three seconds before the first observed
+conflict-point arrival, the method predicts arrival from current speed and the
+remaining distance along the realized observed path. Predicted rear clearance
+adds one class-based vehicle length at the current speed. PPET is the later
+front-reference arrival minus that clearance, clamped to zero for predicted
+occupancy overlap. The constant-speed retrospective prediction model, ten-second
+horizon, 0.5 m/s speed floor, five-second reporting ceiling, source IDs, and
+formula are all versioned metadata. The metric remains `draft`.
+
+The analysis retains 124 event results and 104 prediction samples. Fifteen
+events are geometry-valid, two are rejected, and thirteen are effective. PPET
+is available for nine effective events; four retain
+`insufficient_prediction` rather than fabricated values. Of the nine, three
+have predicted occupancy overlap. Effective event minima range from 0 to
+1.249836 seconds, with median 0.219539, mean 0.325544, and P85 0.511251 seconds.
+
+Migration 018 adds `analysis.ppet_analysis_run`,
+`analysis.conflict_ppet_result`, and `analysis.conflict_ppet_sample`. The full
+124-result/104-sample import passed a rollback dry run before commit. Database
+formula audit found zero discrepancies, and a fresh export/recalculation was
+byte-identical. Twenty-three PPET/PET/conflict-point tests pass. The source
+conflict, TTC, PET, QA, frontend, and generic conflict metric rows were not
+modified. Methodology, sensitivity, and the small-sample PET comparison are in
+`docs/ppet.md`.
+
+## 2026-09-08 physical-bumper SGAP v1
+
+The user explicitly required one metric at a time, so this change calculates
+SGAP only. TGAP, DRAC, MDRAC, and BR were not calculated or published. SGAP is
+the same-frame physical front-to-rear bumper clearance:
+
+```text
+leader_front_position_m - leader_length_m - ego_front_position_m
+```
+
+It is independently reconstructed from the formula and compared with the
+immutable TTC v1 `physical_gap_m`; the legacy SUMO `minGap` is not subtracted.
+The source conflict analysis is v3
+`a8400f3a-81ff-4623-83f1-917993d40ba5`, and the source TTC analysis is v1
+`10aa3351-9021-4e2b-855a-fe141dc6bc12`.
+
+Published SGAP analysis v1 is `74f75fc6-323a-486f-9154-6b6a000be8cb`, metric
+version ID `4eefa490-19cb-4c83-a5cd-d583915c28fe`, with source signature
+`62d8dfbedd0ff041c183c91877cce03bfb5ec869c4129ebd752d60d07fbfc44f`.
+All 124 TTC candidate events and all 499 event samples have SGAP. Candidate
+event minima range from 0.010 to 13.496 m, with median 0.854 m and mean 1.518 m.
+Sixty-eight samples across 54 events below 0.5 m retain their exact values and
+carry `near_zero_space_gap`; 0.5 m is a QA flag threshold, not a validated risk
+threshold.
+
+Using the current geometry and manual QA state, 13 conflicts are effective and
+all 13 have SGAP. Their event minima range from 0.040 to 4.493 m, with median
+1.299 m, mean 1.720 m, and P85 3.315 m; two are below 0.5 m.
+
+Migration 019 adds immutable `analysis.sgap_analysis_run`. Event minima and
+samples use the existing generic `analysis.conflict_metric_value` and
+`analysis.conflict_metric_sample` tables. Ten SGAP tests and 45 combined
+TTC/conflict/PET/PPET/SGAP tests passed. Independent source and post-write SQL
+audits found zero missing or duplicate mappings, zero formula/source error,
+and exact event minimum/time agreement with the sample series. No frontend or
+API source was modified. Frontend retrieval paths, the current API limitation
+for top-level SGAP summary/map coloring, database fields, and acceptance rules
+are documented in `docs/sgap.md`.
+
+## 2026-09-08 physical-bumper TGAP v1
+
+TGAP was implemented and published independently after SGAP; DRAC, MDRAC, and
+BR remain unpublished. TGAP is `physical_bumper_SGAP / ego_speed_mps` at the
+same source event/frame and is null at or below the versioned speed epsilon.
+
+Published TGAP analysis v1 is `4274c3cf-d02c-4496-9388-e0e04298e2c9`, metric
+version ID `5a0fbee8-8c42-4573-aaa8-f291a727d3de`, source signature
+`223cb8fad42ca74661bb5def5835514d6d105d27d67ddbd13da0b4e549b918c6`.
+It is bound to conflict v3, SGAP v1, and TTC v1. All 124 candidate events and
+499 samples have TGAP; zero samples were unavailable for low speed. Candidate
+event minima have median 0.195157 s and range 0.004396–1.473476 s. The 13
+currently effective events all have TGAP, with median 0.227114 s and range
+0.016006–1.324627 s.
+
+Nine TGAP unit tests passed. Independent source and result SQL audits found
+zero missing/duplicate frame mappings, zero SGAP-source error, zero TGAP
+formula error, and exact event minimum/time agreement with sample series.
+Migration 020 adds immutable `analysis.tgap_analysis_run`; values and samples
+use the generic conflict metric tables. No frontend/API source was changed.
+The user requested the cross-metric joint validation be deferred until the end.
+Frontend retrieval and database details are in `docs/tgap.md`.
+
+## 2026-09-08 physical-bumper DRAC v1
+
+DRAC was implemented and published independently after TGAP; MDRAC and BR
+remain unpublished. At each source event/frame, DRAC is calculated as
+`closing_speed_mps² / (2 * physical_bumper_SGAP)` when both gap and closing
+speed are positive. The event result is the maximum sample value.
+
+Published DRAC analysis v1 is `6a2335a4-91cd-4bbc-94ad-dfb18d657c5b`, metric
+version ID `b8de6b54-6987-45b1-ac1b-ea339c002b19`, source signature
+`8f315a475397075366be5ef7029c27d06f82f1f4876f4bb1699be12dd5ba3426`.
+It is bound to conflict v3, SGAP v1, and TTC v1. All 124 candidate events and
+499 samples have DRAC. Candidate event maxima have median 6.153138 m/s² and
+range 0.264600–571.380500 m/s². The 13 currently effective events all have
+DRAC, with median 1.120509 m/s² and range 0.505803–6.090050 m/s².
+
+Thirty-two candidate samples across 32 events meet the 15 m/s² QA extreme
+threshold. Values are not clipped. The maximum comes from 0.025 m SGAP and
+5.345 m/s closing speed and carries both `extreme_drac` and
+`near_zero_space_gap`. This threshold is a QA flag, not a validated risk
+classification.
+
+Ten DRAC unit tests passed. Independent source and result SQL audits found zero
+missing/duplicate frame mappings, zero SGAP-source error, zero DRAC formula
+error, exact event maximum/time agreement, and complete extreme-value flags.
+Migration 021 adds immutable `analysis.drac_analysis_run`; values and samples
+use the generic conflict metric tables. No frontend/API source was changed.
+The user requested the cross-metric joint validation be deferred until the end.
+Frontend retrieval and database details are in `docs/drac.md`.
+
+## 2026-09-08 physical-bumper MDRAC v1
+
+MDRAC was implemented and published independently after DRAC; BR remains
+unpublished. The formula is
+`closing_speed_mps / (2 * (TTC - perception_reaction_time_seconds))`, using the
+project's established 1.0-second PRT. It is finite only when TTC is greater
+than PRT. At or below PRT, the literature-defined unbounded state is stored as
+NULL with `mdrac_undefined_at_or_below_prt`, never as zero, a negative value,
+or JSON Infinity.
+
+Published MDRAC analysis v1 is `58496228-9923-4c6c-94a6-9ef7984b3548`, metric
+version ID `e8f61c6c-1b19-4252-813c-0187cea3fece`, source signature
+`8fe469ec14ea02f9f2a83c44fa74ea3f70d72fac0e9712eda8a6b96300f603cd`.
+It is immutably bound to conflict v3, SGAP v1, TTC v1, and DRAC v1.
+
+All 124 candidate events have an MDRAC event row. Ninety-two have a finite
+event maximum and 32 have no finite sample. Of 499 samples, 194 are finite and
+305 have TTC at or below the 1.0-second PRT. Ninety-seven candidate events
+enter the at/below-PRT state. Finite event maxima have median 14.572979 m/s²
+and range 0.906195–765.084500 m/s².
+
+The largest finite value occurs only 0.000808 seconds above PRT and is the
+expected formula singularity, not a division error. Thirty-five finite samples
+within 0.1 seconds above PRT carry `mdrac_near_prt_boundary`; this is a
+numerical-sensitivity QA flag, not a risk threshold. Values are not clipped.
+
+Of 13 currently effective conflicts, 11 have a finite MDRAC and two do not;
+eight enter the at/below-PRT state. Their finite maxima have median 5.486435
+m/s² and range 1.691760–765.084500 m/s². Twelve MDRAC unit tests passed.
+Independent source/result SQL audits found zero missing or duplicate mappings,
+zero SGAP/TTC/DRAC/MDRAC formula error, exact finite event maximum/time
+agreement, and complete boundary/unbounded flags.
+
+Migration 022 adds immutable `analysis.mdrac_analysis_run`; values and samples
+use the generic conflict metric tables. No frontend/API source was changed.
+The user requested the cross-metric joint validation be deferred until the end.
+Frontend retrieval and database details are in `docs/mdrac.md`.
+
+## 2026-09-08 clean central-speed BR v1
+
+BR was implemented and published after MDRAC. It uses the ego vehicle's clean
+on-network three-frame speed sequence and computes
+`max(0, -(next_speed - previous_speed) / (next_time - previous_time))` at the
+current frame. This replaces the legacy backward speed difference, whose value
+was stored at the later timestamp and therefore had a half-sample alignment
+problem. Invalid triplets and versioned unreliable ego identities are NULL,
+whereas a valid non-braking sample is legitimately zero.
+
+Published BR analysis v1 is `dc7b00a5-cda1-4e78-8fbf-9a79a06e16f7`, metric
+version ID `6756d8bc-84bf-442d-9d17-24d3a856dbb8`, source signature
+`4511418573456d28f533e5cf3a5a242753693c75dc916fab6ef9a95de2d41989`.
+It is immutably bound to conflict v3, TTC v1, kinematics run
+`a32f7721-1bc0-4841-8051-df1c82dc804b`, and SUMO replay run
+`31cca8b0-e1a5-4615-95b4-e89bc9ca780c`.
+
+All 124 candidate events have a BR event row. Of 499 samples, 440 are
+computable: 333 are braking and 107 are valid non-braking zeroes. Fifty-nine
+samples are NULL, including 56 from 16 known unreliable-ego events and three
+without a complete triplet. There are 107 events with a value and 17 without.
+Event maxima have median 1.183124 m/s² and range 0–6.592504 m/s².
+
+Of 13 currently effective conflicts, all 13 have BR values. Their maxima have
+median 1.126874 m/s² and range 0–3.288746 m/s². Two effective events have BR at
+or above 3.0 m/s². The `br_at_or_above_3_mps2` marker is a QA search flag, not a
+validated safety-risk threshold.
+
+Eleven BR unit tests passed. Source and result SQL audits found zero current
+speed mismatch against TTC, zero BR formula error, exact event maximum/time
+agreement, and complete NULL, unreliable-identity, and QA-flag handling.
+Migration 023 adds immutable `analysis.br_analysis_run`; values and samples use
+the generic conflict metric tables. No frontend/API source was changed.
+Frontend retrieval and database details are in `docs/br.md`.
+
+## 2026-09-08 final eight-metric joint validation
+
+After BR v1, the user-requested final joint validation was completed. The eleven
+related calculation/event/API test modules passed 96 tests together. The joint
+runner `deploy/audit-all-safety-metrics.sh` reran every SGAP, TGAP, DRAC, MDRAC,
+and BR source/result SQL audit, then audited the complete TTC/PET/PPET lineage,
+formulas, counts, and effective-event coverage in one rollback-only transaction.
+
+All published analysis IDs match the reviewed immutable lineage. TTC, SGAP,
+TGAP, DRAC, MDRAC, and BR each have 124 event values and 499 samples. PET has
+124 results; PPET has 124 results and 104 samples. Dynamic conflict state is
+124 candidates, 15 geometry-valid, two rejected-valid, and 13 effective.
+Effective value coverage is 13 each for TTC, SGAP, TGAP, DRAC, BR, and PET; 11
+for MDRAC; and nine for PPET. The two MDRAC NULLs are the defined TTC-at/below-
+PRT state, and the four PPET NULLs are insufficient prediction data. No formal
+analysis version was mutated by the joint audit.
+
+A read-only TestClient call through the deployed FastAPI conflict routes and
+live PostgreSQL confirmed that list `metrics.BR`, detail `event.metrics.BR`,
+`metric_samples.BR`, and `metric_registry.BR` are all populated. The call made
+no QA decision or database write.
+
+## 2026-09-05 traffic-operation analysis implementation
+
+The workspace now contains a PostgreSQL-only whole-video traffic-operation
+analysis implementation. It is intentionally separate from conflict analysis:
+the API and five-tab frontend do not expose TTC, PET, DRAC, or per-vehicle
+selection. Formal traffic volume remains `NULL` until a versioned counting line
+is configured; normalized-track count is displayed only as a QA/data-coverage
+value.
+
+Implemented source:
+
+- `migrations/011_traffic_operation_analysis.sql`: versioned aerial geometry,
+  traffic-analysis runs, per-vehicle summaries, 1/5/15-minute intervals,
+  hard braking/acceleration events, spatial cells, and optional queue episodes.
+- `traffic_analysis.py`: rebuilds summaries from existing PostgreSQL normalized
+  tracks, kinematics, and SUMO lane/gap samples without rerunning YOLO or
+  `verify.py` and without importing SQLite.
+- `ssas_api/traffic_routes.py`: authorized geometry GET/PUT and traffic-result
+  GET endpoints.
+- `TrafficAnalysis.jsx` and `TrafficGeometryEditor.jsx`: five traffic tabs and
+  a v4 aerial-map editor for lanes, counting/entry/exit lines, and analysis
+  areas. The speed heatmap uses distance-weighted values.
+
+Validation completed in the workspace: all 74 Python unit tests passed,
+frontend ESLint passed, Vite production build passed, and Python/source shell
+compilation passed. A temporary PostgreSQL 16 cluster also passed the complete
+`001/002/003/004/005/010/011` migration chain. The analyzer was run end to end
+against a two-vehicle fixture, and FastAPI TestClient verified geometry GET/PUT
+and traffic-analysis GET with HTTP 200. This exercise fixed crossing-time linear
+interpolation, nested-route dependency injection, nullable geometry SQL typing,
+and made legacy migration 002 safely re-entrant after the current baseline 001.
+`npm run typecheck` still reports the documented pre-existing JSX primitive
+typing baseline. The in-app preview URL returned HTTP 200, but no in-app browser
+instance was available for visual inspection.
+
+Production deployment completed on 2026-09-05 at 16:23. Migration 011 is
+applied, the verified backend/frontend/analysis source is installed, and
+`ssas-api.service` restarted cleanly. The no-geometry v1 result is retained for
+audit as `104bdef7-d84e-4d3a-938c-ae1df2d508b4`. SUMO-derived six-lane geometry
+v1 is `484c4880-91d3-43d7-9f6c-0c7a14fbf755`; it contains two directional
+counting lines, directional entry/exit lines, six lane polygons, and one
+road-section area. Traffic-analysis v2 is
+`7b3755af-66cd-4180-a69a-a2dd830e3561`: formal volume 431 (down 254, up 177),
+265 travel-time samples, 429 Time Headway samples, 572 vehicle summaries, 1,064
+interval rows, 83 spatial cells, 27 hard-braking events, and 37
+hard-acceleration events. The production health endpoint returns HTTP 200 and
+OpenAPI contains the new geometry and traffic-analysis routes. The
+pre-deployment application backup is
+`/var/www/ssas/deploy/backups/20260905-before-traffic-analysis/`.
+
+## 2026-09-05 v4 analysis handoff
+
+The current Songshan Road result is PostgreSQL-backed calibration v4 and has
+completed `track_oc → verify → SUMO/TraCI`. Processing Run
+`09d5d9e4-a14c-4c9c-a748-b3ff396f0189` is at `qa_required` with 572 accepted
+tracks. Calibration v4 also has a registered `calibration_aerialmap` Artifact.
+
+Exact IDs, row counts, media/SUMO paths, validation evidence, and the next work
+items are recorded in [worklog-2026-09-05.md](worklog-2026-09-05.md). Treat that
+worklog as the current source of truth for the analysis pipeline; the older
+SQLite/SUMO notes below are retained only as historical context.
+
+## Current production status
+
+The `aerialdata` codebase has been integrated into `/var/www/ssas` and the
+production services have been switched to the integrated layout.
+
+```text
+/var/www/ssas/
+├── frontend/                 React/Vite source and dist
+├── backend/ssas_api/         FastAPI source
+├── aerialdata/               analysis programs, configs, and YOLO weights
+├── workers/                  runtime health check; worker service not built yet
+├── migrations/               PostgreSQL migrations 001-005
+├── deploy/                   systemd/Nginx configs and rollback backups
+└── .env/                     private configuration; never expose
+```
+
+Runtime data remains at `/home/eric/data/trans/<casename>/` and is not inside
+the Nginx web root.
+
+Production services as of this handoff:
+
+- `ssas-api.service`: active and enabled.
+- FastAPI working directory: `/var/www/ssas/backend`.
+- FastAPI command still uses `/opt/ssas-api/.venv/bin/uvicorn`.
+- FastAPI Python path includes `/var/www/ssas/backend` and
+  `/var/www/ssas/aerialdata`.
+- Nginx root: `/var/www/ssas/frontend/dist`.
+- API health: HTTP 200 with `database=ssas`.
+- Last known activation backup:
+  `/var/www/ssas/deploy/backups/20260902-152403-before-activation`.
+
+## Completed application work
+
+### Membership and navigation
+
+- Local email registration, OTP verification, password login, HttpOnly session,
+  Google OAuth, and GitHub OAuth are handled by FastAPI.
+- Login, registration, OAuth, and public calls to action default to
+  `/dashboard`; the explicit account page remains `/account`.
+- Dashboard statistics use live Site API data instead of demo values.
+
+### Sites
+
+- Site CRUD API is implemented. Delete means archive, not physical deletion.
+- Workspace access control and owner/admin/analyst permissions are enforced.
+- Creating a Site also creates its primary camera.
+- Site responses include real projects, videos, trajectory state, calibration
+  state, recent analysis, and calibration-reference artifact information.
+- Important mutations write audit events.
+- The frontend includes Site list/map/search/filter, creation, overview, and
+  detail workspace views.
+
+### Maps and calibration video
+
+- Site and calibration maps use Google Maps rather than Leaflet/OpenStreetMap.
+- The Google Maps key is read by FastAPI from private configuration and exposed
+  only through the authenticated maps-config endpoint.
+- Calibration map heading controls exist; real-browser satellite rotation in
+  Taiwan still needs visual confirmation.
+- Calibration reference videos upload in a Web Worker with progress reporting.
+- If Chrome cannot decode MPEG-4 Part 2, FastAPI uses FFmpeg to generate the
+  first-frame JPEG and registers a `video_thumbnail` Artifact.
+- Existing calibration MPEG-4 videos were backfilled with thumbnail artifacts.
+
+### Project video upload
+
+- Project-source videos upload in the background and are stored under
+  `<root_path>/trans/<casename>/projects/uploads/`.
+- `project_source_video` and thumbnail Artifacts are created.
+- The project-analysis card UI exists, but the real thumbnail card still needs
+  end-to-end browser/API/database diagnosis. This is the main unfinished UI
+  item from the previous session.
+
+### aerialdata integration
+
+- Production analysis code is in `/var/www/ssas/aerialdata` (no `8` suffix).
+- Included capabilities: geocoding, road mapping, YOLO detection, ByteTrack,
+  OC-SORT tracking, gap filling, track verification, aerial rendering,
+  kinematics, SUMO trajectory generation/replay, and comparison utilities.
+- YOLO model files and tracker YAML files are deployed with verified checksums.
+- `jsonschema` was added to the `earth` Conda environment.
+- SUMO TraCI loads from the OS SUMO tools directory; no PyPI TraCI installation
+  is required.
+
+## Verification completed
+
+- 47 Python unit tests passed.
+- FastAPI source compiles and imports from the integrated path.
+- Frontend ESLint passed.
+- Vite production build passed.
+- YOLO CPU synthetic-frame inference passed.
+- SUMO TraCI import passed.
+- `/var/www/ssas/workers/analysis_healthcheck.py` passed.
+- Nginx and `ssas-api.service` are active and enabled.
+- The served index checksum matches `frontend/dist/index.html`.
+
+Useful checks:
+
+```bash
+systemctl is-active ssas-api.service nginx.service
+curl --fail http://127.0.0.1/api/health
+MPLCONFIGDIR=/tmp/ssas-matplotlib-cache \
+YOLO_CONFIG_DIR=/tmp/ssas-ultralytics-config \
+/home/eric/anaconda3/envs/earth/bin/python \
+  /var/www/ssas/workers/analysis_healthcheck.py
+```
+
+## Known issues and constraints
+
+1. `nvidia-smi` cannot communicate with the NVIDIA driver. CPU inference works,
+   but do not enable a GPU worker until the driver/runtime is repaired and a
+   one-frame CUDA inference test passes.
+2. `npm run typecheck` reports many pre-existing JSX `forwardRef`/props typing
+   errors. ESLint and production build pass. Do not suppress type checking;
+   repair the component typings separately.
+3. Project video thumbnail cards are not yet verified end to end with a real
+   user and Site.
+4. `core.project` creation and complete Project/Calibration relationships are
+   not finished.
+5. There is no durable background job worker yet. Long analyses must not be
+   added directly to FastAPI request handlers.
+6. Legacy copies at `/opt/ssas-api` and the old root-level frontend files remain
+   for rollback. Do not remove them until the integrated deployment has been
+   stable and the Python environment consolidation is complete.
+7. Whole-video traffic analysis and SUMO-derived geometry v1 are deployed.
+   Formal volume is 431; track count 572 remains a separate coverage/QA value.
+   Geometry placement, vehicle classification, and extreme travel-time/delay
+   observations still need human sampling before formal publication.
+
+## Next recommended work
+
+0. Visually review geometry v1 in the deployed aerial-map editor. Sample the
+   431 formal crossings, classification mix, and travel-time outliers (maximum
+   about 1,657 seconds). If line placement or the 50 km/h free-flow baseline is
+   adjusted, save geometry v2 and rerun the aggregator to create immutable
+   traffic-analysis v3.
+
+1. Consolidate FastAPI dependencies into the `earth` Conda environment:
+
+   ```text
+   fastapi>=0.115,<1
+   uvicorn[standard]>=0.34,<1
+   psycopg[binary,pool]>=3.2,<4
+   argon2-cffi>=23.1,<26
+   PyJWT>=2.10,<3
+   httpx>=0.28,<1
+   email-validator>=2.2,<3
+   ```
+
+   After imports and API startup are verified, change systemd to use
+   `/home/eric/anaconda3/envs/earth/bin/python -m uvicorn`. Keep the old unit
+   as a rollback until health checks pass.
+
+2. Diagnose the project thumbnail card with a real upload, checking Network,
+   PostgreSQL Artifact rows, filesystem output, the project-videos response,
+   thumbnail content HTTP status, and React local-ID-to-Artifact-ID state.
+3. Confirm Google Maps heading and MPEG-4 calibration fallback visually in a
+   real Chrome session.
+4. Design durable `core.project` creation plus a background worker/job queue
+   before exposing the full aerialdata pipeline through the website.
+
+## Security boundaries
+
+- Never disclose `/var/www/ssas/.env/*` or `/etc/ssas/ssas-api.env` contents.
+- Never write credentials into this handoff.
+- Nginx must expose only `frontend/dist` and the `/api/` reverse proxy.
+- Keep workspace authorization, safe path resolution, checksums, Artifact
+  records, and audit events on every upload and generated output.
+
+## 2026-09-08 project analysis tab order
+
+The Project Workspace tab order now places `分析報告` immediately before
+`AI 安全改善建議`. Only `ProjectWorkspace.jsx` and the production frontend
+build were changed. ESLint, the production build, frontend/API health HTTP 200,
+and workspace/production checksums passed. Backend, PostgreSQL, Nginx, and
+service configuration were not changed.
+
+## 2026-09-08 website AI customer-service connection
+
+The existing website chat widget continues to send authenticated same-origin
+requests to FastAPI `POST /api/chat`. FastAPI remains the security boundary and
+adds the authenticated user ID to the browser session before proxying the
+request to the local AI service. The default `SSAS_CHAT_BACKEND_URL` was changed
+from the previous THI service on port 7503 to the SSAS service at
+`http://127.0.0.1:7504/api/chat`.
+
+No frontend source, generated frontend asset, Nginx route, database schema, or
+analysis result was changed. The browser must not call `localhost:7504`
+directly, because a remote browser would resolve localhost to the visitor's
+own computer and would bypass the authenticated FastAPI proxy. The external
+contract therefore remains `/api/chat` while only the server-side upstream
+port changes.
+
+The scoped production deployment backed up the previous files at
+`/var/www/ssas/deploy/backups/20260908-210054-before-chat-7504/`, synchronized
+only `backend/ssas_api/config.py` and this handoff, and restarted
+`ssas-api.service`. Direct and Nginx API health checks returned HTTP 200. An
+in-process call through the deployed, authenticated FastAPI chat route reached
+the live port-7504 service and returned HTTP 200 with a non-empty model answer;
+the loaded production upstream URL was confirmed as
+`http://127.0.0.1:7504/api/chat`. Two configuration regression tests preserve
+the 7504 default while confirming that an explicit environment override still
+works.
+
+The in-app browser reached the current public landing page, but that browser
+had no authenticated SSAS session, so signed-in visual clicking of the chat
+widget was not performed. No account or database state was changed to bypass
+authentication. The port-7504 Flask process is currently launched from the
+user's IDE/debug session rather than systemd; if that process stops, FastAPI
+will correctly return the existing AI-starting/unavailable error. A separately
+authorized service unit is still required for boot-time persistence.
+
+## 2026-09-08 surrogate-safety page: all eight SSMs
+
+The `替代安全指標` project page and its read-only FastAPI endpoint now expose the
+complete, canonical eight-metric set in this order: TTC, PET, PPET, TGAP, SGAP,
+DRAC, MDRAC, and BR. Chinese labels were aligned with `docs/ssms.md`, including
+`時間車頭距`, `避免碰撞所需減速度`, and `煞車率`. The selector groups the
+metrics as time margin, space gap, and braking demand; the definition panel also
+shows the English name, unit, danger direction, formula, parameters, version,
+coverage, and draft validation state. Draft metrics are explicitly described as
+continuous measures and are not converted into invented risk classes.
+
+`ssas_api/surrogate_routes.py` was restored to the workspace from the currently
+deployed source before being changed. PET and PPET are intentionally read from
+their versioned specialized tables, not fabricated in the generic metric-value
+table. The endpoint selects the latest succeeded PET/PPET analysis whose source
+conflict analysis matches the current conflict v3. All eight metrics use the
+same current-effective scope by default: the PET geometry snapshot must be valid
+and the current event QA status must not be `rejected`. Selecting a specific QA
+status, including `rejected`, remains available for audit.
+
+Default production coverage now returned by the endpoint is:
+
+| Metric | Computable / effective | Explicit unavailable state |
+|---|---:|---:|
+| TTC | 13 / 13 | 0 |
+| PET | 13 / 13 | 0 |
+| PPET | 9 / 13 | 4 insufficient prediction |
+| TGAP | 13 / 13 | 0 |
+| SGAP | 13 / 13 | 0 |
+| DRAC | 13 / 13 | 0 |
+| MDRAC | 11 / 13 | 2 TTC at/below PRT |
+| BR | 13 / 13 | 0 |
+
+Rows with unavailable values remain in the default 13-event list and are sorted
+after finite values. They are never converted to zero. PET and PPET rows expose
+their applicability text; zero PET/PPET remains a real occupancy-overlap result.
+Threshold filters include only finite matching values. The summary, histogram,
+pagination total, and record list therefore keep separate, internally consistent
+meanings.
+
+Validation used the live PostgreSQL data through an isolated FastAPI TestClient.
+All eight endpoints returned HTTP 200 and the medians/ranges matched the metric
+documents. In particular, PET median is 0.553838 s, PPET median is 0.219539 s,
+SGAP median is 1.299 m, TGAP median is 0.227114 s, DRAC median is 1.120509
+m/s², finite MDRAC median is 5.486435 m/s², and BR median is 1.126874 m/s².
+The rejected PPET audit filter returns the two rejected geometry-valid rows, and
+PPET `<= 0` returns the three effective predicted-overlap events.
+
+Frontend ESLint and the production Vite build passed. The complete 98-test
+Python unittest suite passed with the analysis and production API dependencies;
+this includes the 9 existing conflict-route tests and three new surrogate-route
+tests. Both backend modules compile. The scoped deployment backup
+is `/var/www/ssas/deploy/backups/20260908-before-surrogate-safety-eight-metrics/`.
+`ssas-api.service` and Nginx are active, `/api/health` returns HTTP 200, and
+workspace/deployed source plus build checksums match. The available in-app
+browser had no authenticated SSAS session and no external Chrome connection was
+available, so the protected project page was not visually opened. The served
+bundle loaded without browser console errors and contains the new PET/PPET and
+canonical Chinese labels. No metric was recalculated, no PostgreSQL row was
+written, and the conflict page was not changed.
+
+## 2026-09-08 TTC surrogate page bird-eye loop
+
+At the user's request, only the TTC view of the `替代安全指標` page was changed.
+Its right-hand `指標定義與驗證` panel is now a bird-eye conflict map. The other
+seven metric views retain the definition/version panel.
+
+The TTC panel reads the existing conflict API rather than recomputing geometry.
+It displays only geometry-validated points returned for the current QA and
+encounter-type filters, orders them by critical video time, and advances one
+point every 1.8 seconds. After the final point it automatically returns to the
+first. The active point is enlarged, outlined, and labelled with its position in
+the loop; the header shows the event ID and video time. Users can pause/resume,
+select a point manually, zoom/pan/fullscreen the map, and open the selected
+event's video evidence. The SUMO network background is preferred when available,
+with the aerial image as fallback.
+
+Only `SurrogateSafety.jsx` and the generated frontend build were deployed. No
+backend route, database row, metric result, conflict geometry, or AI customer-
+service code was changed. ESLint and Vite production build passed. Nginx and
+`ssas-api.service` are active, API health is HTTP 200, and workspace/deployed
+source and build checksums match. The pre-change backup is
+`/var/www/ssas/deploy/backups/20260908-before-ttc-birdeye-loop/`.
+
+The TTC upper-row layout was subsequently adjusted from the prior chart-heavy
+ratio to an approximately even split (`1.08fr / 1fr`) with a 430 px minimum for
+the bird-eye panel. Non-TTC metric layouts remain unchanged. The follow-up
+backup is `/var/www/ssas/deploy/backups/20260908-before-ttc-birdeye-width/`;
+frontend lint/build, health, and deployed checksums passed again.
+
+## 2026-09-08 correction: TTC candidate scope and selected-event playback
+
+This section supersedes the earlier surrogate-page statement that the default
+scope is 13 effective events. At the user's direction, the surrogate-safety
+page now defaults to all 124 TTC candidate events. With no QA filter, rejected
+and geometry-invalid candidates remain present for analysis and audit; the QA
+selector can narrow the set explicitly. The deployed default coverage is TTC
+124/124, PET 14/124, PPET 11/124, TGAP 124/124, SGAP 124/124, DRAC 124/124,
+MDRAC 92/124, and BR 107/124. Missing values remain NULL with their defined
+reason and are not changed to zero.
+
+The TTC bird-eye panel no longer advances between conflict events. Clicking a
+row selects that event, loads its conflict detail, and loops only the two
+participant trajectories between that event's `begin_time_seconds` and
+`end_time_seconds`. The validated conflict point is shown when available;
+geometry-invalid candidates still play their observed participant tracks
+without inventing a conflict-point marker. Changing pages or filters selects
+the first event on the new page if the prior selection is no longer visible.
+
+Live signed-in browser validation confirmed `候選事件 124`, `124 筆 · 1/21 頁`,
+and that selecting `CF-79B57FB2` kept that same event selected across a complete
+playback wrap while its playhead returned to the event start. Both participant
+labels were rendered on the SUMO bird-eye background. Frontend lint/build,
+surrogate-route unit tests, live PostgreSQL checks for all eight metrics,
+service health, and deployed checksums passed. The backup is
+`/var/www/ssas/deploy/backups/20260908-before-ttc-selected-event-loop/`.
+
+### 2026-09-08 follow-up: synchronized two-participant playback
+
+The TTC bird-eye player now matches the Safety Conflict bird-eye sampling
+behavior. It retains the complete event-detail trajectory for each participant
+and samples both participants from one shared playback clock. The loop uses the
+overlapping observation range of the two detail tracks, so both vehicle markers
+move together while the selected event remains fixed; it does not rotate to a
+different candidate. This supersedes the narrower statement above that playback
+is clipped exactly to `begin_time_seconds`–`end_time_seconds`.
+
+Signed-in production validation selected `CF-79B57FB2`, found exactly two
+vehicle markers (`V0325` and `V0327`), and confirmed that both coordinates
+changed over the same 560 ms interval. The page still reports 124 TTC candidate
+events. Frontend lint/build, deployment checksum, and API health passed. No
+backend, database, safety calculation, or AI customer-service code changed. The
+pre-change backup is
+`/var/www/ssas/deploy/backups/20260908-before-ttc-two-track-sync/`.
+
+### 2026-09-08 follow-up: bird-eye visual parity and visible layout
+
+Browser comparison against the Safety Conflict bird-eye view exposed a layout
+failure at the app's 982 px viewport: the TTC SVG had been compressed to only
+0.375 px high because the upper grid did not enter its two-column layout below
+the Tailwind `lg` breakpoint. The TTC upper row now always uses a desktop
+two-column grid (`.78fr / 1.22fr`) within this desktop application, leaving the
+distribution chart smaller and the bird-eye view larger. At the same viewport,
+the deployed SVG is now approximately 554 × 243 px.
+
+Trajectory styling also matches the Safety Conflict map: both complete event
+tracks use cyan/yellow, a 3 px non-scaling stroke, and two simultaneously sampled
+vehicle markers on the SUMO background. Signed-in production inspection of
+`CF-BE20423F` confirmed two polylines (26 and 22 samples), two labels/markers
+(`V0024`, `V0026`), and the 124-candidate count. Frontend lint/build and API
+health passed. The backup is
+`/var/www/ssas/deploy/backups/20260908-before-ttc-birdeye-visual-parity/`.
+
+### 2026-09-08 surrogate table wording
+
+The final column heading on the Surrogate Safety event table was changed from
+`證據` to `查閱` at the user's direction. The icon action and its behavior are
+unchanged. Frontend lint/build, deployment, signed-in UI inspection, and API
+health passed; the page still reports 124 TTC candidates. Backup:
+`/var/www/ssas/deploy/backups/20260908-before-surrogate-review-label/`.
+
+## 2026-09-08 Word and online analysis report revision
+
+The Songshan Road traffic and safety-conflict report now has matching Word and
+online versions. The report is a project analysis document with 12 substantive
+sections; it no longer includes a report-outline page, reading-order
+instructions, AI safety-improvement recommendations, or implementation details
+such as YOLO/model/tracker names and internal analysis identifiers.
+
+Road and trajectory orientation was corrected with one clockwise transform from
+bird-eye metres to the aerial image. The road schematic, full trajectories, and
+effective-event participant trajectories now use the same orientation. The
+speed spatial-distribution figure includes a small legend explaining the
+purple-to-yellow-green scale and uncoloured cells.
+
+The observation date is 2022-07-29. The visible video clock is approximately
+12:58:08–13:58:03 and the actual analysis duration is 00:59:44.533. The report
+records the required fallback order: project video metadata first, then OCR of
+the upper/lower video corners, then actual video duration if the clock cannot be
+read.
+
+The final Word file is
+`output/reports/songshan13-traffic-safety-analysis-2026-09-08.docx`. It renders
+to 20 Letter pages without blank pages. Text scans found none of the removed
+phrases or technical identifiers, and the document accessibility audit reports
+zero findings. The online report is implemented in
+`tmp/ssas-local/src/components/sites/project/AnalysisReport.jsx` and reads the
+live traffic, conflict, and all eight surrogate-metric APIs. Signed-in browser
+verification confirmed 431 counted vehicles, 572 valid tracks, 124 TTC
+candidates, 13 current effective events, eight metric rows, thirteen event
+rows, seven loaded figures, the speed-colour note, and the Word download. The
+production source is synced under `/var/www/ssas/frontend/src`; the built app
+and download are served from `/var/www/ssas/frontend/dist`. A second build copy
+is also retained under `/var/www/ssas/dist`, but Nginx does not serve that copy.
+
+## 2026-09-09 TTC event-description panel
+
+The Surrogate Safety TTC upper-right bird-eye player was removed and replaced
+with a compact, read-only multiline event-description panel. Selecting a table
+row fetches `GET /api/runs/{run_id}/conflicts/{event_id}` and binds the textarea
+directly to `event.calculation_description ?? ""`. The frontend does not
+recalculate, classify, or compose any part of the description, and database
+line breaks are preserved. Other metric tabs retain their existing metric
+definition and validation panel.
+
+After visual review, the TTC chart-to-description layout is `1.55fr / .85fr`
+with a 330 px minimum description width. The database description is shown at
+14 px / 24 px line height in a 12-row textarea. At the signed-in application
+viewport the chart was 545 × 353 px, while the textarea was 330 px wide and
+310 px high. The lower event table is 275 px high with five records per page,
+so the 124-candidate total remains unchanged while neither the final row nor
+pagination overlaps. Browser validation confirmed row selection changed the
+text from `CF-BE20423F` to `CF-79B57FB2`, and no bird-eye panel remained. PET
+was also checked to confirm its definition panel was unchanged. Frontend
+lint/build and deployed-source checks passed. Nginx serves bundle
+`index-C4q_6Tut.js`; the original pre-change backup is
+`/var/www/ssas/deploy/backups/20260909-before-ttc-event-description/`.
+
+### 2026-09-09 null-description and header cleanup
+
+The read-only event-description textarea now has the placeholder
+`尚無計算說明`. Its value remains exactly
+`event.calculation_description ?? ""`, so NULL does not become report data and
+no frontend fallback text is stored or composed. The Surrogate Safety page
+header no longer displays the database icon, `Eclipse SUMO sumo 1.27.1`, or the
+`待驗證` status shown in the user's reference image. Browser validation
+confirmed the placeholder and absence of all three header strings. Frontend
+lint/build passed and Nginx serves `index-idGjmNvG.js`. Backup:
+`/var/www/ssas/deploy/backups/20260909-before-surrogate-header-cleanup/`.
+
+### End-of-day note for 2026-09-09
+
+Stop here and continue on 2026-09-10. Use the current production Surrogate
+Safety page as the starting point:
+
+- TTC shows the enlarged distribution chart on the left and a compact event
+  description form on the right. The bird-eye player is no longer on this page.
+- The description is a read-only 12-row textarea at 14 px / 24 px line height,
+  bound directly to `event.calculation_description ?? ""`.
+- NULL remains an empty value and is presented only through the
+  `尚無計算說明` placeholder; the placeholder is not stored in PostgreSQL.
+- The page header does not show the database icon, Eclipse SUMO version, or
+  validation-status text.
+- The lower table is 275 px high and shows five records per page. All 124
+  candidates remain available over 25 pages, with no row/pagination overlap.
+- The eight surrogate metric results are separate values, but the Chinese
+  narrative is one combined `analysis.conflict_event.calculation_description`
+  text, not eight separate description fields.
+- Do not split or recombine the combined text in React. If the next requirement
+  is a different description for each selected metric, request a structured
+  per-metric backend field/API contract first.
+
+The final served bundle is `index-idGjmNvG.js`. No backend, database, or safety
+metric value was changed during this UI work.
+
+## 2026-09-09 frontend-only per-metric description split
+
+This section supersedes the end-of-day instruction not to split the combined
+description in React. The user explicitly directed a frontend-only split and
+accepted the existing deterministic text as the source.
+
+All eight Surrogate Safety tabs now show the same event-description panel.
+`selectedMetricDescription()` normalizes line endings, splits database lines
+again at Chinese/ASCII semicolons, and keeps only segments beginning with the
+selected exact metric code. TTC additionally keeps the candidate-classification
+sentence. This prevents DRAC from matching MDRAC and PET from matching PPET.
+Existing `不適用` and `沒有可用數值` clauses are shown unchanged. If no segment
+exists, the form displays `目前沒有 {metricCode} 的計算說明。`. No value is
+written back to PostgreSQL.
+
+The form is read-only, eight rows high, and uses 15 px text. Row selection and
+event-detail loading now apply to TTC, PET, PPET, TGAP, SGAP, DRAC, MDRAC, and
+BR. Browser validation switched through all eight tabs and found no segment
+starting with another metric code. PET page 4 also confirmed a NULL metric no
+longer renders as `0.000 s`: the table and description both show the existing
+geometry/not-applicable state. Genuine numeric zero remains valid. Frontend
+lint/build passed; Nginx serves `index-CxdCtl-B.js`. No backend, schema,
+generator, database value, or safety calculation was changed. Backups:
+`/var/www/ssas/deploy/backups/20260909-before-surrogate-metric-description-split/`
+and `/var/www/ssas/deploy/backups/20260909-before-surrogate-null-format-fix/`.
+
+## 2026-09-09 post-upload full-analysis entry point
+
+The user explicitly authorized the backend change that creates one automatic
+analysis workflow after a project-video upload. The upload route now validates
+the video with FFprobe and atomically creates `core.project`,
+`core.video_asset`, `core.processing_run`, and `core.analysis_job`. Its HTTP 201
+response includes all four identifiers and returns immediately with the Job in
+`queued` state.
+
+`workers/full_analysis_worker.py` is a durable lease/heartbeat worker managed by
+`ssas-analysis-worker.service`. Its only analysis entry is
+`run_full_analysis(run_id)` in `full_analysis.py`. Successful stages are
+resumable; an expired running lease records the interrupted attempt and starts
+a new attempt. The pipeline runs tracking, verification, SUMO/kinematics,
+traffic analysis, TTC, observed conflict geometry, the seven remaining safety
+metrics, candidate descriptions, derived media/HLS, generic HTML/Word/PDF
+reports, a schema-validated immutable Run Manifest, and a final audit.
+
+Conflict geometry remains separate from TTC and uses the recorded 1.0 m
+tolerance. It publishes a new immutable conflict-analysis version and preserves
+TTC values and all earlier versions. Automatic completion stops at
+`qa_required`; only human QA may produce `approved`.
+
+Migration `migrations/025_full_analysis_jobs.sql` defines the durable Job table
+and the narrow API grants. Status is available through
+`GET /api/analysis-jobs/{job_id}` and the existing project-result endpoint now
+includes the Job and ordered stages. Run outputs are registered in
+`storage.artifact`; `manifest.json` is validated against the 1.0.0 contract,
+stored in `storage.run_manifest`, and linked through
+`core.processing_run.manifest_id`.
+
+The generic report generator is `report_artifacts.py`; it contains no
+Songshan-specific report data. DOCX and PDF conversion and all rendered pages
+were visually checked in an isolated smoke run. The complete unit/regression
+suite passed 207 tests. See `docs/full-analysis-pipeline.md` for the stage and
+deployment contract. No frontend source or generated frontend asset was
+changed for this work.
+
+The backend-only deployment completed successfully. The deployment checks the
+analysis runtime, executes a rollback-only enqueue/grant smoke test, restarts
+the API, enables the worker, waits for API readiness, and verifies both services.
+
+Frontend integration is specified in
+`docs/frontend-full-analysis-integration.md`. The current UI must not treat the
+upload worker's `done` message as analysis completion. It should persist the
+returned artifact/run/job IDs, poll project results, select the latest attempt
+per stage, and unlock the full workspace only when the Job is `succeeded` and
+the Run is `qa_required`.
+
+## 2026-09-09 analysis overview one-page layout
+
+The Analysis Overview frontend was condensed into one viewport. The synchronized
+HLS video block and the yellow prototype/integration notice were removed. The
+main layout is now a wide full-height flow/conflict trend chart on the left and a
+narrower right column containing conflict severity plus a compact high-risk
+event list.
+
+High-risk event rows are now non-interactive display rows: they contain no
+button, link, selection state, or video-seek handler. The separate “view all
+conflict events” action remains and still opens the Safety Conflict tab.
+
+At a 981 x 958 browser viewport, the page has `scrollHeight = 958`; the trend
+panel is 623 px wide and the high-risk panel is 310 px wide. Browser checks also
+confirmed that the removed headings/notices are absent, the page contains no
+video element, and the high-risk section contains no button or link. Frontend
+lint and production build passed. Nginx serves `index-BCxT1XAa.js`. Backup:
+`/var/www/ssas/deploy/backups/20260909-before-analysis-overview-one-page/`.
+No backend, database, or analysis result was changed.
+
+### Correction: synchronized dual-video player retained
+
+The user clarified that only the standalone text card shown above the player
+was to be deleted. The synchronized dual-video player has therefore been
+restored, including both HLS panes and the shared controls. The removed content
+is limited to the “synchronized analysis video” heading, its explanatory text,
+the complete-period badge, and the yellow prototype notice.
+
+The one-page layout remains: the player occupies the upper portion and the
+charts plus compact high-risk list occupy the lower portion. High-risk rows
+remain non-interactive and do not seek either video. Final browser verification
+found exactly two video elements, no removed header text, no buttons in the
+high-risk section, and `scrollHeight` equal to the 926 px viewport height.
+Frontend lint/build passed; the final served bundle is `index-BP7Io__3.js`.
+Backup before restoring the player:
+`/var/www/ssas/deploy/backups/20260909-before-analysis-overview-video-restore/`.
+
+### Analysis overview proportion refinement
+
+The dual-video player was enlarged from 42% to 60% of the available overview
+height. The lower content is now one three-column row: flow/conflict trend,
+severity, and the compact non-interactive high-risk list. At the verified
+1501 x 926 viewport, the player is 490 px high and each lower panel is 314 px
+high; the page remains exactly one viewport high with two video elements and no
+high-risk event buttons. Frontend lint/build passed and Nginx serves
+`index-CJbASaUe.js`. Backup:
+`/var/www/ssas/deploy/backups/20260909-before-analysis-overview-larger-video/`.
+
+## 2026-09-10 single-project SSAS backend consolidation
+
+The user explicitly authorized consolidating the former aerialdata8 program
+into SSAS as one backend project. `/var/www/ssas` is now the sole canonical
+application and source root. `/home/eric/Projects/aerialdata8` is retained only
+as a pre-consolidation rollback source snapshot; no API or Worker service reads
+code or runtime configuration from it.
+
+The canonical layout is `frontend/`, `backend/ssas_api/`, `aerialdata/`,
+`workers/`, `tests/`, `migrations/`, `deploy/`, and `docs/`. `aerialdata/` is an
+SSAS analysis-backend component, not a separate application. The integration
+also copied previously omitted runtime modules, including
+`sumo_road_section.py`, plus the complete regression tests, contracts, examples,
+migrations, workers, and operational documentation.
+
+The legacy root-level frontend copy (`src`, `public`, `dist`, Base44 metadata,
+and root Node/Vite files) was moved into the recoverable backup
+`/var/www/ssas/deploy/backups/20260910-113607-before-single-project-consolidation/legacy-root-frontend/`.
+The unused `frontend/base44` directory is beside it under `legacy-frontend/`.
+Nginx continues to serve only `/var/www/ssas/frontend/dist`; no frontend source
+or built asset was changed by this consolidation.
+
+`ssas-analysis-worker.service` now reads protected database runtime variables
+from `/etc/ssas/ssas-worker.env` instead of the former development checkout.
+The file is root-owned mode 0600 and its values are not stored in the project or
+this handoff. The API and Worker systemd units refer only to `/var/www/ssas`,
+`/etc/ssas`, the analysis Python environment, and runtime data paths. The
+activation script now explicitly restarts an already-running Worker so an
+updated unit/environment is actually loaded.
+
+Canonical verification is
+`/var/www/ssas/deploy/ssas-backend.sh --verify`. It passed 146 unit tests,
+Python compilation, shell syntax checks, and the integrated analysis runtime
+check. After final activation, `ssas-api.service`,
+`ssas-analysis-worker.service`, and Nginx were active with zero restarts; the
+Nginx health endpoint returned HTTP 200 with `database=ssas`. Final service
+configuration backup:
+`/var/www/ssas/deploy/backups/20260910-114042-before-activation/`.
+
+No PostgreSQL analysis result, conflict geometry, TTC/PET/PPET value, runtime
+case data, frontend asset, or remote `carboom.tw` deployment was changed.
+
+## 2026-09-10 calibration worker import repair
+
+The one-shot calibration worker is importable again. During consolidation,
+`workers/calibration_job.py` had acquired an import of
+`config_from_control_points`, but that helper does not exist in either the
+canonical `aerialdata/geocord.py` or the read-only pre-consolidation source at
+`/home/eric/Projects/aerialdata8/geocord.py`; the two `geocord.py` files have
+the same SHA-256 hash. The worker created the missing config object only to
+read its control-point tuples and case name, so that redundant intermediate
+object and the invalid import were removed.
+
+The worker now builds `RoadTransformation` directly from the canonical
+calibration columns, explicitly preserving LT, RT, RB, LB clockwise ordering
+for both image and geographic points. A focused unittest verifies that mapping
+and also makes worker importability part of the normal unittest discovery.
+Missing OpenCV metadata now produces an explicit calibration error instead of
+a later `NoneType` failure.
+
+Verification passed: the focused calibration test, the worker CLI import/help
+smoke test, Python compilation, and
+`./deploy/ssas-backend.sh --verify`. The canonical verification count is now
+147 unittest tests, and the analysis runtime healthcheck passed. No service was
+restarted, no queued job was manually retried, and no PostgreSQL row, runtime
+case data, frontend source, or generated asset was changed.
+
+## 2026-09-10 canonical pytest and entry-point coverage
+
+The canonical backend verification now uses pytest instead of unittest
+discovery. This is intentional: unittest discovery executed the 147
+`unittest.TestCase` methods but silently omitted 98 module-level pytest tests
+covering safety metrics and analysis behavior. `pytest>=8,<9` is recorded in
+the consolidated root `requirements.txt`, and pytest 8.4.2 is installed in the
+`earth` analysis environment.
+
+Calibration and full-analysis process boundaries now have explicit coverage.
+The calibration test imports `workers/calibration_job.py` and verifies its
+callable `run_one` entry point. Full-analysis tests verify that
+`run_full_analysis()` constructs and runs exactly one `Pipeline`, that
+`workers/full_analysis_worker.py` resolves that canonical function, and that a
+successful claimed Job passes the expected run/runtime paths and heartbeat
+callback before publishing completion.
+
+`workers/analysis_healthcheck.py` now requires pytest and imports both worker
+entry-point files, so missing helpers or import-time regressions fail the
+normal healthcheck rather than leaving Jobs queued silently. The focused entry
+tests passed 9 tests. Final `./deploy/ssas-backend.sh --verify` passed all 250
+pytest-collected tests, Python compilation, shell syntax validation, worker
+entry-point imports, and the integrated analysis runtime check. `pip check`
+reported no broken requirements. No API/Worker service restart, database write,
+runtime-case change, or frontend change was required here.
+
+## 2026-09-10 FHWA/video-OBB automatic pipeline v2
+
+The user explicitly selected the latest trajectory/OBB safety methods for the
+automatic post-upload workflow. New Jobs are authored as
+`full-analysis-v2-fhwa-video-obb` with metric registry
+`2026-09-10-fhwa-video-obb-v1`. The selected methods are FHWA trajectory-path
+OBB TTC, FHWA observed-OBB PET, video-path OBB PPET, video longitudinal OBB
+SGAP/TGAP, video-path OBB DRAC/MDRAC, and observed-video BR. These methods use
+the calibrated normalized video tracks and do not use SUMO lane, leader,
+`minGap`, or SSM values. SUMO remains a separate replay/kinematics/media stage.
+
+`full_analysis.py` now exports one atomic normalized-track CSV, computes the
+new result JSON under
+`{run_root}/safety/fhwa-video-obb-v1/`, and publishes each metric through the
+environment-credential wrapper `publish_safety_result.py`. The actual latest
+conflict version is passed through the calculator chain; the former Songshan
+v4 literals are gone, so a new Run may correctly publish TTC/conflict v1 and
+observed-geometry v2. The geometry stage retains the 1.0 m policy and links its
+new row through `supersedes_id`.
+
+Every publication inserts the next per-Run analysis version and leaves prior
+runs/events/samples/values intact. Geometry copies TTC metric descriptions and
+calculation inputs into its new events. PET no longer updates an already
+published TTC metric value, and the former candidate-description mutation is
+not used by v2. Instead, metric publishers write explanations with their new
+versions. The normalized CSV and raw result JSON are registered as checksumed
+Artifacts before manifest/audit. The final audit verifies the exact eight
+method identifiers, the latest 1.0 m observed geometry policy, stage state,
+descriptions, and required safety input/result Artifacts.
+
+Resume behavior is version-aware. A v2 retry skips successful stages. If an
+older v1 Job is resumed, the worker creates a complete new set of v2 safety
+versions and updates the Run's actual pipeline/registry metadata; it does not
+overwrite the v1 results.
+
+Verification passed 260 pytest tests, compilation, shell validation, all
+publisher/calculator imports, and the integrated runtime healthcheck. Tests
+cover calculator method selection/order, dynamic conflict-version forwarding,
+processing-state publication, publisher dispatch, immutable description/input
+copying, supersession linkage, and v2 enqueue metadata. No PostgreSQL analysis
+result or case data was recalculated during implementation.
+
+The analysis Worker was deliberately restarted and is active on PID 232551
+since 2026-09-10 13:17:48 CST; its journal shows a clean systemd start. The API
+restart could not be authorized non-interactively and remains on its 11:40:43
+process. Until an administrator runs
+`sudo systemctl restart ssas-api.service`, newly enqueued rows may initially
+carry the old v1 label, but the restarted worker upgrades their execution and
+stored Run metadata to v2 before analysis. Nginx and frontend assets were not
+changed.
+
+## 2026-09-10 authorized Run Artifact API
+
+The backend source now registers `GET /api/runs/{run_id}/artifacts`. It uses
+the existing processing-run/workspace authorization and returns only available
+Artifacts with type, stage, MIME, size, SHA-256 checksum, immutable version,
+safe filename, creation time, and an authenticated content URL when the local
+artifact type is explicitly downloadable. Cross-workspace Runs remain hidden
+behind 404 responses.
+
+The existing Artifact content endpoint was moved out of the oversized
+`main.py` into `backend/ssas_api/run_artifacts.py`. Its former calibration and
+upload types remain supported, and its explicit whitelist now also supports
+the v2 output videos, report Word/PDF/JSON/HTML/PNG files, Run Manifest, and
+safety input/result audit files. It rechecks membership and availability,
+rejects non-local storage and paths escaping `_systeminfo.root_path`, and
+returns the stored MIME/filename plus `ETag` and `X-Checksum-SHA256`. HLS stays
+on the separate streaming endpoint.
+
+`project-results.stages[]` now includes `attempt`, preserving the existing
+`sequence, name, attempt` history order. No schema, database row, analysis
+calculation, Worker, frontend source, or case data was changed. A new root
+`pytest.ini` limits discovery to canonical `tests/`, preventing archived deploy
+backup copies from being collected by an ordinary root-level pytest run.
+
+Focused Run Artifact coverage passed 7 tests, and the full root pytest plus
+`./deploy/ssas-backend.sh --verify` passed 267 tests and the analysis runtime
+healthcheck. A source-only OpenAPI check confirmed both Artifact routes were
+registered. During the later result-view regression repair, verification was
+repeated successfully and `ssas-api.service` was restarted; production
+OpenAPI now exposes both Artifact routes and `/api/health` reports the `ssas`
+database healthy.
+
+## 2026-09-10 Run HLS paths and fixed frontend data removal
+
+The project result UI now builds HLS playlists from the immutable Run layout:
+`/hls/{casename}/{run_id}/tracking/index.m3u8` and the corresponding `aerial`
+or `network` path. `frontend/src/lib/runStreams.js` is the single URL builder.
+It uses the current host on port 8088 only for HTTP; HTTPS builds must provide
+`VITE_STREAM_ORIGIN` and no longer guess an unusable HTTPS port. The player now
+uses the Project's actual FPS instead of a fixed 3.75 FPS value.
+
+The Analysis Overview's fixed 37-event summary, three sample events, flow
+series, and severity series were replaced with current Run traffic/conflict
+API data. The report no longer contains fixed Songshan location, date, time,
+video properties, geometry, Word URL, or figures. It loads the authorized Run
+Artifact list and shows the current generic Word/figure outputs when present;
+missing Artifacts stay absent rather than falling back to sample content. The
+fixed AI recommendations tab was removed because there is no authoritative AI
+recommendation API.
+
+Dead prototype files `frontend/src/pages/Projects.jsx` and
+`frontend/src/components/sites/SitesDemoFramework.jsx` were deleted, together
+with `frontend/public/report-assets/songshan13/`. The explicitly labeled public
+homepage Demo remains. No backend, database, Worker, or case data changed.
+
+`npm run lint` and `npm run build` passed. The production `frontend/dist/` was
+rebuilt with bundle `assets/index-BmeF9jdJ.js`; Vite reported only its existing
+large-chunk and stale Browserslist-data warnings. `npm run typecheck` still has
+the documented baseline JSX inference failures; `jsconfig.json` now includes
+Vite client types so the streaming configuration's `import.meta.env` is typed.
+Nginx is active, and the served index and JavaScript bundle SHA-256 values match
+the rebuilt `frontend/dist/` files exactly.
+
+## 2026-09-10 songshan13 result-view regression fix
+
+The authenticated songshan13 Analysis Overview was blank because the frontend
+requested `GET /conflicts?limit=200` while that route enforces a maximum of
+100. Since the overview used `Promise.all`, the resulting 422 discarded the
+otherwise valid traffic response too. The request now uses the API limit,
+traffic and conflict loads settle independently, and a partial failure keeps
+the available panels visible. Overview volume buckets use formal
+`crossing_count` when present and otherwise show the API's
+`observed_vehicle_count`; they no longer render every bucket as zero when a
+Run has no formal counting line.
+
+The result video regression came from assuming that every imported Run already
+had the new immutable HLS directory. `ProjectResult` now loads the authorized
+Run Artifact list and `runStreams.js` builds ordered media candidates from the
+standard immutable HLS URL plus the latest downloadable Artifact for each
+semantic stream type. `SynchronizedHlsPlayer` supports both HLS and ordinary
+video responses and advances to the Artifact only when the HLS candidate
+cannot load. There are no case names, old video filenames, or legacy HLS
+suffixes in frontend source; missing media remains an honest error.
+
+No backend source or behavior, database row, worker configuration, or case
+file changed. The API service was restarted only to load the already
+implemented and previously authorized Run Artifact routes. `npm run lint`,
+`npm run build`, `./deploy/ssas-backend.sh --verify` (267 tests), and the
+analysis runtime healthcheck passed. Production `frontend/dist/` was rebuilt
+with `assets/index-z_pVOTUu.js`; Nginx returned HTTP 200 and served that exact
+bundle reference. The restarted API is active, both Artifact routes appear in
+live OpenAPI, and `/api/health` reports `status=ok` with database `ssas`.
+
+## 2026-09-10 Artifact-backed HLS correction
+
+The first media fallback was insufficient. Production access logs proved that
+the selected Run and Artifact resolved correctly (`artifacts` HTTP 200 and
+video content HTTP 206), but Chrome cancelled the 2.09 GB tracking MP4 because
+that legacy output uses MPEG-4 Part 2. The same Run already has a playable HLS
+Artifact whose metadata records its actual published `path_url`. The brief
+attempt to use that MP4 as a playback fallback was removed: analysis players
+accept m3u8 only, while MP4 content URLs remain downloads.
+
+`GET /api/runs/{run_id}/artifacts` now exposes a nullable `stream_path` only
+for recognized HLS Artifact types. The value comes from registered Artifact
+metadata/storage, is normalized beneath `/hls`, rejects traversal, and must end
+in `index.m3u8`. The frontend now prefers this authoritative stream path before
+the standard new-Run HLS layout. It does not infer any
+case name, video filename, or legacy filename suffix. Physical case files
+remain governed by `_systeminfo.root_path + trans_directory + casename` and
+Artifact relative paths.
+
+Two stream-path regression tests were added. Focused coverage passed 9 tests;
+the full backend verification passed 269 tests plus the analysis healthcheck.
+Frontend lint/build passed; the final HLS-only build served by Nginx is
+`assets/index-QhRCBQc2.js`.
+`ssas-api.service` was restarted successfully at 14:47:49 CST with PID 261084;
+the post-restart health response reports `status=ok` and database `ssas`.
+
+## 2026-09-10 Analysis Overview aerial-stream restoration
+
+The Overview's second pane had been incorrectly wired to the `network` media
+role and `SynchronizedHlsPlayer` hard-coded its label as 道路網路重播. The
+page now requests the `aerial` role and explicitly supplies the original 鳥瞰圖
+title; the reusable player accepts its right-pane title and role from the
+caller and no longer renames that content.
+
+Production access logs confirmed the tracking HLS was already healthy and
+actively serving its playlist/segments, while only the inferred new-Run
+network URL returned 404. The existing songshan13 aerial playlist was checked
+and returned HTTP 200. Because this imported Run did not have that playlist in
+its Artifact catalog, the existing playlist was registered as a new immutable
+`aerial_replay_hls` Artifact (`a9547bdd-cdc6-4536-b812-c1169571190c`, version
+1) with its real stream path. No existing file, Artifact, or analysis result
+was overwritten. The one-time registration helper in `/tmp` was removed.
+
+Frontend lint/build and the 9 focused Run Artifact tests passed. Nginx now
+serves `assets/index-Bj8deFrQ.js`.
+
+Important distinction for future changes: application code must never contain
+a songshan13-specific stream path or filename. It reads `site.casename`, the
+selected Run ID, and the Run Artifact API's validated `stream_path`. The
+songshan13 operation above was a one-time immutable data registration that
+associates an already existing playlist with its Run; it is not a frontend or
+backend path-building rule. Other cases must obtain their own stream paths from
+their own Artifact rows, with the standard casename/Run layout used only when
+no registered HLS Artifact exists.
+
+## 2026-09-10 Documentation and nested instruction refresh
+
+Current operational documentation was reconciled with the consolidated local
+SSAS source. `frontend/AGENTS.md` no longer identifies the frontend as a Base44
+application; it now enforces the local React/Vite/FastAPI/PostgreSQL/Nginx
+architecture, HttpOnly cookie auth, real API data, immutable Run HLS paths,
+Run Artifact downloads, source-only frontend edits, and the root backend
+change-control rule. The root and deploy copies of the agent instructions now
+also state explicitly that exact agent-created `/tmp` paths may be deleted
+without pausing or requesting confirmation.
+
+The root, deployment, frontend, and API READMEs were updated for the durable
+`core.analysis_job` worker, full-analysis entry point, current HLS layout,
+source-versus-live restart boundary, and Run Artifact API. The deploy-time
+README copies `deploy/SSAS_ROOT_README.md` and
+`deploy/SSAS_LAYOUT.md` were synchronized so a later integration command cannot
+restore obsolete documentation. A new
+`docs/README.md` separates current operational documents and methodology from
+dated worklogs and case-specific historical evidence. Historical files retain
+their original facts and now carry a visible historical-snapshot banner.
+`docs/demo-video-script.md` v2 no longer fixes Songshan13, MinshengSouthRoad,
+one filename, event count, or video specification; recording must select and
+verify a real completed Run first.
+
+The four generated manuals were advanced to version 2.0 dated 2026-09-10 and
+rebuilt as both DOCX and PDF. `docs/manuals/build_manuals.py` now derives its
+database catalog from migrations 001–033, including CREATE TABLE IF NOT EXISTS
+and ALTER TABLE ADD COLUMN changes. The resulting database manual documents 75
+tables and 1,039 columns. The architecture, design, and website manuals now
+describe the durable analysis Worker, `full-analysis-v2-fhwa-video-obb`,
+immutable safety versions, Run HLS, real frontend data, and the Artifact API
+source/live distinction. The unused legacy database-manual generator was
+removed.
+
+All four DOCX files were rendered with the canonical document renderer; the
+four final PDFs were independently rasterized. Visual inspection covered all
+164 pages in each format (8 + 8 + 8 + 140). Automated checks found no blank
+pages and no content touching page edges; the visual pass found no clipping,
+overlap, broken tables, or malformed page sequence. Temporary render and Python
+dependency directories were created only under `/tmp` and removed after QA.
+
+## 2026-09-10 surrogate event-description display restoration
+
+The eight Surrogate Safety tabs had stopped displaying their current
+metric-specific event narratives even though the descriptions remained in
+PostgreSQL and were still returned on each surrogate API record. The frontend
+was fetching `analysis.conflict_event.calculation_description` through the
+conflict-detail endpoint and applying the superseded combined-text splitter;
+it ignored the authoritative `record.calculation_description` returned for the
+selected TTC, PET, PPET, TGAP, SGAP, DRAC, MDRAC, or BR record.
+
+`frontend/src/components/sites/project/SurrogateSafety.jsx` now binds the
+read-only event-description panel directly to the selected surrogate record's
+`calculation_description`. The conflict-detail metric description is retained
+only as a fallback. No narrative is split, recomposed, written to PostgreSQL,
+or substituted for a metric value. PET and PPET use the same record contract as
+the other six metrics.
+
+Frontend lint and production build passed. Nginx's source directory now
+contains bundle `assets/index-CEvi-f0o.js`. An interactive signed-in browser
+pass was not available in this session because no browser target was connected;
+the source logic, generated bundle, and build were verified. No backend, schema,
+metric value, or stored event description was changed.
+
+## 2026-09-10 frame-aware TTC temporal-resolution policy
+
+The fixed `TTC < 0.1 s` quality rule in the FHWA TTC publisher was replaced in
+source with a per-video temporal-resolution rule. For normalized PostgreSQL
+tracks, `fhwa_ttc.py` derives `frame_interval_seconds` as the median positive
+timestamp delta divided by its frame-number delta; `1 / fps` is used only when
+those timestamp deltas are unavailable. The interval, source, and FPS are
+saved in version parameters.
+
+The next immutable TTC metric version is
+`fhwa-trajectory-path-obb-ttc-v2-frame-aware-resolution`. A TTC below that
+video's frame interval retains its raw numeric result but receives
+`ttc_below_video_frame_interval`. Its human-readable narrative says that OBB
+contact is predicted within one frame, reports both the calculated TTC and the
+video's frame interval, and requires video review before calling it an actual
+collision. TTC equal to or above one frame is not given this flag. Numerical
+bisection tolerance (`0.001 s`) remains distinct from observable video time
+resolution.
+
+Boundary tests cover the same `0.1 s` TTC under 3.75 FPS and 30 FPS, and the
+Songshan boundary at 0.266/0.267 seconds. Focused tests passed 15 cases; full
+backend verification passed 272 tests plus the analysis runtime healthcheck.
+
+The frame-aware policy was published as immutable metric version
+`ef0a45ac-86c9-455e-b3b5-ce1b734dca71`, sourced from prior version
+`adf34dfa-d27f-46a7-8fcf-ff608d098ad6`. The publisher derived a
+`0.2666666666666515 s` frame interval from the median normalized-track
+timestamp delta per frame. It copied 129 event values and 488 frame samples;
+database comparison found zero numeric differences from the source version.
+All 129 event descriptions are present, and 76 events now carry
+`ttc_below_video_frame_interval`. The V407/V420 event at 00:42:17.333 retains
+its raw `0.000625 s` TTC (displayed as `0.001 s`) while its narrative now says
+contact is predicted within the video's `0.267 s` frame interval, means
+near-immediate contact, and requires video review before declaring collision.
+
+`ssas-analysis-worker.service` was restarted after the full verification and
+is active/running with the new source. No API source, frontend source, schema,
+old metric version, old event value, or old frame sample was overwritten.
+
+## 2026-09-10 TTC default list filter
+
+The Surrogate Safety page now opens the TTC metric with comparison operator
+`gt` and threshold `0.5`, so its initial API request and event table show only
+records with `TTC > 0.5 s`. Returning to TTC after selecting another metric,
+or using Reset while TTC is selected, restores the same `> 0.5 s` default.
+Other metrics retain their existing operators and continue to start without a
+numeric threshold.
+
+The briefly proposed change to suppress sub-frame numeric values inside the
+stored TTC narrative was cancelled before publication and its source edits
+were reverted. No new metric version or PostgreSQL write resulted from that
+cancelled work. Frontend lint, production build, and the focused 9 TTC tests
+passed. Nginx now serves `assets/index-BbCLL0us.js`.
+
+## 2026-09-10 remote source sync and API earth runtime
+
+The current `/var/www/ssas` program tree was synchronized to remote host
+`118.163.207.42` (`carboom.tw`) without deletion. The sync excluded `.env`,
+Git/Codex metadata, caches, `frontend/node_modules`, deployment backups, and
+temporary files; PostgreSQL, `/home/eric/data`, HLS media, and remote secrets
+were not copied or modified. It transferred 203 changed regular files and
+created no remote deletions. The current frontend dist, including
+`assets/index-BbCLL0us.js`, was included.
+
+Remote `/home/eric/anaconda3/envs/earth/bin/python` is Python 3.12.3 and has
+the FastAPI/Uvicorn/Psycopg/auth/HTTP dependencies required by the API. The
+three versioned API unit sources now start Uvicorn through
+`/home/eric/anaconda3/envs/earth/bin/python -m uvicorn`. The remote installed
+`ssas-api.service` was backed up as
+`/etc/systemd/system/ssas-api.service.rollback-before-earth-20260910-233151`,
+replaced from the versioned unit, daemon-reloaded, and restarted. It is
+active/running with the earth Python executable. Direct and public
+`https://carboom.tw/api/health` checks returned HTTP 200, and `nginx -t`
+passed with only the pre-existing duplicate `pureairy.com` warnings.
+
+Remote source compilation passed. Its test suite reported 271 passed and one
+environment/data failure because `/home/eric/data/trans/car.png` (and the
+paired motorcycle icon) is absent; those data assets were intentionally not
+copied under the program-only scope. The analysis worker remains uninstalled
+and inactive on the remote host; this operation did not enable it.
+
+## 2026-09-10 remote PostgreSQL replacement from local SSAS
+
+At the user's direction, remote `carboom.tw` PostgreSQL database `ssas` was
+fully replaced from a fresh custom-format dump of the local canonical `ssas`
+database. The dump omitted local ownership but retained ACL grants, so the
+remote `ssas_api` role kept its required privileges. Before replacement the
+remote database was saved as protected custom-format dump
+`/home/eric/ssas-db-backups/ssas-before-local-replace-20260910-234313.dump`.
+The API was stopped during drop/create/restore;
+the restore script was configured to restore that remote backup automatically
+if restore, schema/privilege validation, or API health failed. No rollback was
+needed.
+
+Post-restore counts are 4 sites, 4 processing runs, 558 conflict events, and
+3,115 generic conflict metric values. The three
+`calculation_description` columns in `conflict_metric_value`,
+`conflict_pet_result`, and `conflict_ppet_result` are all PostgreSQL `text`.
+The migration 028–033 result tables for PPET, DRAC, MDRAC, SGAP, TGAP, and BR
+all exist. `ssas_api` has SELECT permission on the TTC and PET result tables.
+The restarted earth-based API is active/running; direct and public
+`https://carboom.tw/api/health` checks returned HTTP 200 and the public root
+returned HTTP 200 with valid TLS.
+
+This database replacement does not copy the local `/home/eric/data/trans`
+files, Artifact payloads, HLS playlists, or videos. Database rows that refer to
+those local assets are now present remotely, but the corresponding files can
+remain unavailable until a separate data/media transfer is explicitly
+requested.
+
+## 2026-09-11 report generator restored to the 2026-09-08 technical draft
+
+The canonical report generator now uses the presentation module
+`aerialdata/report_template_20260908.py`. It recreates the structure selected
+from `songshan13-traffic-safety-analysis-2026-09-08.docx`: a cover, executive
+summary, contents and reading order, twelve technical sections, eleven charts,
+the effective-event and QA tables, conclusions, and a compact processing-stage
+audit. The template is data-driven and contains no hard-coded Songshan run or
+case values. Its version is
+`technical-analysis-draft-2026-09-08-v1`.
+
+`aerialdata/report_artifacts.py` now collects the project/site/video and
+calibration context, traffic summaries, geometry, tracks, conflict events,
+metric availability, and observed participant trajectories required by this
+template. Conflict selection deliberately chooses the latest succeeded version
+that contains the observed-polyline conflict-point geometry; the linked TTC
+analysis is then obtained from that conflict version. This avoids presenting a
+later candidate-only layer as if it contained validated conflict-point
+geometry. Report data values and PostgreSQL rows were not changed.
+
+DOCX normalization now caps drawing dimensions, adds deterministic chapter page
+breaks, and compacts tables because LibreOffice's HTML importer ignores local
+image width constraints. The live Songshan preview renders as 21 pages in both
+the generator and canonical document renderer with no blank pages or clipped
+figures. The preview is available at
+`/home/eric/Downloads/SSM/songshan13-traffic-safety-analysis-preview-2026-09-11.docx`
+and the matching PDF beside it. The frontend report page remains unchanged by
+design; it can be synchronized only after the user accepts this generated
+version.
+
+The pre-change backup is
+`deploy/backups/20260911-before-technical-analysis-report-template/`. Focused
+tests passed (8 total), and `./deploy/ssas-backend.sh --verify` passed all 272
+tests. Both `ssas-api.service` and `ssas-analysis-worker.service` remained
+active. No service restart or database write was required.
+
+## 2026-09-11 final 20-page report format and Conflict v4 point correction
+
+This section supersedes the earlier 21-page report-generator entry above. The
+user identified the exact reference as
+`/home/eric/Projects/aerialdata8/tmp/ssas-local/public/report-assets/songshan13/songshan13-traffic-safety-analysis-2026-09-08.docx`
+(SHA-256
+`9191eac974aead8bb1738fe1e5a9b0d43c2ce889b9e18744c8db5959701a2c6a`).
+The generic report now follows that document's 20-page Letter layout, header,
+page numbering, section order, table presentation, figure sizing, and separate
+references page. The extra report-outline/reading-order and processing-stage
+audit pages are absent.
+
+The previous report selected Conflict v3 and recomputed an observed-polyline
+closest point. That point can lie behind a participant at the critical frame,
+which caused the user's reported reversed-point presentation. The report now
+selects the latest succeeded conflict analysis. For current Songshan data this
+is Conflict v4 `13fc7878-647e-4187-8243-5e856753620c`, whose versioned
+`position_semantics` is `predicted_collision_position`. The report reads the
+published event `aerial_position` directly and does not flip, translate, or
+recalculate it. A full 129-event audit found zero difference between those
+coordinates and the latest TTC metric's
+`calculation_inputs.predicted_collision_position_m`.
+
+Because current Conflict v4 is based on normalized video tracks and has no
+`kinematics_run_id`, report event trajectories fall back to the same Run's
+`tracking.normalized_track_sample`. The bird-eye conflict figure and section 11
+show the 13 lowest-TTC main candidates, while totals and distribution charts
+retain all 129 candidates. Text distinguishes predicted OBB contact locations
+from an observed common point and states that human QA is still required.
+
+DOCX normalization also fixes Letter page dimensions, forces captions beneath
+inline figures, embeds all 12 figures, and writes the required image content
+types plus header/footer relationships. The file has no external image links.
+Canonical rendering and PDF conversion both produced 20 pages; the
+accessibility audit reported zero findings. `tests/test_report_artifacts.py`
+now includes predicted-point wording/coordinate coverage. The complete backend
+verification passed 273 tests and the runtime healthcheck.
+
+Preview outputs are:
+
+- `/home/eric/Downloads/SSM/songshan13-traffic-safety-analysis-final-format-v4-2026-09-11.docx`
+- `/home/eric/Downloads/SSM/songshan13-traffic-safety-analysis-final-format-v4-2026-09-11.pdf`
+
+The report is now also published as the real Artifact set for Run
+`09d5d9e4-a14c-4c9c-a748-b3ff396f0189`, rather than existing only as a
+Downloads preview. The canonical output directory is
+`/home/eric/data/trans/site-4eaa3e31/projects/runs/09d5d9e4-a14c-4c9c-a748-b3ff396f0189/report/`.
+The `report_artifacts` stage succeeded and registered 16 files. The Word
+Artifact is `e5b77c35-dc86-4ed1-9811-eb533cf1c428`; the PDF Artifact is
+`7de8efc2-6d41-49eb-80f6-fd3a0cfa123b`. Both render as 20 Letter pages. A
+129-event audit again found 0 m maximum difference between report conflict
+points and Conflict v4 `aerial_position`; the report applies no coordinate
+flip, translation, or point recomputation. The Word accessibility audit found
+no issues.
+
+The source backup is
+`deploy/backups/20260911-before-final-report-reference-format/`. PostgreSQL,
+analysis values, the frontend, the API service, the Worker, and the reference
+DOCX were not modified.
+
+## 2026-09-11 web report preview now uses the formal HTML Artifact
+
+The project report tab previously rebuilt an older report independently in
+React/Recharts, so publishing a new DOCX/PDF/HTML Artifact did not update the
+browser preview. `frontend/src/components/sites/project/AnalysisReport.jsx`
+now fetches the current Run's registered artifacts, selects the latest
+`analysis_report_html`, and displays that exact generated report in a sandboxed
+same-origin iframe. Relative `figures/...` image references are rewritten to
+the matching authenticated Artifact content URLs. The toolbar links to the
+same generation's PDF and Word artifacts and retains printing.
+
+The signed-in browser check on the Songshan project confirmed the full report,
+including Traffic Analysis v4, Conflict v4, 572 valid trajectories, 431 formal
+counts, 129 TTC candidates, all report sections, tables, and figures. Frontend
+visual verification then exposed a report-image sizing defect: the generated
+HTML rule `figure img { width:auto }` overrode each image's HTML width
+attribute, so the 912 px cover image overflowed the paper and created a
+horizontal scrollbar. Preview preparation now promotes each positive image
+width attribute to an inline, max-width-constrained CSS width. The cover and
+the 420/220 px report figures now remain inside the Letter page. Frontend lint
+and production build passed; Nginx is serving
+`assets/index-DUEzYDBx.css` and `assets/index-DLUnfPYg.js`. No API, Worker,
+PostgreSQL, analysis result, or generated report content was changed. The
+pre-change component backup is
+`deploy/backups/20260911-before-report-html-preview/frontend/src/components/sites/project/AnalysisReport.jsx`.
+
+## 2026-09-11 report v2 exposes all eight surrogate safety metrics
+
+The 20-page report previously contained a TTC-only distribution and used
+cross-version metric counts, so the web preview appeared to expose only TTC.
+`aerialdata/report_artifacts.py` now loads event values from the exact
+successful metric runs bound to the selected Conflict v4 analysis.
+`aerialdata/report_template_20260908.py` publishes report version
+`technical-analysis-final-draft-2026-09-08-v2` and presents TTC, PET, PPET,
+TGAP, SGAP, DRAC, MDRAC, and BR on three dedicated pages: a summary table, a
+unit-grouped distribution figure, and an applicability/missing-reason table.
+The report summary and conclusion also state the eight-metric coverage.
+
+Current Songshan counts are TTC 129, PET 101, PPET 93, TGAP 67, SGAP 71,
+DRAC 122, MDRAC 79, and BR 129. Missing values remain missing and are explained
+from each metric run's versioned applicability counters; they are never filled
+with zero. The obsolete derived `figures/ttc-distribution.png` is removed during
+in-place v2 regeneration so it cannot be registered beside the new
+`safety-metric-distributions.png` figure.
+
+The report remains 20 Letter pages. All pages were visually inspected after
+canonical DOCX rendering; the production PDF was rendered with Poppler and its
+changed pages were checked. The Word accessibility audit reports high=0,
+medium=0, low=0. `tests/test_report_artifacts.py` has coverage for all eight
+metrics and stale TTC-figure removal. The focused tests pass 2/2 and full
+`./deploy/ssas-backend.sh --verify` passes 273 tests plus the runtime check.
+
+The forced formal `report_artifacts` stage registered 16 current files for Run
+`09d5d9e4-a14c-4c9c-a748-b3ff396f0189`. Current Artifact IDs are HTML
+`14190543-3d9a-41b2-a21c-6e6cfd897e72`, Word
+`3ab2db2e-1df5-43b2-bcdd-774993a95c3f`, and PDF
+`77986bfb-f79b-485e-8e12-00f316b26fd5`. The signed-in browser verification
+confirmed the web preview, summary, sections 9-10, conclusion, and Word/PDF
+links all use this generation; the browser console had no errors.
+
+## 2026-09-12 calibration, fixed road geometry, and observation window correction
+
+Calibration save is now single-record application behavior. The UI has one
+`儲存並轉換` action and the API updates the camera's active Calibration in
+place; it only inserts version 1 when a camera has no Calibration yet. Legacy
+Calibration rows remain solely because existing processing runs and derived
+coordinates refer to them; the application no longer offers or creates a new
+version when saving.
+
+Migration `035_calibration_road_geometry_observation_window.sql` separates
+fixed lanes into `core.road_geometry` and `core.road_lane_geometry`, records
+the direction definition `lb_rb_to_lt_rt_is_up`, and migrates the six existing
+Songshan lanes as fixed project data (three up and three down). The mutable
+traffic geometry row is now the single current observation window: the
+database has one row, PUT updates that row, and window saves replace only
+detection lines and analysis areas. The previous hard-coded area label was
+replaced by the Site name. Detection-line snapshots are retained on traffic
+crossing results before mutable lines are removed, so past result facts are
+not cascade-deleted.
+
+Direction keys are now `up` and `down`: aerial y decreasing (lb-rb toward
+lt-rt) is up; aerial y increasing is down. This is a Calibration-axis
+definition, not geographic north/south. Existing traffic result direction
+keys were migrated accordingly.
+
+The five stop-and-go parameters are `stop_speed_mps`,
+`minimum_stop_seconds`, `stop_maximum_gap_seconds`, `resume_speed_mps`, and
+`minimum_resume_seconds`. Their old unsupported defaults were removed from
+the current observation window. Until all five are supplied, traffic analysis
+fails explicitly instead of silently using invented values. A trajectory that
+ends while stopped produces a stop episode and stopped time but no stop-go;
+stop-go requires a later sustained resume episode.
+
+Frontend production build passed. The complete Python suite passes 304 tests
+with the corrected project import path; `deploy/ssas-backend.sh` was updated
+to carry that path itself. Pre-migration PostgreSQL backup:
+`/tmp/ssas-observation-backup-20260912/ssas-before-observation-refactor.dump`.
+
+## 2026-09-12 observation-window editor cleanup and PUT permission correction
+
+The geometry card list below the aerial map was removed. The editor retains
+the map overlay and compact lane/line/area counts only. The
+`free_flow_travel_time_seconds` input and analysis option were removed; delay
+now derives free-flow travel time exclusively from entry/exit reference-line
+distance and `free_flow_speed_kmh`. The current window no longer contains the
+removed key. The secondary button is now `取消`.
+
+On successful PUT, the editor now hydrates lanes, lines, areas, and every
+visible parameter from the API response, so the displayed values exactly
+match persisted values immediately and on the next open. The remaining PUT
+500 was caused by the legacy geometry grants lacking DELETE on
+`analysis.traffic_detection_line` and `analysis.traffic_analysis_area`; the
+precise grants were applied and added to migration 035. A real six-line and
+one-area delete was exercised as `ssas_api` inside a rollback transaction;
+both deletes succeeded and all formal rows remained afterward. Frontend build
+and all 304 tests pass; API health is OK.
+
+## 2026-09-12 observation-window save queues dependent recalculation
+
+The editor secondary action is `關閉` again. When all five stop-and-go
+parameters are present, saving the observation window now queues every
+non-approved Processing Run on the same Site/Calibration that already has a
+successful traffic result. The durable analysis job is inserted or requeued,
+the Run is marked for `force_observation_window_recalculation`, and PostgreSQL
+notifies the existing analysis Worker.
+
+The pipeline force-runs `traffic_analysis`, `report_artifacts`, and
+`pipeline_audit` for this mode while reusing completed tracking, physical
+kinematics, SUMO, conflict geometry, and immutable surrogate-safety metric
+versions. This recalculates window-dependent traffic volume, classes, travel
+time/delay, acceleration candidates, stop/wait, and stop-go values without
+pretending the historical trajectories or safety values changed. The force
+flag is removed only after successful finalization. If the five stop-and-go
+parameters are incomplete, the window is saved but no invalid analysis is
+queued; the API and UI explicitly report that recalculation is waiting for
+those parameters.
+
+The API role received the narrow analysis-job and Processing Run update
+grants needed to enqueue this work. An actual enqueue/update was tested as
+`ssas_api` inside a rollback transaction. Full verification passes 304 tests;
+the API and analysis Worker were restarted and are healthy.
+
+## 2026-09-12 paused: observation-window follow-up
+
+Work paused at the user's request. Do not invent stop-and-go thresholds. The
+user still needs to provide these five values: `stop_speed_mps`,
+`minimum_stop_seconds`, `stop_maximum_gap_seconds`, `resume_speed_mps`, and
+`minimum_resume_seconds`.
+
+Current behavior: the observation window can be saved with blank stop values;
+no stop-dependent analysis is queued in that state. Once all five values are
+present, Save persists the single current window and queues recalculation for
+eligible Runs on the same Site/Calibration. On resume, verify one real UI Save
+end-to-end: persisted values reopen unchanged, an analysis job is queued, the
+Worker completes forced traffic/report/audit stages, stop metrics become
+current only after parameter equality, and no API 500 occurs. The button text
+must remain `關閉`.
+
+## 2026-09-12 acceleration candidate detail API correction
+
+The traffic result already contained 20 `hard_braking_event` rows and 24
+`hard_acceleration_event` rows, matching the summary counts; no recalculation
+was needed. The traffic-analysis GET route previously returned only the event
+counts and omitted both detail tables, leaving the two frontend dialogs empty.
+It now returns `event_details.hard_braking` and
+`event_details.hard_acceleration`, including event frames/times, threshold and
+peak acceleration, critical-frame speed/validity from physical or legacy
+kinematics, direction, lane, coordinates, and quality flags. Full verification
+passes 304 tests and the restarted local API is healthy.
+
+## 2026-09-12 stop-result validity and road-geometry API permission correction
+
+The current traffic result still contains historical stop values calculated
+with the withdrawn provisional thresholds. Those values remain in the result
+record only as audit evidence and are no longer returned as valid UI metrics.
+The traffic API now exposes stop/wait/stop-go values only when all five current
+observation-window parameters exist and exactly match the parameters stored on
+that analysis result. Otherwise it returns null stop values with
+`availability.stop_and_go=false`; the frontend displays `尚未設定` and asks for
+the five parameters plus a rerun. This also prevents an old result from
+becoming visible merely because new parameters have subsequently been saved.
+
+The v4 traffic-geometry 500 was a missing `ssas_api` SELECT grant on the new
+`core.road_geometry` / `core.road_lane_geometry` tables. Migration 035 now
+contains the grant and it was applied locally. Calibration v4 still has its
+valid aerial map, 912×2520 grid, 0.03 m/grid scale, and six fixed lanes. Full
+verification passes 304 tests; Nginx and the restarted API are healthy.
+
+## 2026-09-12 calibration, fixed road geometry, and observation window correction
+
+Calibration save is now single-record application behavior. The UI has one
+`儲存並轉換` action and the API updates the camera's active Calibration in
+place; it only inserts version 1 when a camera has no Calibration yet. Legacy
+Calibration rows remain solely because existing processing runs and derived
+coordinates refer to them; the application no longer offers or creates a new
+version when saving.
+
+Migration `035_calibration_road_geometry_observation_window.sql` separates
+fixed lanes into `core.road_geometry` and `core.road_lane_geometry`, records
+the direction definition `lb_rb_to_lt_rt_is_up`, and migrates the six existing
+Songshan lanes as fixed project data (three up and three down). The mutable
+traffic geometry row is now the single current observation window: the
+database has one row, PUT updates that row, and window saves replace only
+detection lines and analysis areas. The previous hard-coded area label was
+replaced by the Site name. Detection-line snapshots are retained on traffic
+crossing results before mutable lines are removed, so past result facts are
+not cascade-deleted.
+
+Direction keys are now `up` and `down`: aerial y decreasing (lb-rb toward
+lt-rt) is up; aerial y increasing is down. This is a Calibration-axis
+definition, not geographic north/south. Existing traffic result direction
+keys were migrated accordingly.
+
+The five stop-and-go parameters are `stop_speed_mps`,
+`minimum_stop_seconds`, `stop_maximum_gap_seconds`, `resume_speed_mps`, and
+`minimum_resume_seconds`. Their old unsupported defaults were removed from
+the current observation window. Until all five are supplied, traffic analysis
+fails explicitly instead of silently using invented values. A trajectory that
+ends while stopped produces a stop episode and stopped time but no stop-go;
+stop-go requires a later sustained resume episode.
+
+Frontend production build passed. The complete Python suite passes 304 tests
+with the corrected project import path; `deploy/ssas-backend.sh` was updated
+to carry that path itself. Pre-migration PostgreSQL backup:
+`/tmp/ssas-observation-backup-20260912/ssas-before-observation-refactor.dump`.
