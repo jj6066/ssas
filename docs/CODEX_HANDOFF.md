@@ -1,6 +1,75 @@
 # AI-SSAS Codex handoff
 
-Last updated: 2026-09-14 Asia/Taipei (reboot handoff)
+Last updated: 2026-09-20 Asia/Taipei (GitHub repository handoff)
+
+## Daily record — 2026-09-20 (private GitHub source repository)
+
+### Status
+
+The canonical SSAS source tree is now tracked by the private GitHub repository
+`jj6066/ssas`.  The initial source import is committed locally and the
+repository's GitHub-created README has been safely merged before publishing.
+
+### Previous-day carry-over
+
+The earlier physical no-SUMO recovery work and Songshan-only data cleanup are
+recorded in the 2026-09-14/15 entries below.  Their source changes remained in
+the canonical `/var/www/ssas` tree and were included in the initial import.
+
+### Today's objective
+
+Create a private remote repository for the canonical source tree without
+committing runtime secrets, database data, local deployment backups, or user
+credentials.
+
+### Completed work
+
+- Initialized Git on `/var/www/ssas` with the `main` branch and created the
+  initial source import commit `bba26cf`.
+- Configured the private remote repository `git@github.com:jj6066/ssas.git`.
+- Added repository-specific ignores for `.env` files, deployment backups,
+  Codex local state, temporary files, Python bytecode, and test cache.
+- Used a temporary read/write deploy key rather than storing a GitHub password
+  or personal access token in Git configuration, source, or documentation.
+- Safely merged GitHub's initial README commit with the local application
+  README before the first publish.
+
+### Code/data/service changes
+
+- Added Git metadata and a root `.gitignore`; application code, PostgreSQL
+  data, services, and deployed runtime configuration were not changed by this
+  repository setup.
+
+### Verification evidence
+
+- The remote's only pre-existing commit was inspected and contained only its
+  two-line README; it was merged rather than overwritten.
+- The local Git status was inspected before publish; ignored secret and local
+  runtime paths are excluded from the initial source import.
+
+### Known issues and risks
+
+- The temporary deploy key must be removed from GitHub and its two local
+  `/tmp` key files deleted immediately after the final push is verified.
+- The GitHub repository intentionally contains source models needed for local
+  analysis; all individual tracked files are below GitHub's per-file limit.
+
+### Next ordered tasks
+
+1. Push the merge commit and verify `origin/main` resolves to it.
+2. Remove the temporary deploy key from GitHub and delete its exact local
+   temporary key files after user confirmation at deletion time.
+3. Use normal authenticated GitHub access for any future repository updates;
+   never place credentials in source, Git remotes, shell history, or handoff
+   notes.
+
+### Restrictions for the next session
+
+- Treat `/var/www/ssas` as the only canonical source tree.
+- Never commit `.env`, database dumps, case-video data, deployment backups, or
+  access credentials.
+- Follow the existing backend change-control rules for application work; this
+  Git setup does not authorize unrelated code or service changes.
 
 ## Daily record — 2026-09-15 (failed analysis retry correction — paused)
 
