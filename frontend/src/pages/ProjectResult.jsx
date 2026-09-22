@@ -16,7 +16,7 @@ import {
 import { runMediaUrls } from "@/lib/runStreams";
 import { hydrateReplacementAnalysis } from "@/lib/projectAnalysis";
 
-function buildProject(site, result, artifacts = []) {
+function buildProject(site, result, artifacts = [], artifactCatalog = { status: "success", error: "" }) {
   const artifact = result.project;
   const runId = result.run?.id || null;
   return {
@@ -44,8 +44,10 @@ function buildProject(site, result, artifacts = []) {
     trackCount: result.track_count,
     observationCount: result.observation_count,
     stages: result.stages || [],
+    artifactCatalog,
     streams: {
       tracking: runMediaUrls(site.casename, runId, "tracking", artifacts),
+      aerial: runMediaUrls(site.casename, runId, "aerial", artifacts),
     },
   };
 }
@@ -70,12 +72,21 @@ export default function ProjectResult() {
         loadedSite = site;
         const result = await hydrateReplacementAnalysis(rawResult);
         if (!active) return;
-        const artifacts = result.run?.id
-          ? await api.request(`/api/runs/${result.run.id}/artifacts`).catch(() => [])
-          : [];
+        let artifacts = [];
+        let artifactCatalog = { status: "success", error: "" };
+        if (result.run?.id) {
+          try {
+            artifacts = await api.request(`/api/runs/${result.run.id}/artifacts`);
+          } catch (error) {
+            artifactCatalog = {
+              status: "error",
+              error: error.message || "無法載入播放清單",
+            };
+          }
+        }
         if (!active) return;
         const viewStatus = analysisViewStatus(result);
-        setState({ loading: false, site, result, project: buildProject(site, result, artifacts), error: "" });
+        setState({ loading: false, site, result, project: buildProject(site, result, artifacts, artifactCatalog), error: "" });
         if (["checking", "queued", "running", "calibration_processing", "calibration_processing_ready", "recalculating_ready"].includes(viewStatus)) {
           timer = window.setTimeout(load, document.hidden ? 10000 : 3000);
         }

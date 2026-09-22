@@ -33,6 +33,7 @@ DOWNLOADABLE_ARTIFACT_TYPES = frozenset(
 HLS_ARTIFACT_TYPES = frozenset(
     {
         "tracking_overlay_hls",
+        "aerial_replay_hls",
     }
 )
 

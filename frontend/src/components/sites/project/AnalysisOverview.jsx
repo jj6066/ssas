@@ -62,6 +62,11 @@ export default function AnalysisOverview({ project, onOpenTab }) {
   }, [events]);
   const highestRisk = useMemo(() => [...events].sort((left, right) => (SEVERITY_ORDER[right.severity] || 0) - (SEVERITY_ORDER[left.severity] || 0)).slice(0, 3), [events]);
   const tracking = project.streams?.tracking || [];
+  const aerial = project.streams?.aerial || [];
+  const artifactCatalog = project.artifactCatalog || { status: "success", error: "" };
+  const aerialEmptyMessage = artifactCatalog.status === "error"
+    ? "無法載入播放清單"
+    : "鳥瞰圖尚未發布";
 
   if (state.loading) return <OverviewState>正在載入分析總覽…</OverviewState>;
   if (state.error) return <OverviewState tone="error">{state.error}</OverviewState>;
@@ -69,7 +74,7 @@ export default function AnalysisOverview({ project, onOpenTab }) {
   return (
     <div className="flex h-[calc(100dvh-110px)] min-h-0 flex-col gap-3 overflow-hidden">
       {state.warning && <div className="shrink-0 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">部分總覽資料無法載入：{state.warning}</div>}
-      <div className="h-[60%] min-h-[390px] shrink-0"><SynchronizedHlsPlayer leftUrl={tracking} leftTitle="車輛 ID 追蹤影片" frameRate={project.fps} selectedId={null} compact /></div>
+      <div className="h-[60%] min-h-[390px] shrink-0"><SynchronizedHlsPlayer leftUrl={tracking} rightUrl={aerial} leftTitle="車輛 ID 影片" rightTitle="鳥瞰圖" rightStream="aerial" rightEmptyMessage={aerialEmptyMessage} frameRate={project.fps} selectedId={null} compact /></div>
       <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1.35fr)_minmax(230px,.7fr)_minmax(270px,.78fr)] gap-3">
         <section ref={trendRef} className="flex min-h-0 flex-col rounded-xl border border-border bg-card p-3.5 shadow-soft">
           <div className="flex shrink-0 items-start justify-between gap-3"><div><h3 className="font-display text-base font-bold">全時段交通量趨勢</h3><p className="mt-0.5 text-xs text-muted-foreground">15 分鐘彙整 · 正式計數線</p></div><div className="flex items-center gap-2"><Clock3 className="h-4 w-4 text-accent" /><PngExportButton targetRef={trendRef} filename="analysis-overview-flow" /></div></div>

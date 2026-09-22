@@ -1,6 +1,342 @@
 # AI-SSAS Codex handoff
 
-Last updated: 2026-09-20 Asia/Taipei (GitHub repository handoff)
+Last updated: 2026-09-22 Asia/Taipei (frontend aerial Artifact error-state contract)
+
+## Daily record — 2026-09-22 (frontend aerial Artifact error-state contract)
+
+### Status
+
+Project Result now distinguishes a failed Run Artifact request from a
+successful response without a published aerial replay, without presenting a
+retry button.  The aerial player
+receives the API-returned `aerial_replay_hls.stream_path` verbatim as its
+relative HLS source.  No backend, database, media, Nginx, or service change was
+made.
+
+### Previous-day carry-over
+
+Analysis Overview had regained its two-pane layout and API-only aerial stream
+selection, but `ProjectResult` still converted every Artifact API error to an
+empty array with `.catch(() => [])`.  That incorrectly presented backend or
+network failures as `鳥瞰圖尚未發布`.
+
+### Today's objective
+
+Remove the silent Artifact failure, consume the current Run's registered
+`aerial_replay_hls.stream_path` directly, and provide honest unpublished and
+API-error states without changing the backend.
+
+### Completed work
+
+- Removed the silent `.catch(() => [])` from the Run Artifact request.
+- Added explicit `success` and `error` Artifact-catalog state to the Project
+  Result view model.
+- Added a right-pane `無法載入播放清單` state without a retry button; only a
+  successful response without a usable aerial stream shows
+  `鳥瞰圖尚未發布`.
+- Changed aerial URL selection to pass the exact API `stream_path` to HLS.js;
+  tracking retains its existing stream-origin and standard-Run fallback.
+- Rebuilt the deployed frontend bundle.
+
+### Code/data/service changes
+
+- Changed frontend source in `ProjectResult.jsx`, `ProjectWorkspace.jsx`,
+  `AnalysisOverview.jsx`, `SynchronizedHlsPlayer.jsx`, `runStreams.js`, and
+  `runStreams.test.js`.
+- Updated `frontend/README.md` and `frontend/AGENTS.md` with the direct-path and
+  honest error-state contract.
+- Rebuilt generated `frontend/dist` through `npm run build`.
+- No backend source, PostgreSQL data/schema, migration, Worker, media file,
+  Nginx configuration, or systemd service was changed.
+
+### Verification evidence
+
+- `node --test src/lib/runStreams.test.js`: 5 passed.
+- `npm run lint`: passed.
+- `npm run build`: passed; production now serves
+  `frontend/dist/assets/index-BRtVs-2b.js` and
+  `frontend/dist/assets/index-DLVhNwM5.css`.
+- `npm run typecheck` still reports the repository's documented broad JSX
+  baseline failures.
+- The authenticated localhost Project Result rendered two video elements.  The
+  right element's literal `src` is the exact API value
+  `/hls/songshan13/songshan13-replay/index.m3u8`; no casename, Run ID, or
+  filename was reconstructed by the frontend.  The deployed page contains no
+  `重試` button.
+
+### Known issues and risks
+
+- The API/Artifact integration is now correct, but the right video currently
+  reports `影片無法載入`: the relative `/hls/...` request reaches port 80,
+  where the installed Nginx server returns the SPA HTML instead of the HLS
+  playlist.  Do not hide this serving-contract failure with a frontend path
+  fallback or a hard-coded port.
+- The repository-wide JSX typecheck baseline remains unresolved.
+
+### Next ordered tasks
+
+1. Have the infrastructure/backend owner make the registered `/hls/...` URL
+   serve the playlist with MIME type `application/vnd.apple.mpegurl` on the
+   application's origin.
+2. Reload the authenticated Project Result and verify the aerial video reaches
+   a nonzero ready state.
+3. Exercise play, pause, seek, and playback-rate synchronization across both
+   videos.
+
+### Restrictions for the next session
+
+- Do not infer, prefix, or hard-code any aerial HLS path in frontend code.
+- Preserve the distinction between Artifact API failure and successful absence;
+  do not add a retry button.
+- Do not change backend, database, Nginx, media, or services without explicit
+  user direction for that separate scope.
+
+## Daily record — 2026-09-22 (existing aerial Artifact repair scope)
+
+### Status
+
+The attempted new aerial-rendering/Pipeline/backfill implementation was
+withdrawn before activation. The only retained backend source change is the
+generic `aerial_replay_hls` API HLS whitelist. The outstanding work is a
+read-first repair of one existing Artifact relationship, not media processing.
+
+### Previous-day carry-over
+
+The frontend correctly requests the selected Run's authenticated Artifact list
+and uses only `aerial_replay_hls.stream_path`. It reports the aerial replay as
+unpublished because the actual current API response has not yet supplied that
+field.
+
+### Today's objective
+
+Determine whether existing Artifact
+`a9547bdd-cdc6-4536-b812-c1169571190c` exists and is correctly associated with
+Run `09d5d9e4-a14c-4c9c-a748-b3ff396f0189`; repair only that row if needed.
+
+### Completed work
+
+- Restored the scope to existing Artifact data repair. No Pipeline stage,
+  renderer, HLS file operation, Worker tool, or new Artifact version remains.
+- Added `docs/api_flow.md`, recording the actual Artifact/API contract,
+  read-first diagnostic boundary, and minimal repair procedure.
+
+### Code/data/service changes
+
+- `backend/ssas_api/run_artifacts.py` recognizes `aerial_replay_hls` as a
+  generic HLS Artifact type and returns a valid stored `metadata.path_url` as
+  `stream_path`.
+- No PostgreSQL row, migration, Worker, analysis result, HLS file, Nginx
+  configuration, API service, or frontend file was changed by this scope reset.
+
+### Verification evidence
+
+- Focused Artifact route tests passed before the scope reset; full backend
+  verification previously passed with 372 tests.
+- The actual Artifact row has not yet been read in the current environment, so
+  no claim is made that it is missing or malformed.
+
+### Known issues and risks
+
+- Do not infer the legacy playlist from a Run ID: existing Run-to-HLS linkage
+  must be represented by `storage.artifact`.
+- The running API must be restarted only if database inspection proves the
+  Artifact exists and its API process has not loaded the HLS whitelist.
+
+### Next ordered tasks
+
+1. Perform a read-only lookup of the specified Artifact and Run relationship.
+2. If required, repair the same Artifact row in place (Run, type, version 1,
+   available state, and verified `metadata.path_url`).
+3. Read the authenticated Artifact API response and verify its exact
+   `stream_path`; restart only if the data exists but the live API omits it.
+
+### Restrictions for the next session
+
+- Do not render, transcode, copy, move, or scan HLS media.
+- Do not add a Pipeline stage or Worker tool for this repair.
+- Do not modify frontend, Nginx, migrations, analysis results, or create an
+  unnecessary Artifact version.
+
+## Daily record — 2026-09-22 (Analysis Overview synchronized aerial video restoration)
+
+### Status
+
+The deployed frontend Analysis Overview now consumes the bird's-eye video only
+from the Run Artifact API's `aerial_replay_hls.stream_path`; it never constructs
+an aerial HLS path.  When that Artifact is absent, the right pane remains
+visible and honestly reports `鳥瞰圖尚未發布`.  Once present, the two HLS videos
+use the existing shared play, pause, seek, playback-rate, and drift correction.
+No backend source, database, or service was changed by this frontend task.
+
+### Previous-day carry-over
+
+The frontend regression left Analysis Overview with only the vehicle ID
+tracking video after the former SUMO/network replay was removed.  The backend
+Run Artifact contract has since been repaired separately to authorize the
+existing `aerial_replay_hls` Artifact type.  The bird's-eye replay is a physical
+video and must be restored independently of the removed SUMO/network replay.
+
+### Today's objective
+
+Restore the original two-video Analysis Overview using the backend-provided
+tracking and bird's-eye HLS Artifact paths, without modifying any backend code,
+API behavior, database data, Worker, analysis result, or service configuration.
+
+### Completed work
+
+- Restored the `aerial` frontend stream role and mapped it to
+  `aerial_replay_hls` in `frontend/src/lib/runStreams.js`.
+- Added the aerial stream URL list to the Project Result view model.
+- Restored the right-hand `鳥瞰圖` input to `SynchronizedHlsPlayer`; the left
+  input is labeled `車輛 ID 影片`.
+- Kept the deleted SUMO/network replay role disabled.
+- Removed the inferred aerial `/hls/{casename}/{run_id}/aerial/index.m3u8`
+  fallback.  Aerial playback now accepts only the API-returned
+  `aerial_replay_hls.stream_path`, resolved against `window.location.origin`.
+- Kept the right bird's-eye pane visible without an Artifact and added the
+  explicit `鳥瞰圖尚未發布` empty state.
+- Preserved the dedicated HTTP streaming origin for tracking Artifacts while
+  keeping aerial Artifact paths same-origin, and made the two panes occupy
+  equal rows below the desktop side-by-side breakpoint so the aerial empty
+  state cannot collapse to a header-only strip.
+- Added frontend URL-resolution regression coverage proving that a registered
+  aerial path is used alone and that a missing Artifact produces no URL.
+- Rebuilt `frontend/dist`; Nginx is serving the new production bundle.
+
+### Code/data/service changes
+
+- Frontend source changed:
+  `frontend/src/lib/runStreams.js`,
+  `frontend/src/lib/runStreams.test.js`,
+  `frontend/src/pages/ProjectResult.jsx`, and
+  `frontend/src/components/sites/project/AnalysisOverview.jsx`, plus the shared
+  `SynchronizedHlsPlayer.jsx` empty-state support.
+- Generated `frontend/dist` was rebuilt only through `npm run build`; it was
+  not edited directly.
+- Updated `frontend/README.md` and `frontend/AGENTS.md` to preserve the
+  API-only aerial contract for future frontend work.
+- No backend, PostgreSQL, migration, Worker, Nginx configuration, analysis
+  result, Artifact row, or systemd service was changed or restarted.
+
+### Verification evidence
+
+- `node --test src/lib/runStreams.test.js`: 5 passed, including the separation
+  between the HTTP tracking stream origin and same-origin aerial Artifact URL.
+- `npm run lint`: passed.
+- `npm run build`: passed (2,559 modules transformed); the emitted bundle is
+  `frontend/dist/assets/index-BTy05R5-.js` with stylesheet
+  `frontend/dist/assets/index-DLVhNwM5.css`.
+- `npm run typecheck`: retains the repository's documented broad JSX typing
+  baseline failures; no new failure was reported for `runStreams.js` or
+  `AnalysisOverview.jsx`, and the reported `ProjectResult.jsx` Button/ref
+  failures pre-exist this stream restoration.
+- The Nginx-served `/` references the new bundle; the served JavaScript bundle
+  is byte-identical to the built file and contains `aerial_replay_hls` and
+  `鳥瞰圖尚未發布`, with no literal inferred aerial playlist path.
+- Both the existing tracking HLS manifest and
+  `/hls/songshan13/songshan13-replay/index.m3u8` return HTTP 200 through the
+  deployed HLS server.
+- The in-app browser successfully reloaded the rebuilt localhost site.  Its
+  authenticated session opened the protected Analysis Overview.  The tracking
+  video reported readyState 4, duration 3584.8 seconds, no media error, and
+  advanced to 1.41 seconds during a play/pause smoke test.  With no aerial
+  Artifact currently returned, the right pane displayed
+  `鳥瞰圖尚未發布` and emitted no inferred aerial request.
+
+### Known issues and risks
+
+- The current Run still needs the backend's Artifact backfill and the repaired
+  API process must be restarted before the frontend can receive a non-null
+  `aerial_replay_hls.stream_path`.
+- A final signed-in visual smoke test should confirm the protected Analysis
+  Overview changes from `鳥瞰圖尚未發布` to the synchronized aerial video after
+  those two backend activation steps.
+- The repository-wide JSX typecheck baseline remains unresolved and must not be
+  hidden or disabled.
+
+### Next ordered tasks
+
+1. Complete the backend's current-Run `aerial_replay_hls` Artifact backfill and
+   restart the API, as recorded in the backend entry above.
+2. In an authenticated user session, confirm the Artifact API returns the
+   non-null `stream_path` and both Overview videos render side by side.
+3. Play, pause, seek, and change playback speed once to confirm the two videos
+   remain synchronized for that Run.
+
+### Restrictions for the next session
+
+- Keep the frontend on same-origin API and HLS URLs resolved through
+  `frontend/src/lib/runStreams.js`.
+- Never infer an aerial path from casename, Run ID, tracking URL, or filename;
+  missing `aerial_replay_hls.stream_path` must remain an unpublished state.
+- Keep `aerial_replay_hls` (physical bird's-eye video) separate from the
+  permanently removed SUMO/network replay.
+- Do not modify backend source, API behavior, PostgreSQL data/schema, Workers,
+  Nginx, or services for frontend work without a new explicit user direction.
+
+## Daily record — 2026-09-22 (aerial HLS Artifact whitelist)
+
+### Status
+
+The backend Run Artifact HLS whitelist again recognizes `aerial_replay_hls`.
+The source change and focused route tests are complete; API activation remains
+pending an administrator terminal because sudo requires an interactive password.
+
+### Previous-day carry-over
+
+The canonical `/var/www/ssas` source is tracked in the private GitHub
+repository. The 2026-09-15 same-Run worker recovery source remains unactivated
+unless separately confirmed; no Worker, database, or media operation is part
+of this HLS whitelist correction.
+
+### Today's objective
+
+Restore `aerial_replay_hls` to the authorized Run Artifact HLS stream-path
+whitelist, without changing database data, migrations, Workers, analysis
+results, or Nginx.
+
+### Completed work
+
+- Added `aerial_replay_hls` to `HLS_ARTIFACT_TYPES` in
+  `backend/ssas_api/run_artifacts.py`.
+- Extended the route regression test to prove that both
+  `tracking_overlay_hls` and `aerial_replay_hls` return a registered, valid
+  `/hls/.../index.m3u8` stream path.
+
+### Code/data/service changes
+
+- Changed only `backend/ssas_api/run_artifacts.py` and
+  `tests/test_run_artifact_routes.py`.
+- No PostgreSQL data/schema/migration, Worker, analysis result, Artifact row,
+  or Nginx configuration was changed.
+
+### Verification evidence
+
+- `/home/eric/anaconda3/envs/earth/bin/python -m pytest
+  tests/test_run_artifact_routes.py -q`: 9 passed.
+- The regression retains rejection of non-HLS Artifact types and path traversal.
+
+### Known issues and risks
+
+- The running API has not loaded this source change. An attempted
+  `sudo systemctl restart ssas-api.service` stopped before service mutation
+  because sudo requires an interactive terminal password.
+
+### Next ordered tasks
+
+1. From an authorized interactive administrator terminal, run
+   `sudo systemctl restart ssas-api.service`.
+2. Confirm `systemctl is-active ssas-api.service` and
+   `curl --fail http://127.0.0.1:8000/api/health` succeed.
+3. Verify an authorized Run Artifact response for an existing
+   `aerial_replay_hls` row contains its valid registered `stream_path`.
+
+### Restrictions for the next session
+
+- Do not change the HLS path validation: it must still require a whitelisted
+  Artifact type and a traversal-free `/hls/.../index.m3u8` path.
+- Do not modify database data, migrations, Workers, analysis results, Nginx,
+  or frontend files for this correction.
 
 ## Daily record — 2026-09-20 (private GitHub source repository)
 

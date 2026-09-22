@@ -44,17 +44,18 @@ Cookie，不保存或傳送 Bearer token。受保護頁面的 Site、Project、R
 
 ## HLS
 
-新版 Run 串流固定使用：
+Tracking 沒有已登錄 Artifact 時，可使用標準 Run 路徑：
 
 ```text
 /hls/{casename}/{run_id}/tracking/index.m3u8
-/hls/{casename}/{run_id}/aerial/index.m3u8
-/hls/{casename}/{run_id}/network/index.m3u8
 ```
 
-`src/lib/runStreams.js` 是唯一 URL builder。HTTP 環境預設使用目前 hostname 的
-8088 port；HTTPS 建置必須設定 `VITE_STREAM_ORIGIN`，避免 mixed-content 或猜錯
-port。HLS 不經 Artifact content API。
+鳥瞰影片不由前端組合路徑，只接受
+`GET /api/runs/{run_id}/artifacts` 回傳的
+`aerial_replay_hls.stream_path`，並將該相對路徑直接交給播放器。API 成功但未回傳
+可用路徑時顯示「鳥瞰圖尚未發布」；API 失敗時顯示「無法載入播放清單」。
+`src/lib/runStreams.js` 是唯一串流 URL 解析器；HLS 不經 Artifact content API，
+也不得使用固定案例名稱或舊檔名作 fallback。
 
 完整上傳、輪詢、狀態與 Artifact 契約見
 `../docs/frontend-full-analysis-integration.md`。

@@ -29,7 +29,10 @@ function useHls(videoRef, url, onError) {
   useEffect(() => {
     const video = videoRef.current;
     const candidates = (Array.isArray(url) ? url : [url]).filter(Boolean);
-    if (!video || !candidates.length) return undefined;
+    if (!video || !candidates.length) {
+      onError("");
+      return undefined;
+    }
     let hls;
     let nativeErrorHandler;
     let disposed = false;
@@ -90,7 +93,7 @@ function useHls(videoRef, url, onError) {
   }, [onError, url, videoRef]);
 }
 
-export default function SynchronizedHlsPlayer({ leftUrl, rightUrl, leftTitle = "車輛 ID 影片", rightTitle = "同步影片", rightStream = "secondary", compact = false, highlight = null, highlights = null, sourceWidth = 1920, sourceHeight = 1080, frameRate = 30, events = [], selectedId, onSelectEvent = () => {}, seekToSeconds = null, onTimeChange = () => {}, onExpandedChange = () => {} }) {
+export default function SynchronizedHlsPlayer({ leftUrl, rightUrl, leftTitle = "車輛 ID 影片", rightTitle = "同步影片", rightStream = "secondary", rightEmptyMessage = "", compact = false, highlight = null, highlights = null, sourceWidth = 1920, sourceHeight = 1080, frameRate = 30, events = [], selectedId, onSelectEvent = () => {}, seekToSeconds = null, onTimeChange = () => {}, onExpandedChange = () => {} }) {
   const playerRef = useRef(null);
   const leftVideoRef = useRef(null);
   const rightVideoRef = useRef(null);
@@ -108,13 +111,14 @@ export default function SynchronizedHlsPlayer({ leftUrl, rightUrl, leftTitle = "
   const visibleHighlights = Array.isArray(highlights) ? highlights : highlight ? [highlight] : [];
   const effectiveFrameRate = Number.isFinite(Number(frameRate)) && Number(frameRate) > 0 ? Number(frameRate) : 30;
   const hasRightUrl = Array.isArray(rightUrl) ? rightUrl.length > 0 : Boolean(rightUrl);
+  const hasRightPane = hasRightUrl || Boolean(rightEmptyMessage);
 
   const setLeftError = useMemo(() => (message) => setErrors((value) => ({ ...value, left: message })), []);
   const setRightError = useMemo(() => (message) => setErrors((value) => ({ ...value, right: message })), []);
   useHls(leftVideoRef, leftUrl, setLeftError);
   useHls(rightVideoRef, rightUrl, setRightError);
 
-  const videos = () => [leftVideoRef.current, rightVideoRef.current].filter(Boolean);
+  const videos = () => [leftVideoRef.current, hasRightUrl ? rightVideoRef.current : null].filter(Boolean);
 
   const synchronizeTo = (time) => {
     syncingRef.current = true;
@@ -263,8 +267,8 @@ export default function SynchronizedHlsPlayer({ leftUrl, rightUrl, leftTitle = "
 
   return (
     <section ref={playerRef} role="region" aria-label="同步影片播放器" tabIndex={0} onKeyDown={handlePlayerKeyDown} onPointerDown={(event) => { if (!event.target.closest("button, input, select, textarea")) event.currentTarget.focus({ preventScroll: true }); }} className={cn("relative overflow-hidden rounded-xl border border-border bg-card shadow-soft outline-none focus-visible:ring-2 focus-visible:ring-ring", compact && "flex h-full min-h-0 flex-col", fullscreenPane && "fixed inset-0 z-[100] flex h-screen w-screen flex-col rounded-none border-0 bg-black")}>
-      <div className={cn("grid gap-px bg-border", (compact || fullscreenPane) && "min-h-0 flex-1", hasRightUrl && !expandedPane && !fullscreenPane && "lg:grid-cols-2")}>
-        <StreamPane ref={leftPaneRef} title={leftTitle} stream="tracking" compact={compact} multiple={hasRightUrl} expanded={expandedPane === "left"} fullscreen={fullscreenPane === "left"} hidden={expandedPane === "right" || fullscreenPane === "right"} onExpand={() => toggleExpanded("left")} onFullscreen={() => toggleFullscreen("left")} error={errors.left}>
+      <div className={cn("grid gap-px bg-border", (compact || fullscreenPane) && "min-h-0 flex-1", hasRightPane && !expandedPane && !fullscreenPane && "grid-rows-2 lg:grid-cols-2 lg:grid-rows-1")}>
+        <StreamPane ref={leftPaneRef} title={leftTitle} stream="tracking" compact={compact} multiple={hasRightPane} expanded={expandedPane === "left"} fullscreen={fullscreenPane === "left"} hidden={expandedPane === "right" || fullscreenPane === "right"} onExpand={() => toggleExpanded("left")} onFullscreen={() => toggleFullscreen("left")} error={errors.left}>
           <video ref={leftVideoRef} playsInline preload="metadata" className="h-full w-full bg-black object-contain" onTimeUpdate={handleTimeUpdate} onDurationChange={handleDuration} onLoadedMetadata={handleDuration} onEnded={() => setPlaying(false)} />
           {visibleHighlights.length > 0 && <svg viewBox={`0 0 ${sourceWidth} ${sourceHeight}`} preserveAspectRatio="xMidYMid meet" className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden="true">
             {visibleHighlights.map((item, index) => {
@@ -279,8 +283,8 @@ export default function SynchronizedHlsPlayer({ leftUrl, rightUrl, leftTitle = "
             })}
           </svg>}
         </StreamPane>
-        {hasRightUrl && <StreamPane ref={rightPaneRef} title={rightTitle} stream={rightStream} compact={compact} multiple expanded={expandedPane === "right"} fullscreen={fullscreenPane === "right"} hidden={expandedPane === "left" || fullscreenPane === "left"} onExpand={() => toggleExpanded("right")} onFullscreen={() => toggleFullscreen("right")} error={errors.right}>
-          <video ref={rightVideoRef} playsInline muted preload="metadata" className="h-full w-full bg-black object-contain" />
+        {hasRightPane && <StreamPane ref={rightPaneRef} title={rightTitle} stream={rightStream} compact={compact} multiple expanded={expandedPane === "right"} fullscreen={fullscreenPane === "right"} hidden={expandedPane === "left" || fullscreenPane === "left"} onExpand={() => toggleExpanded("right")} onFullscreen={() => toggleFullscreen("right")} error={errors.right} emptyMessage={hasRightUrl ? "" : rightEmptyMessage}>
+          {hasRightUrl && <video ref={rightVideoRef} playsInline muted preload="metadata" className="h-full w-full bg-black object-contain" />}
         </StreamPane>}
       </div>
 
@@ -311,10 +315,10 @@ export default function SynchronizedHlsPlayer({ leftUrl, rightUrl, leftTitle = "
   );
 }
 
-const StreamPane = React.forwardRef(function StreamPane({ title, stream, compact, multiple, expanded, fullscreen, hidden, onExpand, onFullscreen, error, children }, ref) {
+const StreamPane = React.forwardRef(function StreamPane({ title, stream, compact, multiple, expanded, fullscreen, hidden, onExpand, onFullscreen, error, emptyMessage, children }, ref) {
   const restoreLabel = multiple ? "還原雙畫面" : "還原顯示";
   return (
-    <div ref={ref} className={cn("ssas-stream-pane bg-slate-950", (compact || fullscreen) && "flex h-full min-h-0 flex-col", hidden && "hidden")}>
+    <div ref={ref} className={cn("ssas-stream-pane bg-slate-950", (compact || fullscreen) && "flex min-h-0 flex-col", hidden && "hidden")}>
       <div className="flex items-center justify-between border-b border-white/10 bg-slate-950 px-3 py-2 text-white">
         <div><span className="text-xs font-semibold">{title}</span><span className="ml-2 font-mono text-[9px] text-white/40">{stream}</span></div>
         <div className="flex items-center gap-1">
@@ -327,6 +331,7 @@ const StreamPane = React.forwardRef(function StreamPane({ title, stream, compact
       </div>
       <div className={cn("ssas-stream-video relative overflow-hidden bg-black", fullscreen ? "min-h-0 flex-1" : expanded ? "h-[clamp(320px,calc(100dvh-22rem),620px)]" : compact ? "min-h-0 flex-1" : "h-[clamp(300px,48vh,520px)]")}>
         {children}
+        {emptyMessage && !error && <div className="absolute inset-0 flex items-center justify-center bg-slate-950 px-6 text-center text-sm text-slate-300">{emptyMessage}</div>}
         {error && <div className="absolute inset-0 flex items-center justify-center bg-slate-950/85 px-6 text-center text-sm text-red-200">{error}</div>}
       </div>
     </div>

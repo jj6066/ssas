@@ -21,11 +21,13 @@
   traffic, conflict, metric, report, recommendation, or download fallback
   data. Empty/loading/error states must remain honest. The explicitly labeled
   public homepage demo media is separate from authenticated analysis results.
-- Prefer an HLS Artifact's API-provided, validated `stream_path`. New Run HLS
-  URLs use `/hls/{casename}/{run_id}/{tracking|aerial|network}/index.m3u8` and
-  are built through `src/lib/runStreams.js` only when no registered stream path
-  exists. HTTP defaults to the current host on port 8088. HTTPS defaults to the
-  current origin so the Nginx `/hls/` location remains same-origin;
+- Prefer an HLS Artifact's API-provided, validated `stream_path`. Tracking may
+  retain its standard per-Run fallback through `src/lib/runStreams.js`. Aerial
+  playback must use only the `aerial_replay_hls.stream_path` returned by the
+  Run Artifact API; when it is absent, show an honest unpublished state and do
+  not infer `/hls/{casename}/{run_id}/aerial/index.m3u8`. HTTP tracking fallback
+  defaults to the current host on port 8088. HTTPS defaults to the current
+  origin so the Nginx `/hls/` location remains same-origin;
   `VITE_STREAM_ORIGIN` is an optional explicit override.
 - Run downloads come from `GET /api/runs/{run_id}/artifacts` and each returned
   `content_url`. The result player prefers the latest matching HLS Artifact,
@@ -33,7 +35,10 @@
   MP4 Artifacts are not stream fallbacks. Do not add
   case-specific names, legacy filename suffixes, or sample-media fallbacks.
   HLS remains on the streaming server and is not downloaded through the
-  Artifact content API.
+  Artifact content API. Pass the API-provided aerial HLS `stream_path` directly
+  to the player as a relative URL; the frontend must not reconstruct or prefix
+  its casename, Run ID, or filename. An Artifact API failure must remain
+  distinguishable from a successful response with no aerial Artifact.
 
 ## Development and verification
 

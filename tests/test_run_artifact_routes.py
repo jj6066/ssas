@@ -140,13 +140,15 @@ class RunArtifactRouteTest(unittest.TestCase):
         )
 
     def test_hls_stream_path_comes_from_registered_artifact_metadata(self):
-        artifact = {
-            "artifact_type": "tracking_overlay_hls",
-            "storage_key": "hls/site/run/tracking/index.m3u8",
-            "metadata": {"path_url": "/hls/case/video/index.m3u8"},
-        }
+        for artifact_type in ("tracking_overlay_hls", "aerial_replay_hls"):
+            with self.subTest(artifact_type=artifact_type):
+                artifact = {
+                    "artifact_type": artifact_type,
+                    "storage_key": "hls/site/run/tracking/index.m3u8",
+                    "metadata": {"path_url": "/hls/case/video/index.m3u8"},
+                }
 
-        self.assertEqual(_stream_path(artifact), "/hls/case/video/index.m3u8")
+                self.assertEqual(_stream_path(artifact), "/hls/case/video/index.m3u8")
 
     def test_hls_stream_path_rejects_non_hls_and_traversal(self):
         self.assertIsNone(_stream_path({
