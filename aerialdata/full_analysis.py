@@ -19,7 +19,7 @@ import subprocess
 import sys
 import tempfile
 import time
-from typing import Any, Callable, Iterator, Sequence
+from typing import Any, Callable, Iterator, Mapping, Sequence
 from uuid import UUID
 
 import psycopg
@@ -40,8 +40,10 @@ DEFAULT_ANALYSIS_ROOT = Path(__file__).resolve().parent
 DEFAULT_HLS_ROOT = Path("/var/lib/nginx/hls")
 COMMAND_TAIL_LIMIT = 8_000
 MANIFEST_SCHEMA_VERSION = "1.0.0"
+CONFLICT_POINT_METHOD = "observed_vehicle_center_conflict_point_v6"
+CONFLICT_POINT_GEOMETRY_ORDER = "safety_track_then_ttc_then_observed_conflict_point"
 SAFETY_ANALYSIS_METHODS = {
-    "ttc": ("analysis.ttc_analysis_run", "fhwa-ssam-qualified-conflict-zone-path-obb-ttc-v5"),
+    "ttc": ("analysis.ttc_analysis_run", "fhwa-ssam-path-obb-ttc-v6"),
     "pet": (
         "analysis.pet_analysis_run",
         "fhwa-ssam-physical-vehicle-center-observed-obb-occupancy-pet-v3",
@@ -68,6 +70,18 @@ SAFETY_ANALYSIS_METHODS = {
     ),
     "br": ("analysis.br_analysis_run", "physical-two-participant-central-speed-br-v3"),
 }
+
+
+def has_current_conflict_point_policy(parameters: Mapping[str, Any]) -> bool:
+    """Validate the zone-independent Conflict Point publication contract."""
+    return (
+        parameters.get("conflict_point_method") == CONFLICT_POINT_METHOD
+        and parameters.get("coordinate_reference") == "canonical_vehicle_pose_v3"
+        and float(parameters.get("conflict_point_tolerance_m", -1)) == 1.0
+        and parameters.get("conflict_zone_dependency") is False
+        and parameters.get("geometry_calculation_order")
+        == CONFLICT_POINT_GEOMETRY_ORDER
+    )
 
 
 @dataclass(frozen=True)
@@ -273,6 +287,9 @@ class Pipeline:
             encoding="utf-8",
         )
         self.tracking_video = self.context.run_root / "videos" / "tracking.mp4"
+        self.aerial_replay_video = (
+            self.context.run_root / "videos" / "aerial-replay.mp4"
+        )
         self.report_directory = self.context.run_root / "report"
         self.safety_directory = self.context.run_root / "safety" / "fhwa-video-obb-v1"
         self.normalized_csv = self.safety_directory / "normalized-tracks.csv"
@@ -477,7 +494,7 @@ class Pipeline:
                         "publish_fhwa_ppet.py", "publish_video_sgap.py",
                         "publish_video_tgap.py", "publish_fhwa_drac.py",
                         "publish_fhwa_mdrac.py", "publish_video_br.py",
-                        "video_hls.py", "report_artifacts.py",
+                        "video_hls.py", "aerial_replay.py", "report_artifacts.py",
                         "validate_run_manifest.py",
                     )
                 ),
@@ -630,6 +647,60 @@ class Pipeline:
             "--hls-output",
             hls,
         )
+
+    def aerial_replay(self) -> None:
+        """Render calibrated tracks, publish HLS, then register both outputs."""
+        with self.managed_stage("aerial_replay", 2) as summary:
+            if summary.get("already_complete"):
+                return
+            playlist = (
+                self.hls_root / self.context.casename / str(self.run_id)
+                / "aerial" / "index.m3u8"
+            )
+            self.python_command(
+                "aerial_replay.py",
+                "--run-id", str(self.run_id),
+                "--aerialmap", self.context.aerialmap,
+                "--output", self.aerial_replay_video,
+                "--grid-meters", str(self.context.grid_meters),
+                "--fps", str(self.context.fps),
+                "--frame-count", str(self.context.frame_count),
+                "--force",
+            )
+            self.python_command(
+                "video_hls.py", "--input", self.aerial_replay_video,
+                "--output", playlist, "--force",
+            )
+            if not playlist.is_file():
+                raise RuntimeError("aerial replay HLS playlist 沒有產生")
+            try:
+                relative = playlist.resolve().relative_to(self.hls_root)
+            except ValueError as exc:
+                raise RuntimeError("aerial replay HLS playlist 不在 managed HLS root") from exc
+            path_url = "/hls/" + relative.as_posix()
+            with _connect(self.dsn, self.password) as connection:
+                with connection.transaction():
+                    self._register_artifact(
+                        connection, self.aerial_replay_video, "aerial_replay_video",
+                        "aerial_replay",
+                        metadata={
+                            "coordinate_source": "tracking.normalized_track_sample",
+                            "calibration_id": str(self.context.calibration_id),
+                            "fps": self.context.fps,
+                            "frame_count": self.context.frame_count,
+                        },
+                    )
+                    self._register_artifact(
+                        connection, playlist, "aerial_replay_hls", "aerial_replay",
+                        metadata={
+                            "path_url": path_url,
+                            "source_artifact_type": "aerial_replay_video",
+                            "coordinate_source": "tracking.normalized_track_sample",
+                            "calibration_id": str(self.context.calibration_id),
+                        },
+                    )
+            summary.update({"mp4": str(self.aerial_replay_video),
+                            "playlist": str(playlist), "path_url": path_url})
 
     def verify_tracks(self) -> None:
         if not self.stage_complete("verify"):
@@ -802,6 +873,11 @@ class Pipeline:
         finally:
             partial.unlink(missing_ok=True)
 
+    def _ensure_safety_audit_inputs(self) -> None:
+        """Restore durable audit inputs when a completed stage is resumed."""
+        self._export_normalized_tracks()
+        self._export_physical_kinematics()
+
     @staticmethod
     def _ttc_result_matches_physical_source(
         directory: Path,
@@ -900,8 +976,9 @@ class Pipeline:
         directory: Path,
         filenames: Sequence[str],
         *arguments: str | Path,
+        force: bool = False,
     ) -> None:
-        if self._result_ready(directory, filenames):
+        if not force and self._result_ready(directory, filenames):
             return
         if directory.exists():
             suffix = int(time.time())
@@ -935,6 +1012,28 @@ class Pipeline:
         if not row:
             raise RuntimeError("processing run 沒有成功的 conflict analysis version")
         return int(row["version"])
+
+    def _current_metric_available(self, metric: str) -> bool:
+        table, method = SAFETY_ANALYSIS_METHODS[metric]
+        with _connect(self.dsn, self.password) as connection:
+            row = connection.execute(
+                f"SELECT 1 FROM {table} WHERE run_id=%s AND status='succeeded' "
+                "AND method=%s",
+                (self.run_id, method),
+            ).fetchone()
+        return bool(row)
+
+    def _current_conflict_policy_available(self) -> bool:
+        with _connect(self.dsn, self.password) as connection:
+            row = connection.execute(
+                """
+                SELECT parameters FROM analysis.conflict_analysis_run
+                WHERE run_id=%s AND status='succeeded'
+                ORDER BY version DESC LIMIT 1
+                """,
+                (self.run_id,),
+            ).fetchone()
+        return bool(row and has_current_conflict_point_policy(row["parameters"] or {}))
 
     def ttc_and_geometry(self) -> int:
         physical_source = self._export_physical_kinematics()
@@ -995,10 +1094,13 @@ class Pipeline:
                 "--normalized-csv", self.physical_kinematics_csv,
                 "--fps", str(self.context.fps),
                 "--grid-meters", str(self.context.grid_meters),
-                "--conflict-zone-dir", self.conflict_zone_directory,
             )
             self._publish_safety_result("ttc", ttc_dir)
-        if self.force_new_safety_versions or not self.stage_complete("conflict_geometry"):
+        if (
+            self.force_new_safety_versions
+            or not self.stage_complete("conflict_geometry")
+            or not self._current_conflict_policy_available()
+        ):
             self.python_command(
                 "conflict_geometry.py",
                 "--run-id",
@@ -1031,7 +1133,8 @@ class Pipeline:
         conflict_version = self._latest_conflict_version()
         ttc_dir = self.safety_directory / "ttc"
         pet_dir = self.safety_directory / "pet"
-        if self.force_new_safety_versions or not self.stage_complete("pet"):
+        pet_missing = not self._current_metric_available("pet")
+        if self.force_new_safety_versions or not self.stage_complete("pet") or pet_missing:
             self._compute_safety_result(
                 "fhwa_pet.py", pet_dir, ("summary.json", "results.json"),
                 "--normalized-csv", self.physical_kinematics_csv,
@@ -1039,11 +1142,13 @@ class Pipeline:
                 "--fps", str(self.context.fps),
                 "--grid-meters", str(self.context.grid_meters),
                 "--source-conflict-version", str(conflict_version),
-                "--qa-status-snapshot", "pending",
+                "--qa-status-snapshot", "needs_review",
+                force=pet_missing,
             )
             self._publish_safety_result("pet", pet_dir)
         ppet_dir = self.safety_directory / "ppet"
-        if self.force_new_safety_versions or not self.stage_complete("ppet"):
+        ppet_missing = not self._current_metric_available("ppet")
+        if self.force_new_safety_versions or not self.stage_complete("ppet") or ppet_missing:
             self._compute_safety_result(
                 "fhwa_ppet.py", ppet_dir,
                 ("summary.json", "results.json", "samples.json"),
@@ -1051,6 +1156,7 @@ class Pipeline:
                 "--pet-result-dir", pet_dir,
                 "--fps", str(self.context.fps),
                 "--grid-meters", str(self.context.grid_meters),
+                force=ppet_missing,
             )
             self._publish_safety_result("ppet", ppet_dir)
 
@@ -1081,7 +1187,8 @@ class Pipeline:
              ("--ttc-result-dir", ttc_dir, "--source-conflict-version", str(conflict_version))),
         )
         for stage, script, outputs, source_csv, extra in specifications:
-            if self.force_new_safety_versions or not self.stage_complete(stage):
+            metric_missing = not self._current_metric_available(stage)
+            if self.force_new_safety_versions or not self.stage_complete(stage) or metric_missing:
                 result_dir = self.safety_directory / stage
                 self._compute_safety_result(
                     script, result_dir, outputs,
@@ -1089,6 +1196,7 @@ class Pipeline:
                     "--fps", str(self.context.fps),
                     "--grid-meters", str(self.context.grid_meters),
                     *extra,
+                    force=metric_missing,
                 )
                 self._publish_safety_result(stage, result_dir)
 
@@ -1098,6 +1206,7 @@ class Pipeline:
         ) as summary:
             if summary.get("already_complete"):
                 return
+            self._ensure_safety_audit_inputs()
             files = [self.normalized_csv, self.physical_kinematics_csv]
             files.extend(sorted(self.safety_directory.glob("*/*.json")))
             missing = [str(path) for path in files if not path.is_file()]
@@ -1294,6 +1403,7 @@ class Pipeline:
             "rebuild_br.py",
             "publish_safety_result.py",
             "metric_descriptions.py",
+            "aerial_replay.py",
             "report_artifacts.py",
             "video_hls.py",
             "validate_run_manifest.py",
@@ -1309,6 +1419,8 @@ class Pipeline:
             return "source_video"
         if artifact_type == "tracking_overlay_video":
             return "tracking_video"
+        if artifact_type == "aerial_replay_video":
+            return "aerial_replay_video"
         if artifact_type == "analysis_report_pdf":
             return "report_pdf"
         if artifact_type == "analysis_report_data":
@@ -1323,6 +1435,8 @@ class Pipeline:
             return "geocord"
         if stage == "track_oc":
             return "track_oc"
+        if stage == "aerial_replay":
+            return "aerial_replay"
         if stage == "verify":
             return "verify"
         if stage in {"physical_time", "physical_kinematics", "traffic_analysis"}:
@@ -1489,7 +1603,16 @@ class Pipeline:
               (SELECT count(*) FROM tracking.normalized_track_sample WHERE run_id=%s AND source_kind='interpolated') AS normalized_interpolated,
               (SELECT count(*) FROM tracking.physical_kinematics_sample WHERE physical_kinematics_run_id=(SELECT id FROM latest_kinematics)) AS kinematics_rows,
               (SELECT count(DISTINCT vehicle_id) FROM tracking.physical_kinematics_sample WHERE physical_kinematics_run_id=(SELECT id FROM latest_kinematics)) AS kinematics_ids,
-              (SELECT count(*) FROM tracking.physical_kinematics_sample WHERE physical_kinematics_run_id=(SELECT id FROM latest_kinematics) AND source_kind='interpolated') AS kinematics_interpolated,
+              (SELECT count(*)
+                 FROM tracking.physical_kinematics_sample AS sample
+                 JOIN tracking.physical_kinematics_run AS kinematics
+                   ON kinematics.id=sample.physical_kinematics_run_id
+                 JOIN tracking.physical_track_sample AS track_sample
+                   ON track_sample.physical_track_run_id=kinematics.physical_track_run_id
+                  AND track_sample.vehicle_id=sample.vehicle_id
+                  AND track_sample.frame_number=sample.frame_number
+                WHERE sample.physical_kinematics_run_id=(SELECT id FROM latest_kinematics)
+                  AND track_sample.source_kind='interpolated') AS kinematics_interpolated,
               (SELECT count(*) FROM analysis.conflict_event WHERE run_id=%s AND conflict_analysis_run_id=(SELECT id FROM latest_conflicts)) AS conflict_rows,
               (SELECT count(DISTINCT participant.vehicle_id)
                  FROM analysis.conflict_participant AS participant
@@ -1513,13 +1636,14 @@ class Pipeline:
             ("geocord", 1, ()),
             ("track_oc", 2, ("track_oc",)),
             ("verify", 3, ("verify",)),
-            ("kinematics", 4, ("physical_time", "physical_kinematics", "traffic_analysis")),
-            ("conflicts", 5, (
+            ("aerial_replay", 4, ("aerial_replay",)),
+            ("kinematics", 5, ("physical_time", "physical_kinematics", "traffic_analysis")),
+            ("conflicts", 6, (
                 "ttc", "conflicts", "conflict_geometry", "pet", "ppet",
                 "sgap", "tgap", "drac", "mdrac", "br",
                 "candidate_descriptions",
             )),
-            ("report", 6, ("report_artifacts",)),
+            ("report", 7, ("report_artifacts",)),
         )
         stages = [
             self._canonical_manifest_stage(
@@ -1682,6 +1806,7 @@ class Pipeline:
                     "pipeline_preflight",
                     "track_oc",
                     "verify",
+                    "aerial_replay",
                     "physical_time",
                     "physical_kinematics",
                     "traffic_analysis",
@@ -1763,26 +1888,21 @@ class Pipeline:
                     (self.run_id,),
                 ).fetchone()
                 conflict_parameters = (conflict or {}).get("parameters") or {}
-                if (
-                    conflict_parameters.get("conflict_point_method")
-                    != "qualified_pre_ttc_conflict_zone_link_v5"
-                    or conflict_parameters.get("coordinate_reference")
-                    != "canonical_vehicle_pose_v3"
-                    or float(conflict_parameters.get("conflict_point_tolerance_m", -1)) != 1.0
-                ):
+                if not has_current_conflict_point_policy(conflict_parameters):
                     raise RuntimeError("目前 conflict analysis 未套用 canonical vehicle-center geometry policy")
                 artifacts = connection.execute(
                     """
                     SELECT artifact_type,relative_path,checksum_sha256
                     FROM storage.artifact
                     WHERE run_id=%s AND available
-                      AND stage IN ('track_oc','candidate_descriptions',
+                      AND stage IN ('track_oc','aerial_replay','candidate_descriptions',
                                     'report_artifacts','run_manifest')
                     """,
                     (self.run_id,),
                 ).fetchall()
                 required_types = {
                     "tracking_overlay_video",
+                    "aerial_replay_hls",
                     "analysis_report_data",
                     "analysis_report_docx",
                     "analysis_report_pdf",
@@ -1800,8 +1920,10 @@ class Pipeline:
                     "artifact_total": len(artifacts),
                     "required_artifact_types": sorted(required_types),
                     "current_result_policy": True,
-                    "conflict_point_method": "qualified_pre_ttc_conflict_zone_link_v5",
+                    "conflict_point_method": CONFLICT_POINT_METHOD,
                     "coordinate_reference": "canonical_vehicle_pose_v3",
+                    "conflict_zone_dependency": False,
+                    "geometry_calculation_order": CONFLICT_POINT_GEOMETRY_ORDER,
                     "safety_methods": published_methods,
                 }
                 summary.update(audit_summary)
@@ -1868,6 +1990,7 @@ class Pipeline:
         self.preflight()
         self.tracking()
         self.verify_tracks()
+        self.aerial_replay()
         self.physical_time()
         self.physical_kinematics()
         self.traffic()

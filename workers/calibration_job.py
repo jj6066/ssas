@@ -37,7 +37,6 @@ from geocord import (  # noqa: E402
 )
 from ssas_api.analysis_jobs import (  # noqa: E402
     AnalysisNotReadyError,
-    enqueue_project_reanalysis,
 )
 
 
@@ -494,11 +493,10 @@ def _publish_result(
                     ),
                 )
 
-            if job.get("project_id"):
-                cursor.execute(
-                    """
-                    UPDATE core.calibration_version
-                    SET status='active',image_control_points=%s,
+            cursor.execute(
+                """
+                UPDATE core.calibration_version
+                SET status='active',image_control_points=%s,
                         geographic_control_points=%s,
                         lt_image_x=%s,lt_image_y=%s,rt_image_x=%s,rt_image_y=%s,
                         lb_image_x=%s,lb_image_y=%s,rb_image_x=%s,rb_image_y=%s,
@@ -510,52 +508,33 @@ def _publish_result(
                         aerial_grid_height=%s,grid_meters=%s,warnings='[]'::jsonb,
                         validated_at=now(),etag=%s,updated_at=now(),
                         version=1,supersedes_id=NULL
-                    WHERE id=%s AND project_id=%s AND etag=%s
-                    RETURNING etag
-                    """,
-                    (
-                        *_point_update_parameters(values),
-                        Jsonb(calibration["homography_image_to_ground"]),
-                        transformation.aerial_width,
-                        transformation.aerial_height,
-                        transformation.grid_centimeters / 100.0,
-                        target_etag,
-                        job["calibration_id"],
-                        job["project_id"],
-                        job["base_etag"],
-                    ),
-                )
-                updated = cursor.fetchone()
-                if not updated:
-                    raise RuntimeError("Calibration ETag 已變更；發布已回滾")
-                published_etag = updated["etag"]
-            else:
-                cursor.execute(
-                    """
-                    UPDATE core.calibration_version
-                    SET status='active',homography_matrix=%s,
-                        aerial_grid_width=%s,aerial_grid_height=%s,grid_meters=%s,
-                        warnings='[]'::jsonb,validated_at=now(),updated_at=now()
-                    WHERE id=%s
-                    RETURNING etag
-                    """,
-                    (
-                        Jsonb(calibration["homography_image_to_ground"]),
-                        transformation.aerial_width,
-                        transformation.aerial_height,
-                        transformation.grid_centimeters / 100.0,
-                        job["calibration_id"],
-                    ),
-                )
-                published_etag = cursor.fetchone()["etag"]
-                cursor.execute(
-                    """
-                    UPDATE core.camera
-                    SET active_calibration_id=%s,updated_at=now()
-                    WHERE id=%s
-                    """,
-                    (job["calibration_id"], job["camera_id"]),
-                )
+                WHERE id=%s AND camera_id=%s AND etag=%s
+                RETURNING etag
+                """,
+                (
+                    *_point_update_parameters(values),
+                    Jsonb(calibration["homography_image_to_ground"]),
+                    transformation.aerial_width,
+                    transformation.aerial_height,
+                    transformation.grid_centimeters / 100.0,
+                    target_etag,
+                    job["calibration_id"],
+                    job["camera_id"],
+                    job["base_etag"],
+                ),
+            )
+            updated = cursor.fetchone()
+            if not updated:
+                raise RuntimeError("Calibration ETag 已變更；發布已回滾")
+            published_etag = updated["etag"]
+            cursor.execute(
+                """
+                UPDATE core.project
+                SET analysis_stale=true,updated_at=now()
+                WHERE calibration_id=%s
+                """,
+                (job["calibration_id"],),
+            )
 
             cursor.execute(
                 """
@@ -571,24 +550,7 @@ def _publish_result(
                 (job["calibration_id"], job["site_id"]),
             )
 
-            if job.get("project_id"):
-                analysis_snapshot = {
-                    "image_control_points": values["image_control_points"],
-                    "geographic_control_points": values["geographic_control_points"],
-                    "homography_image_to_ground": calibration[
-                        "homography_image_to_ground"
-                    ],
-                    "aerial_grid_width": transformation.aerial_width,
-                    "aerial_grid_height": transformation.aerial_height,
-                    "grid_meters": transformation.grid_centimeters / 100.0,
-                }
-                analysis = enqueue_project_reanalysis(
-                    cursor,
-                    project_id=job["project_id"],
-                    created_by=job["created_by"],
-                    calibration_etag=published_etag,
-                    calibration_snapshot=analysis_snapshot,
-                )
+            analysis = None
 
             cursor.execute(
                 """

@@ -47,7 +47,7 @@ def ttc_description(sample: dict) -> str:
 
 def ttc_calculation_inputs(sample: dict) -> dict:
     return {
-        "method": "fhwa-ssam-qualified-conflict-zone-path-obb-ttc-v5",
+        "method": "fhwa-ssam-path-obb-ttc-v6",
         "frame_number": sample["frame_number"],
         "observation_time_seconds": sample["observation_time_seconds"],
         "ttc_seconds": sample["ttc_seconds"],

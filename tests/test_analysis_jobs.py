@@ -2,17 +2,66 @@ from __future__ import annotations
 
 import math
 import unittest
+from uuid import uuid4
 
 from ssas_api.analysis_jobs import (
     METRIC_REGISTRY_VERSION,
     PIPELINE_VERSION,
+    VideoMetadata,
+    create_project_upload,
     parse_ffprobe,
 )
 
 
 class AnalysisJobMetadataTests(unittest.TestCase):
-    def test_new_jobs_select_the_geometry_first_pipeline(self) -> None:
-        self.assertEqual(PIPELINE_VERSION, "full-analysis-v3-qualified-conflict-zones")
+    def test_project_upload_selects_active_camera_with_qualified_columns(self) -> None:
+        camera_id = uuid4()
+        calibration_id = uuid4()
+        calibration_etag = uuid4()
+
+        class Cursor:
+            statements: list[tuple[str, tuple]] = []
+
+            def execute(self, statement, parameters=()):
+                self.statements.append((statement, parameters))
+                return self
+
+            def fetchone(self):
+                return {
+                    "id": camera_id,
+                    "active_calibration_id": calibration_id,
+                    "etag": calibration_etag,
+                }
+
+        cursor = Cursor()
+        created = create_project_upload(
+            cursor,
+            site_id=uuid4(),
+            video_artifact_id=uuid4(),
+            original_filename="songshan12.mp4",
+            checksum_sha256="0" * 64,
+            size_bytes=100,
+            mime_type="video/mp4",
+            video=VideoMetadata(
+                width=1920,
+                height=1080,
+                fps=3.75,
+                frame_count=13443,
+                duration_seconds=3584.8,
+            ),
+            created_by=uuid4(),
+        )
+
+        camera_query = cursor.statements[0][0]
+        self.assertIn("camera.site_id=%s AND camera.status='active'", camera_query)
+        self.assertNotIn("WHERE site_id=%s AND status='active'", camera_query)
+        self.assertEqual(created.calibration_id, calibration_id)
+        self.assertFalse(
+            any("INSERT INTO core.calibration_version" in statement for statement, _ in cursor.statements)
+        )
+
+    def test_new_jobs_select_the_current_physical_pipeline(self) -> None:
+        self.assertEqual(PIPELINE_VERSION, "full-analysis-v4-physical-no-sumo")
         self.assertEqual(
             METRIC_REGISTRY_VERSION, "2026-09-13-qualified-conflict-zones-v1"
         )

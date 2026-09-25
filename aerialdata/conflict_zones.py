@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Discover shared road locations before calculating TTC.
+"""Discover repeatable physical road conflict zones from qualified trajectories.
 
 Only automatically qualified physical trajectories enter this stage.  The
 declared 1.0 m observed-path rule remains unchanged.  Track-fit residuals are
@@ -27,17 +27,21 @@ import psycopg
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 from shapely.geometry import LineString, Point
-from shapely.ops import nearest_points
 from shapely.strtree import STRtree
 
 
-METHOD = "qualified-trajectory-geometry-first-conflict-zones-v1"
+METHOD = "qualified-movement-corridor-conflict-zones-v2"
 DEFAULT_SPATIAL_TOLERANCE_M = 1.0
 DEFAULT_TEMPORAL_SEARCH_WINDOW_SECONDS = 5.0
 DEFAULT_MINIMUM_APPROACH_SECONDS = 1.5
 DEFAULT_MINIMUM_DEPARTURE_SECONDS = 0.3
-TRANSVERSE_MINIMUM_ANGLE_DEGREES = 15.0
-TRANSVERSE_MAXIMUM_ANGLE_DEGREES = 165.0
+# A road-section zone cannot be inferred from near-parallel trajectories.  A
+# crossing candidate needs a substantial heading difference; merge/weave zones
+# require a later corridor-overlap implementation and are deliberately not
+# guessed from one vehicle pair.
+TRANSVERSE_MINIMUM_ANGLE_DEGREES = 45.0
+TRANSVERSE_MAXIMUM_ANGLE_DEGREES = 135.0
+MINIMUM_INDEPENDENT_PAIR_SUPPORT = 2
 PUBLISHABLE_RUN_STATUSES = {"processing", "qa_required", "approved", "failed"}
 
 
@@ -240,11 +244,12 @@ def _evaluate_candidate(
         _heading_at_distance(first, first_distance),
         _heading_at_distance(second, second_distance),
     )
-    kind = (
-        "transverse_conflict_zone"
-        if TRANSVERSE_MINIMUM_ANGLE_DEGREES <= angle <= TRANSVERSE_MAXIMUM_ANGLE_DEGREES
-        else "shared_corridor_zone"
-    )
+    if not (
+        exact
+        and TRANSVERSE_MINIMUM_ANGLE_DEGREES <= angle <= TRANSVERSE_MAXIMUM_ANGLE_DEGREES
+    ):
+        return None
+    kind = "transverse_conflict_zone"
     status, precision_radius = _measurement_status(
         separation,
         first.precision_p95_m,
@@ -338,31 +343,6 @@ def discover_conflict_observations(
                     )
                     if candidate is not None:
                         candidates.append(candidate)
-            else:
-                candidate_pairs = [nearest_points(first.line, second.line)]
-                for fraction in (0.25, 0.5, 0.75):
-                    first_seed = first.line.interpolate(fraction, normalized=True)
-                    candidate_pairs.append(
-                        (first_seed, nearest_points(first_seed, second.line)[1])
-                    )
-                    second_seed = second.line.interpolate(fraction, normalized=True)
-                    candidate_pairs.append(
-                        (nearest_points(first.line, second_seed)[0], second_seed)
-                    )
-                for first_point, second_point in candidate_pairs:
-                    candidate = _evaluate_candidate(
-                        first,
-                        second,
-                        first_point,
-                        second_point,
-                        exact=False,
-                        spatial_tolerance_m=spatial_tolerance_m,
-                        temporal_search_window_seconds=temporal_search_window_seconds,
-                        minimum_approach_seconds=minimum_approach_seconds,
-                        minimum_departure_seconds=minimum_departure_seconds,
-                    )
-                    if candidate is not None:
-                        candidates.append(candidate)
             if not candidates:
                 counters["insufficient_timing_or_observation_window"] += 1
                 continue
@@ -420,9 +400,29 @@ def cluster_conflict_zones(
         else:
             groups.append([observation])
     zones: list[ConflictZone] = []
+    def has_independent_pair_support(group: Sequence[ConflictZoneObservation]) -> bool:
+        """Require repeated evidence without reusing a single vehicle trajectory.
+
+        Two observations such as (A, B) and (B, C) are not two independent
+        movement-corridor observations: B alone can create both intersections.
+        A greedy maximal matching is sufficient here because the required
+        support is two disjoint vehicle pairs.
+        """
+        used: set[int] = set()
+        matched = 0
+        for row in sorted(group, key=lambda value: value.pair_key):
+            if row.vehicle_1_id in used or row.vehicle_2_id in used:
+                continue
+            used.update(row.pair_key)
+            matched += 1
+            if matched >= MINIMUM_INDEPENDENT_PAIR_SUPPORT:
+                return True
+        return False
+
+    supported_groups = [group for group in groups if has_independent_pair_support(group)]
     for number, group in enumerate(
         sorted(
-            groups,
+            supported_groups,
             key=lambda members: (
                 members[0].geometry_kind,
                 statistics.fmean(row.x_m for row in members),

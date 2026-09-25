@@ -140,7 +140,12 @@ def requeue_recoverable_failed_jobs(
     """
     with connection.transaction():
         run_filter = "AND run.id=%s" if run_id else ""
-        arguments: tuple[Any, ...] = (run_id,) if run_id else ()
+        recovery_errors = (
+            "%來源影片尚未有已確認的 physical time basis%",
+            "%觀測窗口尚未設定完整停走參數%",
+            "%Run status 不允許重算安全指標: queued%",
+        )
+        arguments: tuple[Any, ...] = recovery_errors + ((run_id,) if run_id else ())
         rows = connection.execute(
             f"""
             SELECT job.id AS job_id,job.run_id,job.source_video_artifact_id,
@@ -151,9 +156,9 @@ def requeue_recoverable_failed_jobs(
             WHERE job.status='failed' AND run.status='failed'
               AND project.status <> 'archived'
               AND (
-                  job.error_summary LIKE '%來源影片尚未有已確認的 physical time basis%'
-                  OR job.error_summary LIKE '%觀測窗口尚未設定完整停走參數%'
-                  OR job.error_summary LIKE '%Run status 不允許重算安全指標: queued%'
+                  job.error_summary LIKE %s
+                  OR job.error_summary LIKE %s
+                  OR job.error_summary LIKE %s
               )
               AND NOT (job.parameters ? '_automatic_recovery_of')
               {run_filter}

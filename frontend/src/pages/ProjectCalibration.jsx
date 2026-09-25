@@ -42,8 +42,8 @@ export default function ProjectCalibration() {
         <button type="button" onClick={() => navigate(`/sites/${siteId}?tab=projects`)} className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground">
           <ArrowLeft className="h-4 w-4" /> 專案影片
         </button>
-        <div className="mt-1 flex items-center gap-2"><Crosshair className="h-5 w-5 text-accent" /><h1 className="font-display text-2xl font-bold tracking-tight">Project Calibration v1</h1></div>
-        <p className="mt-1 text-xs text-muted-foreground">{state.calibration.project_name} · 每個 Project 永遠只有這一份 Calibration</p>
+        <div className="mt-1 flex items-center gap-2"><Crosshair className="h-5 w-5 text-accent" /><h1 className="font-display text-2xl font-bold tracking-tight">Camera Calibration</h1></div>
+        <p className="mt-1 text-xs text-muted-foreground">{state.calibration.project_name} · 此 Camera 的固定 homography</p>
       </div>
       {state.calibration.current_run_id && <Button variant="outline" onClick={() => navigate(`/sites/${siteId}/projects/${state.calibration.source_video_artifact_id}`)}>查看目前分析結果</Button>}
     </header>

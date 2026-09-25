@@ -279,8 +279,6 @@ def compute_all(
         analysis_root,
         "fhwa_ttc.py",
         *common,
-        "--conflict-zone-dir",
-        conflict_zone_directory,
         "--output-dir",
         ttc,
     )

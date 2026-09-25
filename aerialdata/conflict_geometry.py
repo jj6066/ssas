@@ -22,7 +22,7 @@ from conflict_point import observed_conflict_point
 from safety_lineage import physical_lineage
 
 
-METHOD = "qualified_pre_ttc_conflict_zone_link_v5"
+METHOD = "observed_vehicle_center_conflict_point_v6"
 DEFAULT_TOLERANCE_M = 1.0
 DEFAULT_WINDOW_SECONDS = 3.0
 DEFAULT_TEMPORAL_REFERENCE_SECONDS = 1.5
@@ -589,10 +589,14 @@ def publish_geometry(
 ) -> dict[str, Any]:
     if tolerance_m <= 0 or window_seconds <= 0 or temporal_reference_seconds <= 0:
         raise ValueError("幾何容許值與軌跡視窗必須大於 0")
-    prior, events = load_pre_ttc_zone_candidates(
+    # TTC v6 candidates are deliberately independent of Conflict Zone
+    # membership.  Conflict Point validity is established here from the
+    # persisted physical vehicle-centre paths around the TTC prediction; it
+    # must not be gated by, or inferred from, a Conflict Zone lineage.
+    prior, events = load_candidates(
         connection, run_id, window_seconds=window_seconds
     )
-    results = evaluate_pre_ttc_zone_candidates(
+    results = evaluate_candidates(
         events,
         tolerance_m=tolerance_m,
         temporal_reference_seconds=temporal_reference_seconds,
@@ -661,17 +665,15 @@ def publish_geometry(
         parameters = dict(prior.get("parameters") or {})
         parameters |= {
             "conflict_point_method": METHOD,
-            "position_semantics": "pre_ttc_qualified_conflict_zone_representative",
+            "position_semantics": "observed_vehicle_center_shared_location",
             "coordinate_reference": "canonical_vehicle_pose_v3",
             "conflict_point_tolerance_m": tolerance_m,
             "conflict_point_window_seconds": window_seconds,
             "temporal_reference_seconds": temporal_reference_seconds,
             "temporal_validity_semantics": "reported_separately_not_a_spatial_filter",
-            "geometry_calculation_order": "safety_track_then_conflict_zone_then_ttc",
+            "geometry_calculation_order": "safety_track_then_ttc_then_observed_conflict_point",
             "manual_review_dependency": False,
-            "conflict_zone_run_id": str(
-                prior["pre_ttc_conflict_zone_run"]["id"]
-            ),
+            "conflict_zone_dependency": False,
             "ttc_recalculated": False,
         }
         complete_summary = dict(prior.get("summary") or {}) | summary | {
@@ -699,7 +701,7 @@ def publish_geometry(
                 "conflict_point_geometry": result,
                 "ttc_position_semantics": prior_metadata.get("position_semantics")
                 or "predicted_collision_position",
-                "position_semantics": "pre_ttc_qualified_conflict_zone_representative",
+                "position_semantics": "observed_vehicle_center_shared_location",
                 "coordinate_reference": "canonical_vehicle_pose_v3",
             }
             point = published_coordinates(result)

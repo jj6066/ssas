@@ -2,6 +2,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import subprocess
+
+import report_artifacts
 from report_artifacts import build_html, generate_figures
 
 
@@ -166,3 +169,31 @@ def test_predicted_collision_points_use_backend_coordinates_and_wording(tmp_path
     assert "碰撞點 X/Y m" in text
     assert "7.25 / 18.50" in text
     assert "Conflict point 點位可用性" in text
+
+
+def test_libreoffice_conversion_uses_headless_vcl_without_display(
+    tmp_path: Path, monkeypatch
+) -> None:
+    source = tmp_path / "report.html"
+    source.write_text("<html><body>report</body></html>", encoding="utf-8")
+    captured: dict[str, object] = {}
+
+    monkeypatch.setenv("DISPLAY", ":99")
+    monkeypatch.setattr(report_artifacts.shutil, "which", lambda _: "/usr/bin/libreoffice")
+
+    def fake_run(command, **kwargs):
+        captured["command"] = command
+        captured["environment"] = kwargs["env"]
+        (tmp_path / "report.docx").write_bytes(b"docx")
+        return subprocess.CompletedProcess(command, 0, "", "")
+
+    monkeypatch.setattr(report_artifacts.subprocess, "run", fake_run)
+
+    result = report_artifacts._libreoffice_convert(source, tmp_path, "docx")
+
+    assert result == tmp_path / "report.docx"
+    environment = captured["environment"]
+    assert isinstance(environment, dict)
+    assert environment["SAL_USE_VCLPLUGIN"] == "svp"
+    assert "DISPLAY" not in environment
+    assert "--headless" in captured["command"]

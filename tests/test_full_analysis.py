@@ -5,7 +5,14 @@ from types import SimpleNamespace
 from unittest.mock import MagicMock, Mock, patch
 from uuid import uuid4
 
-from full_analysis import Pipeline, SAFETY_ANALYSIS_METHODS, run_full_analysis
+from full_analysis import (
+    CONFLICT_POINT_GEOMETRY_ORDER,
+    CONFLICT_POINT_METHOD,
+    Pipeline,
+    SAFETY_ANALYSIS_METHODS,
+    has_current_conflict_point_policy,
+    run_full_analysis,
+)
 from fhwa_drac import METHOD as DRAC_METHOD
 from fhwa_mdrac import METHOD as MDRAC_METHOD
 from fhwa_pet import METHOD as PET_METHOD
@@ -17,6 +24,32 @@ from video_tgap import METHOD as TGAP_METHOD
 
 
 class FullAnalysisEntrypointTest(unittest.TestCase):
+    def test_audit_accepts_zone_independent_conflict_point_policy(self) -> None:
+        self.assertTrue(
+            has_current_conflict_point_policy(
+                {
+                    "conflict_point_method": CONFLICT_POINT_METHOD,
+                    "coordinate_reference": "canonical_vehicle_pose_v3",
+                    "conflict_point_tolerance_m": 1.0,
+                    "conflict_zone_dependency": False,
+                    "geometry_calculation_order": CONFLICT_POINT_GEOMETRY_ORDER,
+                }
+            )
+        )
+
+    def test_audit_rejects_conflict_zone_dependent_policy(self) -> None:
+        self.assertFalse(
+            has_current_conflict_point_policy(
+                {
+                    "conflict_point_method": CONFLICT_POINT_METHOD,
+                    "coordinate_reference": "canonical_vehicle_pose_v3",
+                    "conflict_point_tolerance_m": 1.0,
+                    "conflict_zone_dependency": True,
+                    "geometry_calculation_order": CONFLICT_POINT_GEOMETRY_ORDER,
+                }
+            )
+        )
+
     def test_run_full_analysis_constructs_and_runs_one_pipeline(self) -> None:
         run_id = uuid4()
         analysis_root = Path("/analysis")
@@ -170,6 +203,8 @@ class FullAnalysisSafetyPipelineTest(unittest.TestCase):
         value._publish_safety_result = Mock()
         value._current_conflict_matches_physical_source = Mock(return_value=True)
         value._current_zone_matches_physical_source = Mock(return_value=True)
+        value._current_conflict_policy_available = Mock(return_value=True)
+        value._current_metric_available = Mock(return_value=True)
         value.python_command = Mock()
         return value
 
@@ -234,6 +269,14 @@ class FullAnalysisSafetyPipelineTest(unittest.TestCase):
                 "1.0",
             ),
         )
+
+    def test_resumed_pipeline_restores_durable_safety_audit_inputs(self) -> None:
+        pipeline = self.pipeline()
+
+        pipeline._ensure_safety_audit_inputs()
+
+        pipeline._export_normalized_tracks.assert_called_once_with()
+        pipeline._export_physical_kinematics.assert_called_once_with()
 
     def test_completed_legacy_candidate_is_recomputed_from_physical_source(self) -> None:
         pipeline = self.pipeline()

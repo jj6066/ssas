@@ -32,8 +32,6 @@ def compute(
         source["fps"],
         "--grid-meters",
         source["grid_meters"],
-        "--conflict-zone-dir",
-        conflict_zone_directory,
         "--output-dir",
         output / "ttc",
     )

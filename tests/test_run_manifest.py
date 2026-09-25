@@ -49,6 +49,22 @@ class RunManifestSchemaTest(unittest.TestCase):
         errors = validate_manifest(manifest, SCHEMA)
         self.assertTrue(any("duplicate name 'geocord'" in error for error in errors), errors)
 
+    def test_aerial_replay_stage_and_video_artifact_are_valid(self) -> None:
+        manifest = copy.deepcopy(EXAMPLE)
+        stage = copy.deepcopy(manifest["stages"][1])
+        stage.update({"name": "aerial_replay", "sequence": 7})
+        manifest["stages"].append(stage)
+        artifact = copy.deepcopy(manifest["artifacts"][0])
+        artifact.update({
+            "artifact_id": "aerial-replay-video-1",
+            "type": "aerial_replay_video",
+            "stage": "aerial_replay",
+            "storage_key": "hls/site/run/aerial-replay.mp4",
+            "mime": "video/mp4",
+        })
+        manifest["artifacts"].append(artifact)
+        self.assertEqual(validate_manifest(manifest, SCHEMA), [])
+
     def test_approved_run_requires_approved_qa(self) -> None:
         manifest = copy.deepcopy(EXAMPLE)
         manifest["status"] = "approved"

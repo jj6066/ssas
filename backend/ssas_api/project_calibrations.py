@@ -1,4 +1,4 @@
-"""Project-owned Calibration v1 API with optimistic concurrency control."""
+"""Camera-owned single Calibration API, addressed through a Project."""
 
 from __future__ import annotations
 
@@ -100,7 +100,7 @@ def _project_calibration(cursor: Any, user_id: UUID, project_id: UUID, *, lock: 
                project.current_run_id,project.pending_run_id,project.analysis_stale,
                project.calibration_id,project.name AS project_name,
                site.workspace_id,member.role AS membership_role,
-               calibration.camera_id,calibration.project_id AS calibration_project_id,
+               calibration.camera_id,
                calibration.version,calibration.status AS calibration_status,
                calibration.image_control_points,calibration.geographic_control_points,
                calibration.lt_image_x,calibration.lt_image_y,
@@ -134,8 +134,8 @@ def _project_calibration(cursor: Any, user_id: UUID, project_id: UUID, *, lock: 
     row = cursor.fetchone()
     if not row:
         raise HTTPException(status_code=404, detail="找不到 Project，或您沒有存取權限")
-    if row["calibration_project_id"] != project_id or row["version"] != 1:
-        raise HTTPException(status_code=409, detail="Project 尚未完成唯一 Calibration v1 遷移")
+    if row["version"] != 1:
+        raise HTTPException(status_code=409, detail="Camera 尚未完成唯一 Calibration v1 遷移")
     return row
 
 
@@ -145,11 +145,11 @@ def _calibration_response(cursor: Any, row: dict) -> dict:
         SELECT id,status,output_artifact_id,analysis_job_id,run_id,error_summary,
                queued_at,started_at,finished_at,heartbeat_at
         FROM core.calibration_job
-        WHERE project_id=%s
+        WHERE camera_id=%s
         ORDER BY queued_at DESC,id DESC
         LIMIT 1
         """,
-        (row["project_id"],),
+        (row["camera_id"],),
     )
     latest_job = cursor.fetchone()
     cursor.execute(
@@ -246,18 +246,18 @@ def register_project_calibration_routes(
                 """
                 SELECT id,status,queued_at,started_at,heartbeat_at,lease_expires_at
                 FROM core.calibration_job
-                WHERE project_id=%s AND status IN ('queued','processing')
+                WHERE camera_id=%s AND status IN ('queued','processing')
                 ORDER BY queued_at DESC
                 LIMIT 1
                 """,
-                (project_id,),
+                (row["camera_id"],),
             )
             active_calibration_job = cursor.fetchone()
             if active_calibration_job:
                 raise HTTPException(
                     status_code=409,
                     detail={
-                        "message": "此 Project 的 Calibration 正在轉換中",
+                        "message": "此 Camera 的 Calibration 正在轉換中",
                         "job": jsonable_encoder(active_calibration_job),
                     },
                 )

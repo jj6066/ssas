@@ -1,6 +1,1534 @@
 # AI-SSAS Codex handoff
 
-Last updated: 2026-09-22 Asia/Taipei (frontend aerial Artifact error-state contract)
+Last updated: 2026-09-24 Asia/Taipei (frontend Project-analysis lock/progress work; backend upload, report, and aerial-HLS issues diagnosed)
+
+## Daily record — 2026-09-25 (end-of-day aerial replay pipeline handoff)
+
+### Status
+
+The backend aerial replay pipeline and its manifest contract are implemented,
+verified, and loaded by the active analysis worker. The selected retry Job
+`8d480ff4-6f29-405d-8fc2-102ec189d0b0` and its Run
+`1f6e3cd8-4cb0-4989-a58c-a17e70ab8e95` remain failed from the earlier manifest
+schema error; they were intentionally not requeued or manually finalized.
+
+### Previous-day carry-over
+
+The complete-analysis pipeline produced tracking overlay HLS but had no
+reliable bird's-eye replay stage or registered `aerial_replay_hls` Artifact.
+The API already supported valid registered aerial HLS paths, so the missing
+work was a backend renderer, managed HLS publication, Artifact registration,
+and final audit requirement.
+
+### Today's objective
+
+Implement and activate a calibration-based aerial replay Artifact pipeline,
+then repair any pipeline-contract failure it exposed without modifying the
+frontend or inventing a retry outcome.
+
+### Completed work
+
+- Added `aerialdata/aerial_replay.py`: it reads only the Run's verified
+  `tracking.normalized_track_sample` calibrated positions, maps them with the
+  active Calibration grid scale onto its aerial map, and produces one MP4 frame
+  per source frame.
+- Added the resumable `aerial_replay` pipeline stage after tracking
+  verification. It atomically replaces replay MP4/HLS outputs on recovery,
+  validates the HLS VOD through the existing publisher, and registers
+  `aerial_replay_video` plus `aerial_replay_hls` with a managed
+  `/hls/<casename>/<run-id>/aerial/index.m3u8` path.
+- Added `aerial_replay_hls` as a required final-audit Artifact and recorded
+  replay in Run Manifest generation/runtime health checks.
+- Diagnosed the 21:24 failure: HLS and both aerial replay Artifact rows were
+  successfully produced, but Run Manifest validation rejected the newly added
+  stage/type because its schema enums had not been updated.
+- Added `aerial_replay` to permitted manifest stage names/stages and
+  `aerial_replay_video` to permitted Artifact types, with schema regression
+  coverage.
+- Restarted `ssas-analysis-worker.service` after each verified source update;
+  it is active and now loads the renderer and manifest correction.
+
+### Code/data/service changes
+
+- Added `aerialdata/aerial_replay.py` and `tests/test_aerial_replay.py`.
+- Changed `aerialdata/full_analysis.py`,
+  `aerialdata/contracts/run-manifest.schema.json`,
+  `tests/test_run_manifest.py`, and `workers/analysis_healthcheck.py`.
+- The analysis worker was restarted. No frontend, API stream contract,
+  PostgreSQL schema/data/result, Nginx, SUMO, or existing media file was
+  changed deliberately. No Job/Run was requeued, reset, deleted, or marked
+  successful.
+
+### Verification evidence
+
+- Renderer/HLS/pipeline/API-route focused tests: 28 passed before the schema
+  repair.
+- Manifest/replay/HLS/pipeline focused tests: 27 passed after the repair.
+- `./deploy/ssas-backend.sh --verify`: 378 passed; analysis runtime healthcheck
+  passed.
+- `git diff --check`: passed.
+- Read-only PostgreSQL inspection confirms the failed Run has available
+  `aerial_replay_video` and `aerial_replay_hls` Artifacts; its HLS playlist is
+  `/var/lib/nginx/hls/site-4eaa3e31/1f6e3cd8-4cb0-4989-a58c-a17e70ab8e95/aerial/index.m3u8`.
+
+### Known issues and risks
+
+- Job `8d480ff4-6f29-405d-8fc2-102ec189d0b0` and Run
+  `1f6e3cd8-4cb0-4989-a58c-a17e70ab8e95` remain failed because the old attempt
+  encountered the now-fixed schema error. The source repair does not publish a
+  Run Manifest retroactively.
+- A same-Run retry must use the established safe recovery workflow. Do not
+  manually create a manifest, mark the Job/Run successful, or infer success
+  from the existing HLS files.
+
+### Next ordered tasks
+
+1. Obtain explicit direction before requeueing the failed Run through the
+   safe same-Run recovery workflow.
+2. After terminal success, verify `run_manifest`, final audit, authenticated
+   Artifact API `aerial_replay_hls.stream_path`, playlist/segments, and the
+   Analysis Overview playback.
+3. Keep the frontend unchanged: it must consume only the registered API path
+   and retain an honest unpublished state when absent.
+
+### Restrictions for the next session
+
+- Backend-only: do not edit `frontend/src`, `frontend/public`, or
+  `frontend/dist`.
+- Do not restore a SUMO/network replay path; bird's-eye media must use active
+  Calibration geometry and verified calibrated tracking positions.
+- Do not retry, reset, delete, or manually finalize the failed Job/Run without
+  explicit user authorization for that recovery action.
+
+## Daily record — 2026-09-25 (aerial replay manifest schema repair)
+
+### Status
+
+The 21:24 analysis attempt for Run `1f6e3cd8-4cb0-4989-a58c-a17e70ab8e95`
+correctly rendered and published the aerial replay media, but failed only when
+validating its Run Manifest because the versioned schema did not permit the
+new `aerial_replay` stage and `aerial_replay_video` Artifact type. That schema
+gap is repaired and the analysis worker has been restarted. The failed Job
+`8d480ff4-6f29-405d-8fc2-102ec189d0b0` was not requeued automatically.
+
+### Previous-day carry-over
+
+The newly implemented aerial replay pipeline creates a calibrated tracked MP4,
+converts it to managed HLS, registers `aerial_replay_hls`, and requires that
+Artifact before final audit. The manifest schema remained on its prior enum set.
+
+### Today's objective
+
+Make the Run Manifest contract recognize the already-implemented aerial replay
+pipeline outputs, without changing existing calculated results or retrying a
+failed Job without a deliberate recovery decision.
+
+### Completed work
+
+- Added `aerial_replay` to the permitted manifest stage names and Artifact
+  stages.
+- Added `aerial_replay_video` to the permitted manifest Artifact types.
+- Added a schema regression test proving a manifest containing both values is
+  accepted.
+- Restarted `ssas-analysis-worker.service`; it is active and loads the schema
+  correction.
+- Read-only PostgreSQL verification confirms the failed Run already has
+  available `aerial_replay_video` and `aerial_replay_hls` Artifacts alongside
+  its tracking, report, and safety Artifacts. The missing item is the manifest,
+  not the HLS media or HLS Artifact registration.
+
+### Code/data/service changes
+
+- Changed `aerialdata/contracts/run-manifest.schema.json` and
+  `tests/test_run_manifest.py`.
+- Restarted the analysis worker. No frontend, API contract, schema migration,
+  database result/data, Nginx, or media file was changed by this repair.
+- No failed Job or Processing Run was requeued, reset, or deleted.
+
+### Verification evidence
+
+- Focused manifest/replay/HLS/pipeline tests: 27 passed.
+- `./deploy/ssas-backend.sh --verify`: 378 passed; runtime healthcheck passed.
+- `git diff --check`: passed.
+- Read-only PostgreSQL check: Job and Run remain `failed`, while both aerial
+  replay Artifact types are available for Run
+  `1f6e3cd8-4cb0-4989-a58c-a17e70ab8e95`.
+
+### Known issues and risks
+
+- The failed Run cannot receive a Run Manifest or terminal success merely from
+  this source correction; it needs an explicitly selected same-Run recovery or
+  other approved retry workflow.
+- Do not manually mark its Job/Run successful or fabricate a manifest outside
+  the pipeline's normal validation/publication path.
+
+### Next ordered tasks
+
+1. Decide whether to requeue this same failed Run through the established safe
+   recovery workflow.
+2. After a successful retry, verify `run_manifest`, the final audit, the
+   authenticated Artifact API `stream_path`, and HLS playlist segments.
+3. Confirm the authenticated Analysis Overview consumes only the returned
+   `aerial_replay_hls.stream_path`.
+
+### Restrictions for the next session
+
+- Backend-only. Do not modify frontend source, generated assets, or infer an
+  aerial HLS URL in the frontend.
+- Keep the replay derived solely from active Calibration geometry and verified
+  calibrated tracked positions; do not restore SUMO/network replay.
+- Do not retry, reset, delete, or manually finalize the failed Job/Run without
+  an explicit recovery instruction.
+
+## Daily record — 2026-09-25 (aerial replay HLS Artifact pipeline implemented)
+
+### Status
+
+The complete-analysis source now generates a calibrated bird's-eye replay MP4,
+publishes it as HLS, registers `aerial_replay_hls`, and requires that Artifact
+in the final pipeline audit. Source verification is complete and
+`ssas-analysis-worker.service` has been restarted successfully, so future Jobs
+load this pipeline.
+
+### Previous-day carry-over
+
+The tracking overlay MP4/HLS was published by `track_oc`, but the pipeline had
+no stage that rendered calibrated tracked positions onto the Calibration aerial
+map or registered the API-consumed `aerial_replay_hls` Artifact.
+
+### Today's objective
+
+Implement the missing backend-only aerial replay Artifact pipeline without
+restoring SUMO/network replay or changing the frontend Artifact API contract.
+
+### Completed work
+
+- Added `aerialdata/aerial_replay.py`, which reads only the Run's verified
+  `tracking.normalized_track_sample` calibrated positions, maps ground metres
+  using the active Calibration grid scale, and writes one bird's-eye MP4 frame
+  per source-video frame on the active Calibration aerial map.
+- Added the resumable `aerial_replay` pipeline stage after track verification.
+  It atomically replaces the MP4/HLS outputs on retry, validates the HLS output
+  through the existing `video_hls.py` publisher, and records both replay MP4
+  and HLS Artifacts.
+- Registered `aerial_replay_hls` with its stored, traversal-safe
+  `/hls/<casename>/<run-id>/aerial/index.m3u8` `metadata.path_url`.
+- Added `aerial_replay_hls` to the final artifact audit and added the replay
+  stage to the Run Manifest and runtime healthcheck inputs.
+- Added renderer regression tests for calibrated pixel conversion and source
+  frame-count preservation.
+
+### Code/data/service changes
+
+- Changed `aerialdata/full_analysis.py` and `workers/analysis_healthcheck.py`.
+- Added `aerialdata/aerial_replay.py` and `tests/test_aerial_replay.py`.
+- No frontend, API contract, database schema/data, Nginx, or SUMO component was
+  changed. No existing Run was requeued or modified. The analysis worker was
+  restarted after verification and is active.
+
+### Verification evidence
+
+- Focused replay/HLS/pipeline/API-route tests: 28 passed.
+- `workers/analysis_healthcheck.py`: passed.
+- `./deploy/ssas-backend.sh --verify`: 377 passed; runtime healthcheck passed.
+- `git diff --check`: passed.
+
+### Known issues and risks
+
+- Existing already-completed Runs are intentionally not backfilled by this
+  source change. A deliberate same-Run recovery or a new analysis Job is
+  required to publish their new replay Artifact.
+- The HLS Artifact is published only after the completed playlist exists; a
+  failed rendering/transcode leaves the stage failed and prevents final audit.
+
+### Next ordered tasks
+
+1. Run one explicitly selected analysis/recovery, then verify its registered
+   `aerial_replay_hls` API `stream_path`, playlist/segments, and final audit.
+2. Confirm the authenticated Analysis Overview loads the API-returned stream
+   path; do not add a frontend fallback.
+
+### Restrictions for the next session
+
+- Backend-only. Do not modify frontend source, generated assets, or the
+  API-only aerial stream contract.
+- Render from the active Calibration aerial map and verified calibrated tracked
+  positions only; do not restore a SUMO/network replay path.
+- Do not mark a Run successful unless its `aerial_replay_hls` Artifact is
+  available with a valid managed `/hls/.../index.m3u8` path.
+
+## Daily record — 2026-09-24 (deferred aerial replay Artifact pipeline repair)
+
+### Status
+
+No implementation was made for this item. Source inspection confirms that the
+complete-analysis pipeline publishes the tracking overlay MP4/HLS but does not
+yet reliably create the required bird's-eye replay Artifact
+`aerial_replay_hls`. This is a backend pipeline gap, not a frontend issue.
+
+### Previous-day carry-over
+
+The Analysis Overview consumes an aerial replay only from the registered Run
+Artifact API path. A missing `aerial_replay_hls.stream_path` must remain an
+honest unpublished state; it must never be inferred in the frontend.
+
+### Today's objective
+
+Identify whether the bird's-eye replay requirement is already implemented in
+the current full-analysis pipeline and, if not, record the exact backend work
+for the next session.
+
+### Completed work
+
+- Inspected `aerialdata/full_analysis.py`, `track_oc.py`, `video_hls.py`, the
+  Artifact API whitelist, and related tests.
+- Confirmed `aerial_replay_hls` is accepted by the Artifact API, but the
+  normal pipeline currently creates only tracking overlay media/HLS and does
+  not register the aerial HLS Artifact.
+
+### Code/data/service changes
+
+- Documentation and source inspection only for this deferred item.
+- No pipeline, worker, database, frontend, Nginx, or media change was made.
+
+### Verification evidence
+
+- The pipeline's tracking stage supplies `--hls-output` for tracking media.
+- The final Artifact audit currently requires `tracking_overlay_video` and
+  report/safety Artifacts, but not `aerial_replay_hls`.
+- `backend/ssas_api/run_artifacts.py` already whitelists
+  `aerial_replay_hls` for an API-returned HLS stream path when its registered
+  metadata is valid.
+
+### Known issues and risks
+
+- An analysis cannot truthfully make the Analysis Overview's bird's-eye pane
+  available until the aerial MP4, HLS playlist, and Artifact registration are
+  all complete.
+- Do not add a frontend path fallback or construct a playlist URL from a Run
+  ID, case name, or filename.
+
+### Next ordered tasks
+
+1. Render a bird's-eye MP4 from tracked, calibrated vehicle positions using
+   the active Calibration homography.
+2. Convert that MP4 through `video_hls.py` to an `index.m3u8` playlist under
+   the managed HLS root.
+3. Register one available `storage.artifact` of type `aerial_replay_hls` with
+   a valid `metadata.path_url` pointing to that playlist.
+4. Require `aerial_replay_hls` in final Artifact audit before the Run can be
+   marked successful; add focused tests and run an end-to-end worker check.
+
+### Restrictions for the next session
+
+- Backend-only. Do not modify frontend source, generated frontend assets, or
+  the API-only aerial-stream contract.
+- Use the Calibration homography and tracked positions; do not restore any
+  SUMO/network replay path.
+- Publish the Artifact only after the playlist exists and has a valid,
+  traversal-safe `/hls/.../index.m3u8` `metadata.path_url`.
+
+## Daily record — 2026-09-24 (report conversion repair, cleanup status, and API note)
+
+### Status
+
+LibreOffice report conversion was repaired for the headless analysis worker and
+the worker was restarted. The failed Project cleanup for
+`67fa5875-80c8-49c6-9ba9-97f321419ddb` is not complete: long deletion
+transactions were deliberately terminated before commit after unexpectedly
+slow physical-tracking cleanup. No partial deletion was committed.
+
+### Previous-day carry-over
+
+A newly uploaded Project completed its analysis stages but failed in report
+generation because LibreOffice attempted to open an X11 display. The browser
+must refresh to load its current Job polling bundle.
+
+### Today's objective
+
+Repair headless report conversion, document the frontend API contract, and
+remove the failed Project only through a safe, verifiably complete database
+operation.
+
+### Completed work
+
+- Replaced LibreOffice's X11 `gen` VCL setting with headless `svp`, removed
+  inherited `DISPLAY`, and selected explicit Writer DOCX/PDF export filters.
+- Added report-converter environment regression coverage; focused report plus
+  full-analysis tests passed (17 tests), runtime healthcheck passed, and an
+  isolated no-display DOCX/PDF smoke conversion succeeded.
+- Restarted `ssas-analysis-worker.service`; it reported active.
+- Added root `api.md`, a Chinese frontend-facing summary of authentication,
+  Project upload, explicit analysis start, Job polling, result, Run, and
+  health APIs.
+- Attempted Project cleanup revealed slow existing physical-tracking foreign
+  key cleanup. All attempts were terminated before commit; the Project is
+  still present. Two targeted cleanup indexes were created:
+  `tracking.physical_track_sample(run_id)` and
+  `tracking.safety_track_qualification(run_id)`.
+
+### Code/data/service changes
+
+- Changed `aerialdata/report_artifacts.py` and
+  `tests/test_report_artifacts.py`.
+- Added `api.md`.
+- Added the two PostgreSQL cleanup indexes above; no API contract, frontend,
+  Nginx, or completed analysis result was changed.
+
+### Verification evidence
+
+- `pytest tests/test_report_artifacts.py tests/test_full_analysis.py -q`: 17
+  passed.
+- `workers/analysis_healthcheck.py`: passed.
+- Actual isolated LibreOffice conversion with no `DISPLAY` created both DOCX
+  and PDF files.
+- `git diff --check`: passed.
+
+### Known issues and risks
+
+- Do not claim Project `67fa5875-80c8-49c6-9ba9-97f321419ddb` or its Run
+  `48a73b25-3ee8-4dc9-918a-ec67db56936e` deleted until a post-commit database
+  query proves their absence.
+- The current deletion path is too slow for ordinary cleanup despite its small
+  row count; inspect its execution plan and remaining foreign-key indexes
+  before another destructive retry.
+
+### Next ordered tasks
+
+1. Diagnose the exact slow physical-tracking cleanup query with PostgreSQL
+   execution-plan evidence.
+2. Delete the failed Project transactionally and verify Project, Run, Job,
+   stage, and Artifact row absence after commit.
+3. Re-upload the replacement Project video and let the normal upload workflow
+   issue the analysis request.
+
+### Restrictions for the next session
+
+- Do not leave an active destructive transaction running without an explicit
+  completion or rollback outcome.
+- Do not use table-wide `TRUNCATE`, disable foreign keys, or delete shared
+  Site/Camera/Calibration data to accelerate Project cleanup.
+- Do not modify frontend source or generated frontend assets.
+
+## Daily record — 2026-09-24 (headless LibreOffice report conversion repair)
+
+### Status
+
+The analysis worker's report conversion is repaired and the worker has been
+restarted. The failed Job `aef3d807-25dd-4129-bb83-d016266101a5` remains
+failed; it was not automatically requeued.
+
+### Previous-day carry-over
+
+A newly created Project successfully queued and ran complete analysis, but
+failed only at report generation because LibreOffice attempted to use X11 from
+the systemd worker environment.
+
+### Today's objective
+
+Make DOCX and PDF report conversion reliably headless in the analysis worker,
+without changing frontend behavior or automatically repeating a failed Run.
+
+### Completed work
+
+- Diagnosed the root cause: the report converter forced LibreOffice's `gen`
+  VCL plugin, which requires an X11 `DISPLAY`.
+- Changed report conversion to remove inherited `DISPLAY`, use the headless
+  `svp` VCL plugin, and select explicit Writer DOCX/PDF export filters.
+- Added regression coverage for the isolated converter environment.
+- Restarted `ssas-analysis-worker.service`; it reported `active` after the
+  restart.
+
+### Code/data/service changes
+
+- Changed `aerialdata/report_artifacts.py` and
+  `tests/test_report_artifacts.py`.
+- No frontend, database schema, API contract, Nginx, or result row changed.
+- No failed Job or Processing Run was retried or deleted.
+
+### Verification evidence
+
+- Focused report plus full-analysis tests: 17 passed.
+- `workers/analysis_healthcheck.py`: passed.
+- A real no-`DISPLAY` smoke conversion using `svp` and isolated XDG paths
+  produced both DOCX and PDF files.
+- `git diff --check` passed.
+
+### Known issues and risks
+
+- The failed Job must be deliberately requeued only after confirming its
+  existing Run's publication state; do not blindly create a duplicate Run.
+- Browser sessions that still issue high-frequency Project-result requests
+  have an older frontend bundle loaded. A browser refresh loads the current
+  one-minute polling behavior; no frontend change is part of this repair.
+
+### Next ordered tasks
+
+1. Inspect the failed Run's current rows and stage state.
+2. Requeue that same Run under the existing safe recovery workflow.
+3. Confirm report-artifact generation completes and the Job reaches a terminal
+   succeeded state.
+
+### Restrictions for the next session
+
+- Keep LibreOffice conversion headless and independent of X11/desktop state.
+- Do not automatically retry failed analysis Jobs solely because worker source
+  changed.
+- Do not modify frontend source or generated frontend assets.
+
+## Daily record — 2026-09-24 (failed draft Project database cleanup)
+
+### Status
+
+The user-authorized database cleanup for failed draft Project
+`597eaee9-32c7-482e-b89e-9d5adfccf700` is complete. The Project and all of
+its database-only dependent rows were deleted; its shared Camera Calibration
+was retained.
+
+### Previous-day carry-over
+
+The current Camera model has one active Calibration/homography shared by its
+Projects. A failed newly created Project must not delete that shared record.
+
+### Today's objective
+
+Remove the failed Project's database records without affecting shared Site,
+Camera, Calibration, or any other Project.
+
+### Completed work
+
+- Read-only inventory confirmed the Project was a draft with no Processing
+  Run, analysis Job, or Calibration Job.
+- Deleted the Project in one PostgreSQL transaction.
+- The database cascade removed its one video asset and two Project Artifacts.
+
+### Code/data/service changes
+
+- Deleted only the specified Project and its database dependencies.
+- No source, schema, migration, service, Nginx, shared Calibration, or
+  filesystem media was changed.
+
+### Verification evidence
+
+- PostgreSQL reported `DELETE 1` and committed successfully.
+- Post-commit checks confirm zero remaining Project, video-asset, Artifact,
+  and Processing Run rows for the UUID.
+- The shared Calibration `1fb99da0-675f-4a3b-89b9-645cd4011f04` still exists.
+
+### Known issues and risks
+
+- This was database-only cleanup. Any orphaned on-disk upload files were not
+  inspected or removed.
+
+### Next ordered tasks
+
+1. Recreate/upload the Project only when a replacement source video and
+   calibration workflow are ready.
+2. If storage reclamation is needed later, inspect Project-specific media
+   paths first and remove only confirmed orphan files under a separate
+   authorization.
+
+### Restrictions for the next session
+
+- Do not delete shared Site, Camera, or Calibration rows when removing a
+  Project.
+- Keep Project cleanup transactional and verify dependent-row absence after
+  commit.
+
+## Daily record — 2026-09-24 (frontend-triggered analysis interaction)
+
+### Status
+
+The SSAS frontend and local backend source now implement the agreed workflow:
+the frontend requests a Project analysis only after its own Calibration/upload
+decision, and the backend queues durable work and writes results. The built
+frontend is ready. The live API already serves the authenticated POST route,
+but an administrator restart is still required to load this entry's tightened
+role check and current v4/v6 Job metadata.
+
+### Previous-day carry-over
+
+The local API had `POST /api/projects/{project_id}/analysis`, and Calibration
+completion no longer auto-enqueued analysis. The frontend had not called that
+route, so neither an initial Calibration completion nor a later video upload
+could initiate analysis through the agreed contract.
+
+### Today's objective
+
+Connect the Project Calibration/upload frontend workflow to the authenticated
+analysis API without reintroducing backend-driven automatic enqueue.
+
+### Completed work
+
+- After a Calibration Job succeeds, the Project Calibration page requests
+  `POST /api/projects/{project_id}/analysis` once when the Project has no
+  current/pending Run.
+- A newly uploaded later video checks the shared Camera Calibration. When it
+  is active, the frontend stays on the Project list and immediately requests
+  its one analysis Job; the thumbnail/result link remains disabled until the
+  Job completes. It opens the Calibration page only when the homography is not
+  active. Existing non-stale Project results are not requeued merely by
+  reopening the Calibration page.
+- A recalibrated Project with `analysis_stale=true` is eligible for one new
+  frontend-triggered analysis request.
+- While Calibration or complete analysis is queued/running, the Calibration
+  page disables point editing, clearing, and **儲存並轉換**. It re-enables only
+  after the Job reaches a terminal state (including a displayed failure).
+- A Job created in this browser is polled through
+  `GET /api/analysis-jobs/{id}`. A Job created in another tab/browser is still
+  detected through `pending_run_id`; the backend Project lock remains the
+  authoritative cross-session duplicate-prevention mechanism. An otherwise
+  idle Calibration page refreshes its shared state every 30 seconds so it also
+  becomes disabled without requiring a failed click.
+- During complete analysis, the frontend polls once per minute until it reads a
+  terminal Job state, then re-enables the relevant controls. It does not infer
+  timing from duration, FPS, or frame count.
+- A new Project's locked thumbnail now presents a high-contrast analysis card:
+  an indeterminate cyan pulse until stages arrive, then checkpoint progress and
+  the current stage. A terminal failure uses the existing error presentation,
+  not a perpetual spinner.
+- Fixed Project deletion UI error `Unexpected end of JSON input`: the shared
+  frontend API client now returns `null` for HTTP 204/205 without attempting
+  JSON parsing. Project archive remains a backend-owned operation.
+- New same-site Project upload now checks the shared Calibration: when active,
+  it stays on the Project list and POSTs analysis directly; only a non-active
+  Calibration redirects to the Calibration page. The thumbnail/result entry is
+  locked while the new Project is checking, queued, or running.
+- The API source now restricts analysis-start requests to owner/admin/analyst
+  members and aligns newly queued Job metadata with
+  `full-analysis-v4-physical-no-sumo` and the v6 zone-independent Conflict
+  Point policy.
+- Renamed the Calibration page's copy to describe the Camera's fixed
+  homography rather than the retired Project-owned Calibration invariant.
+
+### Code/data/service changes
+
+- Changed `frontend/src/components/sites/SiteCalibrationTab.jsx`,
+  `frontend/src/components/sites/SiteProjectsTab.jsx`,
+  `frontend/src/pages/ProjectCalibration.jsx`,
+  `backend/ssas_api/analysis_jobs.py`, `backend/ssas_api/main.py`, and the
+  current analysis-job metadata test.
+- Rebuilt `frontend/dist` under the user's explicit frontend authorization.
+- No database schema, database result, Nginx configuration, or Worker service
+  configuration was changed.
+
+### Verification evidence
+
+- `./deploy/ssas-backend.sh --verify`: 372 passed; analysis runtime healthcheck
+  passed.
+- Frontend `npm run lint` and production Vite build passed.
+- Focused backend API helper tests: 13 passed.
+- `git diff --check` passed.
+- Live unauthenticated POST to the registered analysis route returns HTTP 401;
+  `/api/health` returns HTTP 200 with database `ssas`.
+- Frontend lint/build passed after the one-minute polling, locked-thumbnail,
+  direct-new-Project POST, and analysis pulse-card changes.
+
+### Known issues and risks
+
+- `sudo -n systemctl restart ssas-api.service` requires an administrator
+  password in this session. Until that restart, the already-running API has
+  the route but not this entry's latest source-level role check and v4/v6
+  metadata constants.
+- The first real authenticated Project flow remains to be exercised after API
+  reload. Do not use the historical failed Songshan Run as a blind retry test.
+- Diagnosed 2026-09-24 live upload/analysis failures; do not treat a frontend
+  spinner as evidence of a running worker:
+  - Initial `songshan12.mp4` upload failed before Project creation because
+    `analysis_jobs.create_project_upload()` queried unqualified `status` after
+    joining Camera and Calibration (`AmbiguousColumn`). Backend fix: qualify
+    Camera and Calibration columns.
+  - A subsequent upload successfully created a Project, but its analysis POST
+    initially failed because source queried nonexistent
+    `calibration.homography_image_to_ground`; schema uses
+    `calibration.homography_matrix`.
+  - Once that API issue was corrected/restarted by the backend owner, an
+    analysis Job was claimed and later failed at report conversion because
+    LibreOffice was invoked without a usable headless/display configuration
+    (`soffice.bin X11 error: Can't open display`).
+  - The current `songshan14` Run started normally and is producing the
+    tracking HLS playlist and segments. The Analysis Overview right pane needs
+    `aerial_replay_hls`, not `tracking_overlay_hls`. Its required aerial HLS
+    Artifact is not produced or registered: `video_hls.py` is preflighted but
+    no aerial replay generation/publication stage is called by
+    `FullAnalysis.run()`.
+
+### Next ordered tasks
+
+1. From an administrator terminal, restart `ssas-api.service`.
+2. Verify owner/admin/analyst POST returns HTTP 202 with exactly `project_id`,
+   `run_id`, `analysis_job_id`, and `status=queued`; verify unauthorized role
+   receives 403 and incomplete Calibration/source-video conditions return 409.
+3. In the UI, exercise one new Project through Calibration completion and one
+   later same-site video upload; confirm each starts exactly one Job and that
+   `GET /api/analysis-jobs/{id}` progresses through queued, running, and a
+   terminal state. Confirm save/convert remains disabled for that whole
+   interval; repeat from a second session and confirm it receives 409 while
+   the first Project Job is active.
+4. Backend owner: add the missing aerial replay pipeline stage: render the
+   homography-based bird's-eye MP4, convert it to HLS, and publish one
+   `aerial_replay_hls` Artifact with valid `metadata.path_url`. Verify the
+   Analysis Overview right player receives it through `/api/runs/{run_id}/artifacts`.
+5. Backend owner: fix headless LibreOffice report conversion, then retry a
+   clean Project Run and verify terminal failure state is surfaced by the
+   frontend rather than an indefinite spinner.
+
+### Restrictions for the next session
+
+- Keep the frontend as the trigger of analysis intent. Do not restore implicit
+  Calibration-success auto-enqueue.
+- Do not modify SSAS backend source, API contracts, database, workers, or
+  services unless the user separately provides the backend change; the backend
+  owner makes those changes.
+- Keep backend authentication, role checks, readiness validation, durable Job
+  creation, and single-active-Job protection.
+- Keep the single Camera homography architecture; do not recreate per-Project
+  Calibration records.
+
+## Daily record — 2026-09-24 (single Camera homography restored)
+
+### Status
+
+One fixed Camera now has exactly one active Calibration/homography.  The
+duplicate Project-owned Calibration rows introduced by migration 042 have been
+removed from PostgreSQL.  Project creation and the existing Project-addressed
+Calibration API now use the Camera-owned canonical row; no frontend change was
+made.
+
+### Previous-day carry-over
+
+The prior deployed model incorrectly created one Calibration v1 per Project,
+including cloned Calibration datasets and artifacts for later videos from the
+same fixed Camera.  The active Songshan Calibration was the intended canonical
+homography.
+
+### Today's objective
+
+Restore the fixed-installation invariant: one Site Camera, one current
+Calibration/homography, shared by all of that Camera's Projects.
+
+### Completed work
+
+- Added and applied `migrations/044_camera_single_calibration.sql`.
+- Retained active Calibration `1fb99da0-675f-4a3b-89b9-645cd4011f04` as the
+  sole canonical Songshan Camera Calibration; deleted the two duplicate rows.
+- Retargeted all three Projects and four Processing Runs to that UUID.
+- Removed Project-owned Calibration triggers/indexes and replaced them with
+  one-Calibration-per-Camera and one-active-Calibration-Job-per-Camera
+  indexes.
+- Changed Project upload creation to attach the existing active Camera
+  Calibration rather than insert a draft/clone.
+- Fixed Project-upload Camera lookup to qualify `camera.site_id` and
+  `camera.status`, preventing PostgreSQL's ambiguous `status` 500 when a
+  second video such as `songshan12.mp4` is uploaded.
+- Fixed the analysis-start query to read `calibration.homography_matrix` under
+  the pipeline-compatible `homography_image_to_ground` snapshot alias;
+  `songshan12`'s earlier POST 500 created no Run or Job and is ready for a
+  frontend-triggered retry.
+- Changed Calibration publishing to update the one Camera row in place and
+  mark affected Projects stale; analysis remains explicitly frontend-triggered.
+
+### Code/data/service changes
+
+- Changed `backend/ssas_api/analysis_jobs.py`,
+  `backend/ssas_api/project_calibrations.py`, `workers/calibration_job.py`,
+  `workers/full_analysis_smoke.py`, and `deploy/ssas-backend.sh`; added
+  targeted coverage in `tests/test_analysis_jobs.py` and
+  `tests/test_analysis_route_schema.py`.
+- Added migration 044 and applied it to local PostgreSQL.
+- Historical Calibration Job output Artifacts were retained for foreign-key
+  lineage, but obsolete calibration aerialmaps are unavailable and no longer
+  represent usable Calibration records.
+- No frontend, Nginx, or media payload change was made.
+
+### Verification evidence
+
+- PostgreSQL query confirms one Camera, one active Calibration, three Project
+  references, four Processing Run references, and the new Camera-scoped
+  uniqueness indexes.
+- Focused tests: 15 passed.
+- Project-upload SQL regression coverage and Calibration API tests: 14 passed.
+- Analysis-route schema regression plus focused upload/Calibration tests:
+  15 passed.
+- Python compilation, `git diff --check`, and
+  `workers/analysis_healthcheck.py` passed.
+- Restarted `ssas-api.service` and `ssas-calibration-worker.service`; both are
+  active, and `http://127.0.0.1:8000/api/health` returned HTTP 200.
+- Restarted `ssas-api.service` after the upload SQL repair; its health endpoint
+  again returned HTTP 200.
+- Restarted `ssas-api.service` after the analysis-start schema repair; it is
+  active and its health endpoint returned HTTP 200.
+
+### Known issues and risks
+
+- The historical Songshan downstream analysis failure remains separate; do not
+  retry it merely because Calibration ownership has been corrected.
+
+### Next ordered tasks
+
+1. Add authenticated route coverage for shared Camera Calibration behavior.
+2. Verify the existing Calibration GET/PUT contract with a non-mutating
+   authenticated request.
+3. Separately inspect the failed retained Songshan Run before any retry.
+
+### Restrictions for the next session
+
+- Never create, clone, or version a Calibration per Project.
+- A recalibration updates the one Camera Calibration in place; do not create
+  an old/new homography history chain.
+- Do not modify frontend source or generated assets without separate explicit
+  authorization.
+
+## Daily record — 2026-09-23 (frontend-triggered analysis API implemented)
+
+### Status
+
+Frontend controls whether to calculate. The authenticated local API now queues
+one complete analysis on request; calibration completion does not auto-enqueue.
+Work is paused at the user's direction.
+
+### Previous-day carry-over
+
+Calibration previously auto-enqueued a full analysis. The user required the
+frontend to own that business decision and the backend to only execute a
+requested calculation.
+
+### Today's objective
+
+Provide one frontend-triggered backend analysis API and remove calibration's
+implicit analysis trigger.
+
+### Completed work
+
+- Added `POST /api/projects/{project_id}/analysis` with no request body.
+- It verifies access/readiness, creates a Processing Run and durable Job, and
+  returns `project_id`, `run_id`, `analysis_job_id`, and `queued`.
+- Removed automatic enqueue from calibration completion.
+- Frontend polls `GET /api/analysis-jobs/{analysis_job_id}`.
+
+### Code/data/service changes
+
+- Changed `backend/ssas_api/main.py` and `workers/calibration_job.py`.
+- Restarted `ssas-api.service` and `ssas-calibration-worker.service`; both
+  were active. No frontend, schema, Nginx, or media change was made.
+
+### Verification evidence
+
+- API/worker compilation passed.
+- Focused analysis-job and worker tests: 8 passed.
+- `git diff --check` passed.
+
+### Known issues and risks
+
+- The historical Songshan recalculation failure remains separate from this API
+  contract and must not be retried blindly.
+
+### Next ordered tasks
+
+1. Add authenticated route coverage for the new POST endpoint.
+2. Have the frontend call it after its own coordinate-conversion decision.
+3. Separately inspect the historical Run before any retry.
+
+### Restrictions for the next session
+
+- Do not restore calibration-completion auto-enqueue.
+- Do not edit frontend code without separate authorization.
+
+
+## Daily record — 2026-09-23 (Project analysis trigger and concurrency decision)
+
+### Status
+
+The agreed future interaction is that the frontend decides when to request a
+Project analysis and calls `POST /api/projects/{project_id}/analysis` without
+a body. The backend returns the queued Project/Run/Job identifiers; the
+frontend polls `GET /api/analysis-jobs/{analysis_job_id}` until the Job is
+terminal. Implementation is deferred to the next session.
+
+### Previous-day carry-over
+
+The current calibration-success workflow automatically queues complete
+analysis. A Project-result page can poll Job status and already exposes
+durable stage records, but the desired product contract makes the frontend the
+explicit trigger for analysis after the appropriate user workflow.
+
+### Today's objective
+
+Agree the division of responsibility before changing the automatic
+Calibration-to-analysis handoff or frontend workflow.
+
+### Completed work
+
+- Defined the requested POST response:
+  `project_id`, `run_id`, `analysis_job_id`, and `status: "queued"`.
+- Defined `409 Conflict` for incomplete Calibration or unavailable source
+  video; the frontend displays the backend-provided reason.
+- Confirmed the intended lifecycle is `queued → running → succeeded`, with
+  the existing authenticated Job endpoint used for polling.
+- Confirmed that the frontend controls *when to request* analysis, while the
+  backend retains authentication, authorization, input validation, durable
+  queue creation, transactional publication, and concurrency protection.
+- Confirmed the backend must reject duplicate simultaneous requests for one
+  Project. UI disabling is helpful but cannot protect against double clicks,
+  retries, multiple tabs/devices, or direct authenticated API calls.
+
+### Code/data/service changes
+
+- Documentation only in this entry. No frontend, backend, schema, service, or
+  result change was made for this deferred workflow conversion.
+
+### Verification evidence
+
+- Existing source already provides durable analysis Job status, heartbeats,
+  stage records, and authenticated Job polling data.
+- The Project model remains one Project-owned Calibration v1 per video. A
+  later same-site video does not silently share the first video's homography.
+
+### Known issues and risks
+
+- The current automatic Calibration-success enqueue must be deliberately
+  changed if analysis is to be triggered solely by the frontend POST; otherwise
+  the frontend call would receive a duplicate-work 409.
+- Reusing a first video's homography for a later same-site video requires a
+  separately designed Project-Calibration copy feature. It is not authorized
+  or implemented by this decision.
+
+### Next ordered tasks
+
+1. Implement and test the POST contract, including authorization, 409 reasons,
+   idempotent/duplicate-request behavior, and durable notification.
+2. Change the Calibration-success handoff so it does not automatically enqueue
+   analysis when the frontend-triggered contract is active.
+3. Add the narrowly scoped frontend call and polling behavior at the chosen
+   user workflow point; keep current results visible during recalculation.
+4. Keep automatic report generation after successful analysis/recalculation;
+   do not add a report-generation button.
+
+### Restrictions for the next session
+
+- Do not make the backend a blind calculator: preserve authorization,
+  validation, queue durability, transactional writes, and one active Job per
+  Project.
+- Do not silently reuse a Calibration across Projects.
+- Do not implement this deferred workflow conversion until resuming with the
+  above contract and relevant regression coverage.
+
+## Daily record — 2026-09-23 (automatic report-generation decision)
+
+### Status
+
+Analysis reports remain automatically generated by the successful analysis or
+recalculation pipeline. There is no user-facing manual `生成報告` / regenerate
+button, and none is required or authorized.
+
+### Previous-day carry-over
+
+The current report generator combines the selected Run's persisted traffic and
+safety outputs into registered HTML, DOCX, PDF, data, and figure Artifacts.
+The report view reads the latest successfully published Artifact; it does not
+calculate a report during a page request.
+
+### Today's objective
+
+Confirm whether report generation should be user-triggered or remain pipeline
+triggered after the Conflict Point/downstream recalculation work.
+
+### Completed work
+
+- Confirmed the product decision: a successful analysis/recalculation
+  generates the current report automatically; users consume the completed
+  current Artifact.
+- Confirmed no manual report-generation button or new report-generation API is
+  to be added.
+
+### Code/data/service changes
+
+- Documentation only. No source, database, Artifact, service, Nginx, or
+  frontend change was made.
+
+### Verification evidence
+
+- Source inspection confirms `full_analysis.py` invokes `report_artifacts.py`
+  as the `report_artifacts` pipeline stage and registers the generated report
+  Artifact types.
+- The report template is generic and fixed in presentation;
+  `report_artifacts.py` supplies per-Run data at generation time.
+
+### Known issues and risks
+
+- A page can only show the latest completed report Artifact. During a pending
+  or failed recalculation it must not attempt to render uncommitted or
+  partially recalculated data.
+
+### Next ordered tasks
+
+1. Complete the authorized same-Run downstream recalculation safely.
+2. Let the successful pipeline regenerate and register its report Artifacts.
+3. Verify the generated report uses the resulting current TTC v6 and
+   downstream safety values.
+
+### Restrictions for the next session
+
+- Do not add a manual report-generation button or API unless the user later
+  explicitly changes this product decision.
+- Keep report generation coupled to successful, transactionally consistent
+  analysis publication; do not generate reports from partial results.
+
+## Daily record — 2026-09-23 (downstream-safety resume and QA snapshot alignment)
+
+### Status
+
+The retained Run `09d5d9e4-a14c-4c9c-a748-b3ff396f0189` was requeued after
+the worker loaded the latest backend repairs, but is now failed at final audit
+because the required `tracking_overlay_video` Artifact is absent.  The worker
+service itself is active.  Do not call PET, PPET, SGAP, TGAP, DRAC, MDRAC, or
+BR consistent with current TTC until the durable job succeeds and the
+PostgreSQL current-result rows are checked.
+
+### Previous-day carry-over
+
+Conflict Zone v2 and TTC v6 were the only verified current results.  Multiple
+resume-path defects had prevented downstream publication: stale successful
+stage records skipped absent results, a durable normalized-track audit input
+was missing, report lane SQL used an ambiguous `name` reference, and a
+pipeline PET QA snapshot did not match the persisted Event QA state.
+
+### Today's objective
+
+Complete one same-Run, current-state recalculation of Conflict Point and PET,
+PPET, SGAP, TGAP, DRAC, MDRAC, and BR without creating a result history or
+deleting the current Zone/TTC rows.
+
+### Completed work
+
+- Aligned the full-analysis audit with the zone-independent Conflict Point
+  contract: canonical vehicle pose, 1.0 m observed geometry, and no Conflict
+  Zone dependency.
+- Restored missing durable safety audit inputs from persisted normalized-track
+  and physical-kinematics lineage during a resume.
+- Made downstream metric stages recompute when their required current-result
+  row is absent, even if a historical stage row says succeeded.
+- Qualified report lane fields to remove the ambiguous `name` SQL reference.
+- Aligned the PET calculation QA snapshot with the persisted
+  `needs_review` Event status.
+- Restarted the worker to load verified source changes and requeued the same
+  retained Run without invoking failed-Run derived-row purging.
+
+### Code/data/service changes
+
+- Changed `aerialdata/full_analysis.py`, `aerialdata/report_artifacts.py`,
+  and focused full-analysis/Conflict Point/worker tests.
+- Restarted `ssas-analysis-worker.service`; it is running the queued job.
+- No frontend, schema, Nginx, media, or authentication change was made.
+
+### Verification evidence
+
+- Latest complete backend verification: 372 passed.
+- Latest focused tests passed, `git diff --check` passed, and the analysis
+  runtime healthcheck passed.
+- The QA snapshot protection is pre-existing publication validation.  It
+  prevents PET calculated against one Event QA state from publishing after the
+  Event's QA state changes; it was aligned to existing `needs_review` data,
+  not removed.
+
+### Known issues and risks
+
+- The job failed at final audit because `tracking_overlay_video` is absent;
+  inspect and repair the existing Artifact relationship or regenerate it only
+  if source evidence proves it is genuinely missing.  Do not retry blindly.
+- Current-result policy remains mandatory: compatibility versions stay 1 and
+  recalculation replaces rather than accumulates rows.
+
+### Next ordered tasks
+
+1. Read the durable job result and worker logs after completion.
+2. Verify one succeeded current-result row each for Conflict Point, PET,
+   PPET, SGAP, TGAP, DRAC, MDRAC, and BR, including current methods and TTC
+   physical lineage.
+3. Verify the final audit and report artifacts, then report the result to the
+   user.
+
+### Restrictions for the next session
+
+- Do not disable QA snapshot validation; repair input/state alignment instead.
+- Do not use a stale stage status as evidence that a current metric exists.
+- Do not delete or create history for current Zone v2 or TTC v6 rows.
+
+## Daily record — 2026-09-22 (resumed safety pipeline state diagnosis)
+
+### Status
+
+The missing durable normalized-track audit input is now regenerated by the
+resumed pipeline, but the same Run still cannot complete safely.  Its old
+successful stage records cause PET, PPET, SGAP, TGAP, DRAC, MDRAC, and BR to
+be skipped even though no current-result rows exist.  A later report query
+also fails on an ambiguous `name` column.  No downstream metric is claimed
+current or consistent.
+
+### Previous-day carry-over
+
+The worker recovery, Conflict Point zone-independence repair, and audit-policy
+alignment all passed source verification.  Earlier requeues had failed first
+on a missing `normalized-tracks.csv`, and the worker was restarted to load the
+resume-path fix.
+
+### Today's objective
+
+Resume the existing Run without deleting current Zone/TTC rows and publish the
+seven downstream current-state safety metrics only after their dependencies
+are recomputed.
+
+### Completed work
+
+- Added a resume helper that regenerates durable normalized-track and physical
+  kinematics audit inputs from persisted PostgreSQL lineage before the
+  description/Artifact stage.
+- Restarted the existing analysis worker to load the verified source changes.
+- Requeued the retained Run and inspected its actual stage/result state.
+
+### Code/data/service changes
+
+- Changed `aerialdata/full_analysis.py` and `tests/test_full_analysis.py` for
+  durable safety audit-input restoration.
+- Restarted `ssas-analysis-worker.service`; it is active.
+- The Run is failed at report generation.  No schema, frontend, or Nginx
+  change was made.
+
+### Verification evidence
+
+- Focused suite: 24 passed.
+- Full backend verification: 372 passed.
+- Analysis runtime healthcheck: passed.
+- The resumed job passed the former missing-input stage and then failed in
+  report generation: ambiguous SQL reference `name`.
+- `core.run_stage` shows historical successful safety-stage rows, while the
+  current database has no PET, PPET, SGAP, TGAP, DRAC, MDRAC, or BR result row.
+  The Run metadata already records the current pipeline name, so ordinary
+  resume does not force those stale stages to recalculate.
+
+### Known issues and risks
+
+- The current resume decision is unsound: stage success alone is treated as
+  sufficient despite absent current-result rows.  A targeted reconciliation
+  must force the missing downstream metrics before publication.
+- Report generation cannot complete until its ambiguous lane `name` reference
+  is qualified.  Requeueing before both issues are addressed would repeat a
+  partial pipeline run.
+
+### Next ordered tasks
+
+1. Authorize a focused pipeline-resume repair that re-runs a downstream metric
+   when its current-result row is absent, regardless of a stale successful
+   stage record.
+2. Authorize the focused report SQL qualification repair.
+3. Requeue the same Run, verify all seven metric rows and final audit, then
+   verify report artifacts.
+
+### Restrictions for the next session
+
+- Do not delete or supersede into history the current Zone v2 or TTC v6 rows.
+- Do not mark downstream metrics current from stage status alone.
+- Do not weaken report data checks simply to avoid the SQL error.
+
+## Daily record — 2026-09-22 (zone-independent audit alignment and resumed-run result)
+
+### Status
+
+The pipeline audit now accepts the single current-state zone-independent
+Conflict Point contract.  Source and full backend verification pass.  The
+resumed Run stopped later because its durable safety directory lacks
+`normalized-tracks.csv`; PET, PPET, SGAP, TGAP, DRAC, MDRAC, and BR are not
+published and must not be represented as consistent with current TTC.
+
+### Previous-day carry-over
+
+Conflict Point source had been changed to the v6 zone-independent geometry
+method, but the full-analysis audit still required the retired zone-dependent
+method label.  The worker was recovered from its Unicode SQL-pattern startup
+failure and the existing Run was safely requeued without invoking the
+derived-row-purging failed-Run auto-recovery path.
+
+### Today's objective
+
+Align the final pipeline audit with the zone-independent geometry policy,
+add end-to-end candidate coverage, and resume the current Run's downstream
+safety calculation.
+
+### Completed work
+
+- Updated `full_analysis.py` audit policy to require the current
+  zone-independent Conflict Point method, canonical vehicle-pose reference,
+  1.0 m tolerance, explicit `conflict_zone_dependency=false`, and the
+  safety-track → TTC → observed-Conflict-Point ordering.
+- Added audit-policy tests accepting the correct contract and rejecting a
+  zone-dependent contract.
+- Strengthened the geometry regression test to load and evaluate a real
+  two-participant TTC candidate with physical lineage and no Zone lineage.
+- Requeued the existing failed Run without deleting its current derived rows.
+
+### Code/data/service changes
+
+- Changed `aerialdata/full_analysis.py` and `tests/test_full_analysis.py`.
+- Updated the existing Conflict Point regression test in
+  `tests/test_conflict_geometry_publish.py`.
+- No frontend, schema, Nginx, media, or service configuration change was made.
+- The analysis worker remains active.  The resumed job is failed after finding
+  a missing durable safety audit input file.
+
+### Verification evidence
+
+- Focused geometry, pipeline, and worker suite: 23 passed.
+- Full backend verification: 371 passed.
+- Analysis runtime healthcheck: passed.
+- Database check after the resumed job: Zone v2 and TTC v6 remain succeeded;
+  no PET, PPET, SGAP, TGAP, DRAC, MDRAC, or BR current-result row was
+  published.  The current Conflict Point row has not been replaced.
+- Job failure: required safety audit file
+  `safety/fhwa-video-obb-v1/normalized-tracks.csv` is absent under the Run's
+  data-root directory.
+
+### Known issues and risks
+
+- The resumed pipeline cannot complete its artifact/description stage until
+  the required normalized-track audit file is regenerated from the persisted
+  physical lineage or the stage is otherwise made resumable without weakening
+  its audit-input requirement.
+- Requeueing again before resolving this artifact condition repeats the same
+  failure.
+
+### Next ordered tasks
+
+1. Authorize a focused backend repair of the missing normalized-track audit
+   input/resume path, preserving physical-lineage and artifact audit rules.
+2. Requeue this same Run without failed-Run row purging.
+3. Verify one current successful result each for Conflict Point, PET, PPET,
+   SGAP, TGAP, DRAC, MDRAC, and BR.
+
+### Restrictions for the next session
+
+- Do not reintroduce Zone lineage as a TTC or Conflict Point prerequisite.
+- Do not delete current Zone/TTC results or invoke automatic failed-Run purge
+  for this resume.
+- Do not claim downstream metric consistency until the durable audit inputs
+  and all current-result publications are verified.
+
+## Daily record — 2026-09-22 (Conflict Point geometry independent of Conflict Zone lineage)
+
+### Status
+
+The authorized backend repair is complete and verified in source.  Conflict
+Point geometry now evaluates every current TTC v6 candidate from its persisted
+physical vehicle-pose lineage, TTC-predicted seed, and observed canonical
+vehicle-centre trajectories.  It no longer requires a Conflict Zone lineage.
+The affected Run remains failed until an authorized database operation requeues
+that same Run; no downstream result is claimed current for TTC v6 yet.
+
+### Previous-day carry-over
+
+TTC v6 intentionally removed Conflict Zone pair allowlisting and published
+three TTC events while the conservative v2 Conflict Zone result published zero
+zones.  The next full calculation then failed in `conflict_geometry.py` because
+that older stage still called the pre-TTC-zone-only loader and rejected the
+absence of `conflict_zone_run_id` before it could publish PET, PPET, SGAP,
+TGAP, DRAC, MDRAC, or BR.
+
+### Today's objective
+
+Make Conflict Point validation compatible with zone-independent TTC without
+weakening its independent observed-geometry checks, add regression coverage,
+then safely resume the exact same Processing Run.
+
+### Completed work
+
+- Changed `publish_geometry()` to use `load_candidates()` and
+  `evaluate_candidates()` rather than the legacy pre-TTC Conflict Zone-only
+  loader/evaluator.
+- Retained the required physical time/track/kinematics lineage check, the
+  canonical vehicle-centre sample query, the TTC-predicted-position seed, the
+  1.0 m observed geometry tolerance, and independent temporal reporting.
+- Updated geometry metadata to state
+  `observed_vehicle_center_conflict_point_v6` and
+  `conflict_zone_dependency=false`; a Conflict Point is not inferred from an
+  absent or present Zone.
+- Added regression coverage proving a TTC candidate with valid physical lineage
+  and no Conflict Zone lineage loads without issuing a Conflict Zone query.
+
+### Code/data/service changes
+
+- Changed `aerialdata/conflict_geometry.py` and
+  `tests/test_conflict_geometry_publish.py` only for this repair.
+- No frontend, migration, service configuration, Nginx, media, or database
+  result was changed in this source-verification step.
+
+### Verification evidence
+
+- Focused Conflict Point/Pipeline/physical-lineage tests: 21 passed.
+- `./deploy/ssas-backend.sh --verify`: 369 passed; analysis runtime healthcheck
+  passed.
+- `git diff --check` passed.
+
+### Known issues and risks
+
+- The failed Run must be requeued without the automatic failed-Run cleanup
+  path: that recovery path intentionally purges derived rows and is unsafe here
+  because the already-published TTC v6 and Conflict Zone v2 current-state rows
+  must be retained for the resumed downstream calculation.
+- The local non-administrator session cannot access the protected Worker
+  database environment or perform the required controlled queue mutation.
+
+### Next ordered tasks
+
+1. From an authorized administrator/database context, requeue only Processing
+   Run `09d5d9e4-a14c-4c9c-a748-b3ff396f0189` for downstream completion while
+   retaining its current TTC v6 and Conflict Zone v2 rows.
+2. Verify `conflict_geometry` succeeds with the v6 observed-centre method.
+3. Verify PET, PPET, SGAP, TGAP, DRAC, MDRAC, and BR each have exactly one
+   succeeded current-state version-1 result with TTC v6 physical lineage.
+
+### Restrictions for the next session
+
+- Do not restore Conflict Zone allowlisting or require `conflict_zone_run_id`
+  for TTC or Conflict Point computation.
+- Do not weaken independent observed Conflict Point geometry validation, its
+  1.0 m rule, or physical-lineage checks to make the Run complete.
+- Do not invoke failed-Run auto-recovery for this Run, because its deliberate
+  derived-row purge would erase currently published TTC v6 / Zone v2 results.
+
+## Daily record — 2026-09-22 (worker recovery and downstream-recalculation blocker)
+
+### Status
+
+The analysis worker startup failure is fixed and the service is active.  The
+authorized current-Run downstream recalculation was queued, but the pipeline
+stopped at conflict geometry because that stage still requires TTC candidates
+to have a prior Conflict Zone lineage, contradicting the deployed TTC
+zone-decoupling rule.  The downstream metric set is therefore not yet
+consistent with TTC v6.
+
+### Previous-day carry-over
+
+The new conflict-zone rule published zero fixed zones for the inspected Run,
+and TTC v6 published three events independently of zones.  PET, PPET, SGAP,
+TGAP, DRAC, MDRAC, and BR still needed recalculation against that result.
+
+### Today's objective
+
+Run complete backend verification, restore the durable worker, and recalculate
+the downstream current-state safety metrics for Run
+`09d5d9e4-a14c-4c9c-a748-b3ff396f0189`.
+
+### Completed work
+
+- Corrected the worker's startup recovery query: its non-ASCII LIKE patterns
+  are now bound parameters instead of inline psycopg format strings.
+- Added a regression test for the startup recovery query's bound patterns.
+- Queued the existing Run in the durable analysis queue; the repaired worker
+  claimed it and reached conflict-geometry processing.
+
+### Code/data/service changes
+
+- Changed `workers/full_analysis_worker.py` and
+  `tests/test_full_analysis_worker.py`.
+- The worker service resumed automatically and is active/running.
+- The queued recalculation job failed at conflict geometry.  No downstream
+  PET, PPET, SGAP, TGAP, DRAC, MDRAC, or BR publication is claimed.
+
+### Verification evidence
+
+- Focused worker tests: 4 passed.
+- Full backend verification: 368 passed.
+- Analysis runtime healthcheck: passed.
+- The worker's prior restart loop was caused by a `UnicodeDecodeError` while
+  psycopg parsed the inline Chinese percent patterns; it no longer occurs.
+- The claimed job then failed with: `TTC 候選缺少先行 Conflict Zone lineage`.
+
+### Known issues and risks
+
+- `conflict_geometry.py` has not yet been made consistent with the newer TTC
+  contract.  Requeueing without that focused backend correction would repeat
+  the same failure.
+- The Run is currently failed after the interrupted calculation.  Determine
+  the precise current-result rows before requeueing after the fix; do not
+  represent the untouched downstream rows as current for TTC v6.
+
+### Next ordered tasks
+
+1. Obtain authorization for a focused `conflict_geometry.py` change that
+   permits zone-independent TTC candidates while preserving separate observed
+   Conflict Point validation.
+2. Add regression coverage for TTC candidates with no zone lineage.
+3. Requeue this same Run, verify durable completion, and audit the seven
+   downstream current-state metric results.
+
+### Restrictions for the next session
+
+- Do not restore Conflict Zone allowlisting as a TTC prerequisite.
+- Do not bypass or weaken observed Conflict Point geometry validation merely
+  to make the job complete.
+- Do not publish or call downstream metrics consistent until the corrected
+  pipeline completes and PostgreSQL current-result rows are verified.
+
+## Daily record — 2026-09-22 (conflict-zone and TTC decoupling implementation)
+
+### Status
+
+The backend source now prevents fixed Conflict Zones from being created by
+near-parallel or single-pair trajectory evidence, and TTC no longer requires a
+prior Conflict Zone pair allowlist. The new results have replaced the current
+database result for the inspected Run: zero zones and three TTC events.
+
+### Previous-day carry-over
+
+Read-only diagnosis found that the prior current result had 108 zones from 185
+vehicle-pair observations: 169 were longitudinal or parallel safety evidence,
+16 were unclassified, and none was proven to be a canonical physical zone.
+The published TTC calculation also excluded 66,996 simultaneous pairs because
+they lacked the prior zone allowlist.
+
+### Today's objective
+
+Replace the incorrect car-pair zone gate with conservative repeatable crossing
+evidence, and make TTC independent from zone membership.
+
+### Completed work
+
+- Changed TTC method to `fhwa-ssam-path-obb-ttc-v6` and removed the
+  Conflict-Zone pair allowlist from its calculation and publication contract.
+- Removed the obsolete `--conflict-zone-dir` TTC dependency from the normal
+  full-analysis and rebuild callers.
+- Changed zone discovery to reject non-exact, near-parallel interactions and
+  require a 45–135 degree crossing angle.
+- Required two disjoint vehicle pairs before publishing a zone. Observations
+  sharing one vehicle do not constitute repeated corridor evidence.
+- Added regression coverage for same-direction rejection and reused-vehicle
+  rejection.
+- Dry-run result for the current Run: 4 raw transverse observations, 0
+  publishable zones. The apparent two-observation cluster shared vehicle 117
+  and was correctly rejected as non-independent evidence.
+
+### Code/data/service changes
+
+- Changed `aerialdata/conflict_zones.py`, `aerialdata/fhwa_ttc.py`,
+  `aerialdata/publish_fhwa_ttc.py`, the normal/rebuild callers, TTC metadata,
+  and focused conflict-zone tests.
+- No migration was introduced: the conservative v2 rule currently publishes
+  only the existing `transverse_conflict_zone` database kind.
+- Published the v2 current Conflict Zone result for the inspected Run,
+  transactionally replacing the old 108-zone result with zero zones.
+- Published TTC v6 for the same Run, transactionally replacing the old one
+  event with three events and six samples.
+- No service restarted and no frontend, Nginx, or media change was made.
+
+### Verification evidence
+
+- Focused regression suite: 35 passed.
+- `git diff --check` passed.
+- Dry-run was transactionally rolled back and wrote only `/tmp` output.
+- Published database verification: `qualified-movement-corridor-conflict-zones-v2`
+  is succeeded with zero zones; `fhwa-ssam-path-obb-ttc-v6` is succeeded with
+  three events, six samples, and minimum TTC 0.479375 seconds.
+
+### Known issues and risks
+
+- This v2 rule is deliberately conservative. It does not yet infer and persist
+  Movement Corridor polygons or merge/weave polygons; such a feature requires
+  a separately reviewed schema and publication change.
+- The next TTC publication will replace the current-state TTC and conflict
+  event rows for the Run, as required by the current-result policy.
+
+### Next ordered tasks
+
+1. Run the relevant full backend verification.
+2. Recalculate downstream PET, PPET, SGAP, TGAP, DRAC, MDRAC, and BR before
+   treating their prior current-state values as consistent with TTC v6.
+3. Design corridor polygon persistence separately before enabling merge/weave
+   zones.
+
+### Restrictions for the next session
+
+- Do not reintroduce zone gating into TTC.
+- Do not create `shared_corridor_zone` from same-direction or close parallel
+  vehicle trajectories.
+- Do not publish the current Run's replacement safety results without verifying
+  downstream PET, PPET, SGAP, TGAP, DRAC, MDRAC, and BR implications.
+
+## Daily record — 2026-09-22 (read-only conflict-zone diagnostic)
+
+### Status
+
+The current geometry-first Conflict Zone result for Run
+`09d5d9e4-a14c-4c9c-a748-b3ff396f0189` is diagnosed as unsuitable for a road
+segment: it contains 108 published zones built largely from longitudinal or
+parallel vehicle-pair interactions. No calculation, database schema, result
+row, worker, service, media, Nginx, or frontend change was made by this
+diagnostic.
+
+### Previous-day carry-over
+
+The current zone algorithm compares individual qualified vehicle trajectories,
+accepts paths within the declared 1.0 m observed-path rule, labels non-
+transverse cases `shared_corridor_zone`, and clusters representative points at
+the same radius. The system needed evidence separating dynamic TTC interactions
+from physical road conflict zones before authorizing any replacement.
+
+### Today's objective
+
+Classify the current 108 zones and their vehicle-pair observations using only
+existing trajectory and calibrated lane-geometry data; determine whether any
+current zone is a defensible fixed conflict zone.
+
+### Completed work
+
+- Read the succeeded current zone result: 415 qualified paths, 185 accepted
+  pair observations, 100 `shared_corridor_zone` rows, and 8 transverse rows.
+- Performed a read-only classification of all 185 observations using nearest
+  physical-kinematics headings and configured lane polygons.
+- Recorded the results and limitations in `docs/conflict_zone_readonly_diagnostic.md`.
+
+### Code/data/service changes
+
+- Added only `docs/conflict_zone_readonly_diagnostic.md`.
+- No PostgreSQL row or schema was written or migrated. No analysis was rerun.
+
+### Verification evidence
+
+- 168 observations are same-lane longitudinal interactions.
+- 1 observation is a same-direction parallel pass.
+- 16 observations are unclassified because lane or stable-corridor evidence is
+  insufficient.
+- No observation met the diagnostic requirement for a proven canonical-zone
+  candidate: exact intersection, distinct corridor evidence, and a 45–135
+  degree heading difference.
+- 98 of 108 zones contain only safety-event evidence; the other 10 contain
+  at least one unclassified observation. Ten zones include a point outside the
+  currently configured lane polygons, which may indicate incomplete geometry
+  rather than a physical-road exclusion.
+
+### Known issues and risks
+
+- Current `shared_corridor_zone` output must not be treated as physical road
+  zones or used to gate TTC results.
+- The 1.0 m rule is an observed-path validation threshold; it must not become
+  the canonical-zone clustering radius.
+- No stable movement corridor or zone footprint is currently stored, so a
+  replacement algorithm needs an explicit data-model and publication plan.
+
+### Next ordered tasks
+
+1. If authorized, perform a read-only movement-corridor inference from the
+   415 qualified trajectories and calibrated road geometry.
+2. Review whether any finite, connected, jointly occupied corridor overlap
+   exists; do not create zones from a single trajectory or a vehicle pair.
+3. Only after that review, propose the exact backend, schema, migration, and
+   current-result replacement changes.
+
+### Restrictions for the next session
+
+- Do not modify the current conflict-zone algorithm, PostgreSQL schema/data,
+  calculations, workers, services, Nginx, or frontend without new explicit
+  authorization.
+- Keep TTC interactions independent from zones; a road-segment TTC event may
+  have no zone association.
 
 ## Daily record — 2026-09-22 (frontend aerial Artifact error-state contract)
 
@@ -96,9 +1624,8 @@ API-error states without changing the backend.
 ### Status
 
 The attempted new aerial-rendering/Pipeline/backfill implementation was
-withdrawn before activation. The only retained backend source change is the
-generic `aerial_replay_hls` API HLS whitelist. The outstanding work is a
-read-first repair of one existing Artifact relationship, not media processing.
+withdrawn before activation. The existing Run Artifact relationship was then
+repaired in place; no media processing was introduced.
 
 ### Previous-day carry-over
 
@@ -109,9 +1636,8 @@ field.
 
 ### Today's objective
 
-Determine whether existing Artifact
-`a9547bdd-cdc6-4536-b812-c1169571190c` exists and is correctly associated with
-Run `09d5d9e4-a14c-4c9c-a748-b3ff396f0189`; repair only that row if needed.
+Determine whether the specified historical Artifact exists and restore the
+current Run's existing HLS Artifact mapping without creating a new version.
 
 ### Completed work
 
@@ -119,36 +1645,38 @@ Run `09d5d9e4-a14c-4c9c-a748-b3ff396f0189`; repair only that row if needed.
   renderer, HLS file operation, Worker tool, or new Artifact version remains.
 - Added `docs/api_flow.md`, recording the actual Artifact/API contract,
   read-first diagnostic boundary, and minimal repair procedure.
+- The specified historical Artifact UUID did not exist. A separate existing
+  version-1 Artifact for the Run was found with a nonexistent standardized HLS
+  path and repaired in place to the verified legacy playlist path.
 
 ### Code/data/service changes
 
 - `backend/ssas_api/run_artifacts.py` recognizes `aerial_replay_hls` as a
   generic HLS Artifact type and returns a valid stored `metadata.path_url` as
   `stream_path`.
-- No PostgreSQL row, migration, Worker, analysis result, HLS file, Nginx
-  configuration, API service, or frontend file was changed by this scope reset.
+- Updated the existing Run Artifact's `storage_key`, `relative_path`, and
+  `metadata.path_url`; it remains version 1 and available.
+- Restarted `ssas-api.service` successfully to load the HLS Artifact whitelist.
+- No migration, Worker, analysis result, HLS file, Nginx configuration, or
+  frontend file was changed by this repair.
 
 ### Verification evidence
 
-- Focused Artifact route tests passed before the scope reset; full backend
-  verification previously passed with 372 tests.
-- The actual Artifact row has not yet been read in the current environment, so
-  no claim is made that it is missing or malformed.
+- The restored Artifact is `aerial_replay_hls`, version 1, available, and
+  returns the actual legacy path through its `metadata.path_url`.
+- `ssas-api.service` is active after restart.
 
 ### Known issues and risks
 
 - Do not infer the legacy playlist from a Run ID: existing Run-to-HLS linkage
   must be represented by `storage.artifact`.
-- The running API must be restarted only if database inspection proves the
-  Artifact exists and its API process has not loaded the HLS whitelist.
+- The HLS playlist must be served by Nginx on the application's origin before
+  a same-origin browser player can load it; this remains infrastructure work.
 
 ### Next ordered tasks
 
-1. Perform a read-only lookup of the specified Artifact and Run relationship.
-2. If required, repair the same Artifact row in place (Run, type, version 1,
-   available state, and verified `metadata.path_url`).
-3. Read the authenticated Artifact API response and verify its exact
-   `stream_path`; restart only if the data exists but the live API omits it.
+1. Verify the authenticated Artifact API response and browser player after the
+   serving contract for `/hls/...` is available on the application origin.
 
 ### Restrictions for the next session
 

@@ -1,6 +1,7 @@
 from pathlib import Path
 import sys
 import unittest
+from contextlib import nullcontext
 from unittest.mock import ANY, MagicMock, Mock, patch
 from uuid import uuid4
 
@@ -13,6 +14,27 @@ import full_analysis_worker as worker  # noqa: E402
 
 
 class FullAnalysisWorkerEntrypointTest(unittest.TestCase):
+    def test_recoverable_job_scan_binds_non_ascii_patterns_as_parameters(self) -> None:
+        class Connection:
+            def __init__(self) -> None:
+                self.calls = []
+
+            def transaction(self):
+                return nullcontext()
+
+            def execute(self, query, parameters=()):
+                self.calls.append((query, parameters))
+                return Mock(fetchall=Mock(return_value=[]))
+
+        connection = Connection()
+
+        self.assertEqual(worker.requeue_recoverable_failed_jobs(connection), 0)
+
+        query, parameters = connection.calls[0]
+        self.assertIn("job.error_summary LIKE %s", query)
+        self.assertEqual(len(parameters), 3)
+        self.assertTrue(all(value.startswith("%") for value in parameters))
+
     def test_entrypoint_resolves_the_canonical_pipeline_function(self) -> None:
         entrypoint = worker._entrypoint(ANALYSIS_ROOT)
 

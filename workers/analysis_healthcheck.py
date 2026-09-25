@@ -70,6 +70,7 @@ REQUIRED_FILES = (
     "rebuild_physical_safety.py",
     "rebuild_ttc_conflict.py",
     "video_hls.py",
+    "aerial_replay.py",
     "validate_run_manifest.py",
     "contracts/run-manifest.schema.json",
     "road_bytetrack.yaml",

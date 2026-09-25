@@ -1,4 +1,4 @@
-"""Create Project-owned Calibration and durable analysis work."""
+"""Create Projects using the camera-owned Calibration and durable analysis work."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ from uuid import UUID, uuid4
 from psycopg.types.json import Jsonb
 
 
-PIPELINE_VERSION = "full-analysis-v3-qualified-conflict-zones"
+PIPELINE_VERSION = "full-analysis-v4-physical-no-sumo"
 METRIC_REGISTRY_VERSION = "2026-09-13-qualified-conflict-zones-v1"
 DEFAULT_MODEL_NAME = "yolo26m.pt"
 DEFAULT_TRACKER_NAME = "road_ocsort.yaml"
@@ -146,12 +146,14 @@ def create_project_upload(
     video: VideoMetadata,
     created_by: UUID,
 ) -> CreatedProject:
-    """Create one Project, one source Video Asset, and its sole draft Calibration v1."""
+    """Create one Project and attach it to the camera's sole Calibration."""
     cursor.execute(
         """
-        SELECT id
+        SELECT camera.id,camera.active_calibration_id,calibration.etag
         FROM core.camera
-        WHERE site_id=%s AND status='active'
+        JOIN core.calibration_version AS calibration
+          ON calibration.id=camera.active_calibration_id
+        WHERE camera.site_id=%s AND camera.status='active'
         FOR SHARE
         """,
         (site_id,),
@@ -162,20 +164,11 @@ def create_project_upload(
 
     project_id = uuid4()
     video_asset_id = uuid4()
-    calibration_id = uuid4()
+    calibration_id = camera["active_calibration_id"]
     stem = Path(original_filename).stem.strip() or "video"
     project_name = f"{stem[:120]}-{project_id.hex[:8]}"
 
-    cursor.execute(
-        """
-        INSERT INTO core.calibration_version (
-            id,camera_id,project_id,version,status,supersedes_id,created_by
-        ) VALUES (%s,%s,NULL,1,'draft',NULL,%s)
-        RETURNING etag
-        """,
-        (calibration_id, camera["id"], created_by),
-    )
-    calibration_etag = cursor.fetchone()["etag"]
+    calibration_etag = camera["etag"]
     cursor.execute(
         """
         INSERT INTO core.project (
@@ -190,14 +183,6 @@ def create_project_upload(
             video.captured_at.date() if video.captured_at else None,
             created_by,
         ),
-    )
-    cursor.execute(
-        """
-        UPDATE core.calibration_version
-        SET project_id=%s,updated_at=now()
-        WHERE id=%s
-        """,
-        (project_id, calibration_id),
     )
     cursor.execute(
         """
@@ -266,7 +251,6 @@ def enqueue_project_reanalysis(
           ON artifact.id=video.artifact_id AND artifact.available
         JOIN core.calibration_version AS calibration
           ON calibration.id=project.calibration_id
-         AND calibration.project_id=project.id
          AND calibration.version=1
         WHERE project.id=%s
         FOR UPDATE OF project
@@ -321,8 +305,11 @@ def enqueue_project_reanalysis(
         "source_video_checksum": project["source_video_checksum"],
         "calibration_etag": str(calibration_etag),
         "calibration_snapshot": calibration_snapshot,
-        "conflict_point_method": "qualified_pre_ttc_conflict_zone_link_v5",
+        "conflict_point_method": "observed_vehicle_center_conflict_point_v6",
         "coordinate_reference": "canonical_vehicle_pose_v3",
+        "conflict_point_tolerance_m": 1.0,
+        "conflict_zone_dependency": False,
+        "geometry_calculation_order": "safety_track_then_ttc_then_observed_conflict_point",
     }
     cursor.execute(
         """

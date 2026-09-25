@@ -37,7 +37,7 @@ from vehicle_pose import (
     canonical_vehicle_pose,
 )
 
-METHOD = "fhwa-ssam-qualified-conflict-zone-path-obb-ttc-v5"
+METHOD = "fhwa-ssam-path-obb-ttc-v6"
 PREDICTION_MODEL = "current-speed-along-path-bounded-yaw-v2"
 BODY_MODEL = "oriented-bounding-rectangle-v1"
 INTERACTION_MAXIMUM_FRAME_GAP = 3
@@ -548,7 +548,6 @@ def severity(ttc_seconds: float) -> str:
 def compute_ttc_samples(
     tracks: Sequence[VehicleTrack],
     *,
-    allowed_pairs: set[tuple[int, int]] | None = None,
     maximum_ttc_seconds: float = 1.5,
     maximum_coarse_step_seconds: float = 0.02,
     time_tolerance_seconds: float = 0.001,
@@ -576,14 +575,6 @@ def compute_ttc_samples(
                 second_track, second_index = states[second_offset]
                 second_point = second_track.points[second_index]
                 counters["simultaneous_pairs"] += 1
-                pair_key = tuple(
-                    sorted((first_track.vehicle_id, second_track.vehicle_id))
-                )
-                if allowed_pairs is not None and pair_key not in allowed_pairs:
-                    counters["pairs_without_prior_conflict_geometry"] += 1
-                    continue
-                if allowed_pairs is not None:
-                    counters["prior_geometry_qualified_pairs"] += 1
                 half_diagonal_sum = (
                     math.hypot(first_track.dimensions.length_m, first_track.dimensions.width_m)
                     + math.hypot(second_track.dimensions.length_m, second_track.dimensions.width_m)
@@ -1393,7 +1384,6 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--fps", type=float)
     parser.add_argument("--grid-meters", type=float)
     parser.add_argument("--output-dir", type=Path, required=True)
-    parser.add_argument("--conflict-zone-dir", type=Path)
     parser.add_argument("--maximum-ttc", type=float, default=1.5)
     parser.add_argument("--coarse-step", type=float, default=0.02)
     parser.add_argument("--time-tolerance", type=float, default=0.001)
@@ -1414,29 +1404,9 @@ def main(argv: Sequence[str] | None = None) -> int:
             fps=arguments.fps,
             grid_meters=arguments.grid_meters,
         )
-        if arguments.conflict_zone_dir is None:
-            raise ValueError(
-                "physical TTC requires geometry-first --conflict-zone-dir"
-            )
-        allowed_pairs, conflict_zone_metadata = read_conflict_zone_allowlist(
-            arguments.conflict_zone_dir
-        )
-        if str(conflict_zone_metadata["conflict_zone_physical_track_run_id"]) != str(
-            source_metadata["physical_track_run_id"]
-        ) or str(
-            conflict_zone_metadata["conflict_zone_physical_kinematics_run_id"]
-        ) != str(source_metadata["physical_kinematics_run_id"]):
-            raise ValueError("conflict-zone and TTC physical lineage differ")
-        source_metadata |= conflict_zone_metadata
-        source_checksum = hashlib.sha256(
-            source_path.read_bytes()
-            + (arguments.conflict_zone_dir / "summary.json").read_bytes()
-            + (arguments.conflict_zone_dir / "allowed-pairs.json").read_bytes()
-        ).hexdigest()
         fps = arguments.fps
     else:
         tracks, fps = read_fcd_diagnostic(arguments.diagnostic_fcd)
-        allowed_pairs = None
         source_metadata = {
             "diagnostic_input_adapter": "legacy_fcd_metric_coordinate_mirror",
             "ignored_diagnostic_fields": ["lane", "edge", "route", "pos", "angle"],
@@ -1444,7 +1414,6 @@ def main(argv: Sequence[str] | None = None) -> int:
         }
     samples, counters = compute_ttc_samples(
         tracks,
-        allowed_pairs=allowed_pairs,
         maximum_ttc_seconds=arguments.maximum_ttc,
         maximum_coarse_step_seconds=arguments.coarse_step,
         time_tolerance_seconds=arguments.time_tolerance,

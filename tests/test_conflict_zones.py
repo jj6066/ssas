@@ -52,23 +52,18 @@ def test_conflict_location_requires_enough_observed_approach_and_departure():
     assert counters["insufficient_timing_or_observation_window"] == 1
 
 
-def test_same_direction_paths_produce_shared_corridor_not_fake_unique_point():
+def test_same_direction_paths_do_not_create_a_fixed_conflict_zone_candidate():
     first = path(1, [(-5, 0), (0, 0), (5, 0)])
     second = path(2, [(-5, 0.5), (0, 0.5), (5, 0.5)])
     observations, _ = discover_conflict_observations([first, second])
-    assert len(observations) == 1
-    assert observations[0].geometry_kind == "shared_corridor_zone"
-    assert not observations[0].exact_path_intersection
-    assert observations[0].path_separation_m == pytest.approx(0.5)
+    assert observations == []
 
 
-def test_track_precision_marks_tolerance_boundary_without_enlarging_it():
+def test_parallel_track_precision_does_not_create_a_fixed_zone():
     first = path(1, [(-5, 0), (0, 0), (5, 0)], precision=0.2)
     second = path(2, [(-5, 0.8), (0, 0.8), (5, 0.8)], precision=0.2)
     observations, _ = discover_conflict_observations([first, second])
-    assert len(observations) == 1
-    assert observations[0].path_separation_m == pytest.approx(0.8)
-    assert observations[0].measurement_status == "boundary_sensitive"
+    assert observations == []
 
 
 def test_repeated_nearby_points_cluster_but_different_geometry_does_not():
@@ -89,16 +84,21 @@ def test_repeated_nearby_points_cluster_but_different_geometry_does_not():
         evidence={},
     )
     nearby = replace(base, vehicle_1_id=3, vehicle_2_id=4, x_m=10.5)
-    corridor = replace(
-        base,
-        vehicle_1_id=5,
-        vehicle_2_id=6,
-        geometry_kind="shared_corridor_zone",
-    )
-    zones = cluster_conflict_zones([base, nearby, corridor])
-    assert len(zones) == 2
-    transverse = next(
-        zone for zone in zones if zone.geometry_kind == "transverse_conflict_zone"
-    )
+    zones = cluster_conflict_zones([base, nearby])
+    assert len(zones) == 1
+    transverse = zones[0]
     assert len(transverse.observations) == 2
     assert transverse.x_m == pytest.approx(10.25)
+
+
+def test_reused_vehicle_is_not_independent_corridor_support():
+    base = ConflictZoneObservation(
+        vehicle_1_id=1, vehicle_2_id=2, x_m=10.0, y_m=20.0,
+        path_separation_m=0.0, vehicle_1_arrival_time_seconds=2.0,
+        vehicle_2_arrival_time_seconds=2.5, arrival_time_gap_seconds=0.5,
+        segment_angle_degrees=90.0, exact_path_intersection=True,
+        geometry_kind="transverse_conflict_zone", precision_radius_m=0.2,
+        measurement_status="stable", evidence={},
+    )
+    reused = replace(base, vehicle_1_id=2, vehicle_2_id=3, x_m=10.1)
+    assert cluster_conflict_zones([base, reused]) == []

@@ -315,9 +315,9 @@ def collect_report_data(connection: Any, run_id: UUID) -> dict[str, Any]:
         if geometry_id:
             lanes = connection.execute(
                 """
-                SELECT lane_key,name,direction_key,
-                       ST_AsGeoJSON(polygon)::json AS polygon,
-                       ST_AsGeoJSON(centerline)::json AS centerline,sort_order
+                SELECT lane.lane_key,lane.name,lane.direction_key,
+                       ST_AsGeoJSON(lane.polygon)::json AS polygon,
+                       ST_AsGeoJSON(lane.centerline)::json AS centerline,lane.sort_order
                 FROM core.road_lane_geometry AS lane
                 JOIN analysis.traffic_geometry_version AS geometry
                   ON geometry.calibration_id=lane.calibration_id
@@ -800,35 +800,48 @@ def _libreoffice_convert(source: Path, output_directory: Path, target: str) -> P
         directory.mkdir()
     runtime.chmod(0o700)
     environment = os.environ.copy()
+    # ``gen`` is LibreOffice's generic X11 VCL plugin.  Selecting it in a
+    # systemd worker makes an otherwise headless conversion require DISPLAY.
+    # ``svp`` is the headless VCL backend and must not inherit a desktop
+    # session's display socket.
+    environment.pop("DISPLAY", None)
     environment.update(
         {
             "HOME": str(home),
             "XDG_RUNTIME_DIR": str(runtime),
             "XDG_CONFIG_HOME": str(config),
             "XDG_CACHE_HOME": str(cache),
-            "SAL_USE_VCLPLUGIN": "gen",
+            "SAL_USE_VCLPLUGIN": "svp",
         }
     )
     try:
+        export_filter = {
+            # LibreOffice otherwise treats ``docx`` as an import-capable
+            # alias for HTML input and can exit successfully without writing
+            # an output file.  Select the Writer exporter explicitly.
+            "docx": "docx:Office Open XML Text",
+            "pdf": "pdf:writer_pdf_Export",
+        }.get(target, target)
+        command = [
+            executable,
+            "--headless",
+            f"-env:UserInstallation={profile.resolve().as_uri()}",
+            "--convert-to",
+            export_filter,
+            "--outdir",
+            str(output_directory),
+            str(source),
+        ]
+        extension = target.split(":", 1)[0]
+        result = output_directory / f"{source.stem}.{extension}"
         completed = subprocess.run(
-            [
-                executable,
-                "--headless",
-                f"-env:UserInstallation={profile.resolve().as_uri()}",
-                "--convert-to",
-                target,
-                "--outdir",
-                str(output_directory),
-                str(source),
-            ],
+            command,
             capture_output=True,
             text=True,
             check=False,
             timeout=180,
             env=environment,
         )
-        extension = target.split(":", 1)[0]
-        result = output_directory / f"{source.stem}.{extension}"
         if completed.returncode != 0 or not result.is_file():
             detail = (completed.stderr or completed.stdout).strip()
             raise RuntimeError(f"LibreOffice 轉換 {extension} 失敗: {detail}")

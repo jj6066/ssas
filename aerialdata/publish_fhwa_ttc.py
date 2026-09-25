@@ -24,7 +24,7 @@ from safety_lineage import (
 )
 
 
-METHOD = "fhwa-ssam-qualified-conflict-zone-path-obb-ttc-v5"
+METHOD = "fhwa-ssam-path-obb-ttc-v6"
 METRIC_VERSION = "fhwa-qualified-conflict-zone-path-obb-ttc-v4"
 FORMULA = "min{tau>0: OBB_A(t+tau) intersects OBB_B(t+tau)}"
 
@@ -90,10 +90,6 @@ def publish(connection: Any, run_id: UUID, result_dir: Path, *, dry_run: bool) -
         raise ValueError("refusing to publish a non-physical TTC input")
     if parameters.get("network_fields_used") != []:
         raise ValueError("FHWA TTC input unexpectedly contains network fields")
-    if not parameters.get("conflict_zone_run_id"):
-        raise ValueError("TTC publication requires prior Conflict Zone geometry")
-    if parameters.get("conflict_zone_manual_review_dependency") is not False:
-        raise ValueError("Conflict Zone qualification must not depend on manual review")
     if float(parameters.get("operational_minimum_ttc_seconds") or 0.0) != 0.3:
         raise ValueError("TTC operational minimum must be the declared 0.3 seconds")
 
@@ -144,26 +140,6 @@ def publish(connection: Any, run_id: UUID, result_dir: Path, *, dry_run: bool) -
             or str(physical["time_basis_id"]) != str(lineage["time_basis_id"])
         ):
             raise ValueError("physical-time safety lineage does not belong to this Run")
-        conflict_zone = cur.execute(
-            """
-            SELECT id,physical_track_run_id,physical_kinematics_run_id,
-                   source_signature,status
-            FROM analysis.conflict_zone_run
-            WHERE id=%s AND run_id=%s
-            """,
-            (parameters["conflict_zone_run_id"], run_id),
-        ).fetchone()
-        if (
-            not conflict_zone
-            or conflict_zone["status"] != "succeeded"
-            or str(conflict_zone["physical_track_run_id"])
-            != str(lineage["physical_track_run_id"])
-            or str(conflict_zone["physical_kinematics_run_id"])
-            != str(lineage["physical_kinematics_run_id"])
-            or str(conflict_zone["source_signature"])
-            != str(parameters.get("conflict_zone_source_signature"))
-        ):
-            raise ValueError("TTC Conflict Zone lineage is missing or stale")
         cur.execute(
             "SELECT id,version FROM analysis.ttc_analysis_run WHERE run_id=%s ORDER BY version DESC LIMIT 1",
             (run_id,),

@@ -219,7 +219,7 @@
       ],
       "properties": {
         "name": {
-          "enum": ["geocord", "track_oc", "verify", "kinematics", "conflicts", "report"]
+          "enum": ["geocord", "track_oc", "verify", "aerial_replay", "kinematics", "conflicts", "report"]
         },
         "sequence": { "type": "integer", "minimum": 1 },
         "attempt": { "type": "integer", "minimum": 1 },
@@ -299,6 +299,7 @@
             "camera_registration",
             "frame_timestamps",
             "tracking_video",
+            "aerial_replay_video",
             "trajectory_video",
             "trajectory_data",
             "conflict_evidence",
@@ -311,7 +312,7 @@
           ]
         },
         "stage": {
-          "enum": ["upload", "geocord", "track_oc", "verify", "kinematics", "conflicts", "report"]
+          "enum": ["upload", "geocord", "track_oc", "verify", "aerial_replay", "kinematics", "conflicts", "report"]
         },
         "storage_key": { "$ref": "#/$defs/storage_key" },
         "checksum": { "$ref": "#/$defs/checksum" },

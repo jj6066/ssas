@@ -82,6 +82,7 @@ def main() -> int:
             row = cursor.execute(
                 """
                 SELECT project.status AS project_status,
+                       calibration.id AS calibration_id,
                        calibration.version,calibration.status AS calibration_status,
                        calibration.project_id AS calibration_project_id,
                        video.width,video.frame_count
@@ -95,9 +96,10 @@ def main() -> int:
             ).fetchone()
             expected = {
                 "project_status": "draft",
+                "calibration_id": project.calibration_id,
                 "version": 1,
-                "calibration_status": "draft",
-                "calibration_project_id": project.project_id,
+                "calibration_status": "active",
+                "calibration_project_id": None,
                 "width": 640,
                 "frame_count": 250,
             }
@@ -106,7 +108,7 @@ def main() -> int:
         connection.rollback()
     finally:
         connection.close()
-    print("Project/Calibration v1 transaction and ssas_api grants passed; fixture rolled back")
+    print("Project/Camera Calibration transaction and ssas_api grants passed; fixture rolled back")
     return 0
 
 

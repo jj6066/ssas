@@ -36,6 +36,7 @@ verify_layout() {
         "${SSAS_ROOT}/migrations/041_conflict_zones_before_ttc.sql"
         "${SSAS_ROOT}/migrations/042_project_single_calibration.sql"
         "${SSAS_ROOT}/migrations/043_automatic_container_time_basis.sql"
+        "${SSAS_ROOT}/migrations/044_camera_single_calibration.sql"
         "${SSAS_ROOT}/deploy/ssas-api.service"
         "${API_REQUIREMENTS_LOCK}"
         "${SSAS_ROOT}/deploy/ssas-analysis-worker.service"

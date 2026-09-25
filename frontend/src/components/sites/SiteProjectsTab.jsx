@@ -87,7 +87,7 @@ export default function SiteProjectsTab({ site }) {
     if (!pending.length) return undefined;
     const timer = window.setTimeout(() => {
       pending.forEach((item) => readAnalysisResult(item.artifact_id));
-    }, document.hidden ? 10000 : 3000);
+    }, 60000);
     return () => window.clearTimeout(timer);
   }, [uploads, site.id]);
 
@@ -109,14 +109,49 @@ export default function SiteProjectsTab({ site }) {
           ...data.payload,
           id: data.payload.artifact_id,
           artifact_id: data.payload.artifact_id,
-          status: data.payload.analysis_status || "queued",
+          status: "checking",
           progress: 100,
           analysisJobId: data.payload.analysis_job_id,
           runId: data.payload.run_id,
           thumbnailUrl: data.payload.thumbnail_artifact_id ? `/api/artifacts/${data.payload.thumbnail_artifact_id}/content` : "",
         } : item));
         worker.terminate(); workersRef.current.delete(localId);
-        if (data.payload.project_id) navigate(`/sites/${site.id}/projects/${data.payload.project_id}/calibration`);
+        if (data.payload.project_id) {
+          void (async () => {
+            try {
+              const calibration = await api.request(`/api/projects/${data.payload.project_id}/calibration`);
+              if (calibration.status !== "active") {
+                navigate(`/sites/${site.id}/projects/${data.payload.project_id}/calibration`);
+                return;
+              }
+              const job = await api.request(`/api/projects/${data.payload.project_id}/analysis`, { method: "POST" });
+              updateUpload(data.payload.artifact_id, {
+                status: job.status,
+                analysisJobId: job.analysis_job_id,
+                runId: job.run_id,
+                projectId: job.project_id,
+              });
+            } catch (error) {
+              if (error.status === 409) {
+                try {
+                  const currentCalibration = await api.request(`/api/projects/${data.payload.project_id}/calibration`);
+                  if (currentCalibration.status === "active") {
+                    updateUpload(data.payload.artifact_id, { status: "queued" });
+                    return;
+                  }
+                } catch {
+                  // The original 409 is more useful than a follow-up status lookup failure.
+                }
+                navigate(`/sites/${site.id}/projects/${data.payload.project_id}/calibration`);
+                return;
+              }
+              updateUpload(data.payload.artifact_id, {
+                status: "error",
+                error: error.message || "無法建立完整分析工作",
+              });
+            }
+          })();
+        }
       }
       if (data.type === "error") {
         setUploads((current) => current.map((item) => item.id === localId ? { ...item, status: "error", error: data.message } : item));
@@ -148,9 +183,10 @@ export default function SiteProjectsTab({ site }) {
     <header className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end"><div><h3 className="font-display text-lg font-bold">專案分析影片</h3><p className="mt-1 text-sm text-muted-foreground">一個 Project 對應一支來源影片、一份 Calibration v1 與一套目前結果。</p></div><Button size="sm" onClick={() => setDialogOpen(true)}><Plus className="h-4 w-4" /> 新增 Project</Button></header>
     {loading ? <div className="flex justify-center py-20"><Loader2 className="h-7 w-7 animate-spin text-primary" /></div> : uploads.length === 0 ? <button onClick={() => setDialogOpen(true)} className="flex w-full flex-col items-center justify-center rounded-xl border-2 border-dashed border-border bg-muted/15 px-5 py-16 text-center hover:border-primary/40"><Film className="h-10 w-10 text-muted-foreground/35" /><p className="mt-4 text-sm font-semibold">尚無 Project</p><p className="mt-1 text-xs text-muted-foreground">上傳來源影片建立 Project，接著設定四組 Calibration 控制點。</p></button> : <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">{uploads.map((item) => {
       const ready = analysisIsReady(item.status);
+      const analysisLocked = ["checking", "queued", "running"].includes(item.status);
       const needsCalibration = ["calibration_required", "calibration_processing", "calibration_failed"].includes(item.status);
       const calibrationNotice = ["calibration_processing_ready", "calibration_failed_ready"].includes(item.status);
-      const canOpen = Boolean(item.artifact_id) && !["uploading", "initializing", "error"].includes(item.status);
+      const canOpen = Boolean(item.artifact_id) && !["uploading", "initializing", "error"].includes(item.status) && !analysisLocked;
       const stageLabel = item.currentStage ? ANALYSIS_STAGE_LABELS[item.currentStage] || item.currentStage : "";
       const projectId = item.projectId || item.project_id;
       return <article key={item.id} className="group overflow-hidden rounded-xl border border-border bg-card shadow-soft transition-all hover:-translate-y-0.5 hover:border-primary/35 hover:shadow-md">
@@ -160,8 +196,8 @@ export default function SiteProjectsTab({ site }) {
         onClick={() => navigate(needsCalibration
           ? `/sites/${site.id}/projects/${item.projectId || item.project_id}/calibration`
           : `/sites/${site.id}/projects/${item.artifact_id || item.id}`)}
-        className="block w-full text-left disabled:cursor-default"
-        aria-label={canOpen ? `${needsCalibration ? "設定 Calibration" : ready ? "查看" : "查看進度"} ${item.filename}` : `${item.filename} 尚在上傳`}
+        className="block w-full text-left disabled:cursor-not-allowed"
+        aria-label={canOpen ? `${needsCalibration ? "設定 Calibration" : "查看分析結果"} ${item.filename}` : analysisLocked ? `${item.filename} 正在完整分析，尚不可查看結果` : `${item.filename} 尚在上傳`}
       >
       <div className="relative aspect-video overflow-hidden bg-slate-950">
         <VideoThumbnail src={item.url} thumbnailUrl={item.thumbnailUrl} name={item.filename} />
@@ -169,6 +205,7 @@ export default function SiteProjectsTab({ site }) {
         {needsCalibration && <span className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-full bg-amber-500/95 px-2.5 py-1 text-[11px] font-semibold text-slate-950">{item.status === "calibration_processing" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Crosshair className="h-3.5 w-3.5" />} {analysisStatusLabel(item.status)}</span>}
         {calibrationNotice && <span className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-full bg-amber-500/95 px-2.5 py-1 text-[11px] font-semibold text-slate-950">{item.status === "calibration_processing_ready" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <AlertTriangle className="h-3.5 w-3.5" />} {analysisStatusLabel(item.status)}</span>}
         {["queued", "running", "checking"].includes(item.status) && <span className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-full bg-sky-600/90 px-2.5 py-1 text-[11px] font-semibold text-white"><Loader2 className="h-3.5 w-3.5 animate-spin" /> {analysisStatusLabel(item.status)}</span>}
+        {analysisLocked && <AnalysisPulse currentStage={stageLabel} completedStages={item.completedStages} />}
         {ready && !calibrationNotice && <span className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-full bg-emerald-600/90 px-2.5 py-1 text-[11px] font-semibold text-white"><CheckCircle2 className="h-3.5 w-3.5" /> {analysisStatusLabel(item.status)}</span>}
         {["error", "failed", "cancelled", "inconsistent"].includes(item.status) && <div className="absolute inset-0 flex flex-col items-center justify-center bg-destructive/80 p-5 text-center text-white"><AlertTriangle className="h-6 w-6" /><p className="mt-2 text-xs font-semibold">{item.error || item.analysisError || analysisStatusLabel(item.status)}</p></div>}
       </div>
@@ -229,5 +266,28 @@ function VideoThumbnail({ src, thumbnailUrl, name }) {
     {!ready && !error && <div className="absolute inset-0 flex items-center justify-center text-slate-400"><Loader2 className="h-6 w-6 animate-spin" /></div>}
     {error && <div className="absolute inset-0 flex flex-col items-center justify-center px-5 text-center text-slate-300"><Film className="h-7 w-7" /><p className="mt-2 text-xs">無法產生縮圖</p></div>}
     <video ref={videoRef} src={src} muted playsInline preload="auto" className="fixed -left-[9999px] top-0 h-px w-px opacity-0 pointer-events-none" onLoadedMetadata={seek} onLoadedData={draw} onCanPlay={draw} onSeeked={draw} onError={() => setError("瀏覽器無法解碼")} />
+  </div>;
+}
+
+function AnalysisPulse({ currentStage, completedStages }) {
+  const completed = Number(completedStages || 0);
+  const hasCheckpoints = completed > 0;
+  const progressWidth = hasCheckpoints
+    ? `${Math.max(8, Math.min(100, (completed / ANALYSIS_STAGE_TOTAL) * 100))}%`
+    : "38%";
+
+  return <div className="absolute inset-0 flex flex-col justify-end bg-gradient-to-t from-slate-950/95 via-slate-950/62 to-slate-950/25 p-4 text-white backdrop-blur-[1px]">
+    <div className="rounded-xl border border-cyan-200/20 bg-slate-950/70 p-3 shadow-2xl shadow-cyan-950/40">
+      <div className="flex items-center justify-between gap-3">
+        <span className="inline-flex items-center gap-2 text-xs font-semibold"><span className="relative flex h-2.5 w-2.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-cyan-300 opacity-75" /><span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-cyan-200" /></span>完整分析執行中</span>
+        <Loader2 className="h-4 w-4 shrink-0 animate-spin text-cyan-200" />
+      </div>
+      <p className="mt-2 truncate text-[11px] text-slate-200">{currentStage || "Worker 已接手工作，正在準備第一個計算階段"}</p>
+      <div className="relative mt-3 h-2 overflow-hidden rounded-full bg-slate-700/90 ring-1 ring-white/10">
+        <div className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-cyan-500 via-sky-300 to-cyan-200 shadow-[0_0_16px_rgba(103,232,249,0.85)] animate-pulse" style={{ width: progressWidth }} />
+        {!hasCheckpoints && <div className="absolute inset-y-0 left-0 w-[60%] animate-pulse bg-gradient-to-r from-transparent via-white/35 to-transparent" />}
+      </div>
+      <div className="mt-2 flex items-center justify-between text-[10px] text-slate-300"><span>分析完成前暫時不能查看結果</span><span className="font-medium tabular-nums text-cyan-100">{hasCheckpoints ? `${completed} / ${ANALYSIS_STAGE_TOTAL} checkpoint` : "持續確認中"}</span></div>
+    </div>
   </div>;
 }

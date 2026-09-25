@@ -29,6 +29,7 @@ from psycopg.types.json import Jsonb
 from .analysis_jobs import (
     AnalysisNotReadyError,
     create_project_upload,
+    enqueue_project_reanalysis,
     parse_ffprobe,
 )
 from .config import Settings
@@ -779,6 +780,51 @@ def get_analysis_job(job_id: UUID, user: Annotated[dict, Depends(current_user)])
         if not job:
             raise HTTPException(status_code=404, detail="找不到完整分析工作，或您沒有存取權限")
         return job
+
+
+@app.post("/api/projects/{project_id}/analysis", status_code=status.HTTP_202_ACCEPTED)
+def start_project_analysis(project_id: UUID, user: Annotated[dict, Depends(current_user)]) -> dict:
+    """Queue one complete local analysis only when the frontend requests it."""
+    with pool.connection() as conn, conn.transaction(), conn.cursor() as cur:
+        cur.execute(
+            """
+            SELECT member.role AS membership_role,
+                   calibration.etag,calibration.image_control_points,
+                   calibration.geographic_control_points,
+                   calibration.homography_matrix AS homography_image_to_ground,
+                   calibration.aerial_grid_width,calibration.aerial_grid_height,
+                   calibration.grid_meters
+            FROM core.project AS project
+            JOIN core.site AS site ON site.id=project.site_id
+            JOIN iam.workspace_member AS member
+              ON member.workspace_id=site.workspace_id AND member.user_id=%s
+            JOIN core.calibration_version AS calibration ON calibration.id=project.calibration_id
+            WHERE project.id=%s
+            """,
+            (user["id"], project_id),
+        )
+        calibration = cur.fetchone()
+        if not calibration:
+            raise HTTPException(status_code=404, detail="找不到 Project，或您沒有存取權限")
+        if calibration["membership_role"] not in {"owner", "admin", "analyst"}:
+            raise HTTPException(status_code=403, detail="您沒有啟動此 Project 分析的權限")
+        snapshot = {
+            key: calibration[key]
+            for key in (
+                "image_control_points", "geographic_control_points",
+                "homography_image_to_ground", "aerial_grid_width",
+                "aerial_grid_height", "grid_meters",
+            )
+        }
+        try:
+            queued = enqueue_project_reanalysis(
+                cur, project_id=project_id, created_by=user["id"],
+                calibration_etag=calibration["etag"], calibration_snapshot=snapshot,
+            )
+        except AnalysisNotReadyError as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+        return {"project_id": queued.project_id, "run_id": queued.run_id,
+                "analysis_job_id": queued.job_id, "status": "queued"}
 
 
 @app.put("/api/sites/{site_id}/project-video", status_code=status.HTTP_201_CREATED)

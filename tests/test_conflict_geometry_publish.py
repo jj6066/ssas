@@ -93,6 +93,77 @@ def test_conflict_geometry_rejects_candidate_without_physical_lineage() -> None:
     assert "analysis.kinematics_sample" not in inspect.getsource(load_candidates)
 
 
+def test_conflict_geometry_loads_ttc_candidate_without_conflict_zone_lineage() -> None:
+    run_id = UUID("20000000-0000-0000-0000-000000000001")
+    lineage = {
+        "input_adapter": "postgres_physical_kinematics_csv_v1",
+        "time_basis_id": "30000000-0000-0000-0000-000000000001",
+        "physical_track_run_id": "40000000-0000-0000-0000-000000000001",
+        "physical_kinematics_run_id": "50000000-0000-0000-0000-000000000001",
+        "time_source_kind": "container_capture_interval",
+        "actual_start_at": "2026-09-22T00:00:00+00:00",
+        "actual_end_at": "2026-09-22T00:01:00+00:00",
+        "seconds_per_frame": 0.1,
+        "time_uncertainty_seconds": 0.1,
+    }
+    event_row = {
+        "id": EVENT_ID,
+        "event_type": "ttc",
+        "encounter_type": "crossing",
+        "begin_time_seconds": 0.0,
+        "critical_time_seconds": 1.0,
+        "end_time_seconds": 2.0,
+        "severity": "high",
+        "qa_status": "pending",
+        "source_system": "ttc",
+        "metadata": {},
+        "evidence_artifact_id": None,
+        "calculation_description": None,
+        "seed_x": 1.0,
+        "seed_y": 0.0,
+    }
+    prior_query = Mock()
+    prior_query.fetchone.return_value = {
+        "id": EVENT_ID,
+        "run_id": run_id,
+        "sumo_run_id": None,
+        "kinematics_run_id": None,
+        "version": 1,
+        "source_signature": "signature",
+        "parameters": lineage,
+        "summary": {},
+    }
+    event_query = Mock()
+    event_query.fetchall.return_value = [
+        event_row | {"vehicle_id": 11, "role": "ego", "participant_order": 1},
+        event_row | {"vehicle_id": 12, "role": "foe", "participant_order": 2},
+    ]
+    physical_query = Mock()
+    physical_query.fetchone.return_value = {"id": lineage["physical_kinematics_run_id"]}
+    ego_samples = Mock()
+    ego_samples.fetchall.return_value = [
+        {"time_seconds": 0.0, "x": 0.0, "y": 0.0},
+        {"time_seconds": 1.0, "x": 2.0, "y": 0.0},
+    ]
+    foe_samples = Mock()
+    foe_samples.fetchall.return_value = [
+        {"time_seconds": 0.0, "x": 1.0, "y": -1.0},
+        {"time_seconds": 1.0, "x": 1.0, "y": 1.0},
+    ]
+    connection = Mock()
+    connection.execute.side_effect = [
+        prior_query, event_query, physical_query, ego_samples, foe_samples
+    ]
+
+    prior, events = load_candidates(connection, run_id, window_seconds=3.0)
+
+    assert prior["parameters"] == lineage
+    assert len(events) == 1
+    assert evaluate_candidates(events, tolerance_m=1.0)[EVENT_ID]["valid"] is True
+    queries = [str(call.args[0]) for call in connection.execute.call_args_list]
+    assert all("conflict_zone" not in query for query in queries)
+
+
 def test_event_marker_links_to_geometry_calculated_before_ttc() -> None:
     events = [
         {

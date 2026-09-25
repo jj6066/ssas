@@ -65,6 +65,9 @@ function calibrationOutputStatus(calibration) {
   return "idle";
 }
 
+const ACTIVE_ANALYSIS_STATUSES = new Set(["queued", "running"]);
+const ANALYSIS_POLL_MILLISECONDS = 60000;
+
 export default function SiteCalibrationTab({ site, initialCalibration, projectVideo }) {
   const [calibration, setCalibration] = useState(initialCalibration);
   const hasSiteLocation = typeof site.latitude === "number" && typeof site.longitude === "number";
@@ -84,7 +87,7 @@ export default function SiteCalibrationTab({ site, initialCalibration, projectVi
   const [outputError, setOutputError] = useState(initialCalibration.latest_job?.error_summary || "");
   const [staleConflict, setStaleConflict] = useState(false);
   const [reloading, setReloading] = useState(false);
-  const [analysisFollowup, setAnalysisFollowup] = useState({ status: "", error: "" });
+  const [analysisFollowup, setAnalysisFollowup] = useState({ jobId: "", status: "", error: "" });
   const [aerialZoom, setAerialZoom] = useState(1);
   const [aerialFitMode, setAerialFitMode] = useState("full");
   const [aerialPan, setAerialPan] = useState({ x: 0, y: 0 });
@@ -97,6 +100,9 @@ export default function SiteCalibrationTab({ site, initialCalibration, projectVi
   const canvasRef = useRef(null);
   const aerialViewportRef = useRef(null);
   const aerialDragRef = useRef(null);
+  const requestedAnalysisRef = useRef(new Set());
+  const analysisIsActive = Boolean(calibration.pending_run_id) || ACTIVE_ANALYSIS_STATUSES.has(analysisFollowup.status);
+  const interactionLocked = outputStatus === "processing" || analysisIsActive;
 
   useEffect(() => {
     setAerialZoom(1);
@@ -121,8 +127,28 @@ export default function SiteCalibrationTab({ site, initialCalibration, projectVi
     return current;
   }, [applyCalibration, calibration.project_id]);
 
+  const requestProjectAnalysis = useCallback(async (currentCalibration) => {
+    if (
+      currentCalibration.pending_run_id
+      || (currentCalibration.current_run_id && !currentCalibration.analysis_stale)
+    ) return;
+    const requestKey = `${currentCalibration.project_id}:${currentCalibration.etag}`;
+    if (requestedAnalysisRef.current.has(requestKey)) return;
+    requestedAnalysisRef.current.add(requestKey);
+    setAnalysisFollowup({ jobId: "", status: "queued", error: "" });
+    try {
+      const job = await api.request(`/api/projects/${currentCalibration.project_id}/analysis`, {
+        method: "POST",
+      });
+      setAnalysisFollowup({ jobId: job.analysis_job_id, status: job.status, error: "" });
+      await reloadCalibration().catch(() => null);
+    } catch (error) {
+      setAnalysisFollowup({ jobId: "", status: "failed", error: error.message || "無法建立完整分析工作" });
+      if (error.status === 409) await reloadCalibration().catch(() => null);
+    }
+  }, [reloadCalibration]);
+
   useEffect(() => {
-    if (outputStatus !== "processing" && !calibration.pending_run_id) return undefined;
     let active = true;
     let timer;
     const poll = async () => {
@@ -132,24 +158,35 @@ export default function SiteCalibrationTab({ site, initialCalibration, projectVi
         applyCalibration(current, {
           replacePoints: current.latest_job?.status === "completed",
         });
-        if (["queued", "processing"].includes(current.latest_job?.status) || current.pending_run_id) {
-          timer = window.setTimeout(poll, document.hidden ? 15000 : current.pending_run_id ? 5000 : 2000);
+        if (current.latest_job?.status === "completed") {
+          await requestProjectAnalysis(current);
         }
+        const calibrationJobActive = ["queued", "processing"].includes(current.latest_job?.status);
+        const nextPollMilliseconds = current.pending_run_id
+          ? ANALYSIS_POLL_MILLISECONDS
+          : calibrationJobActive
+            ? 2000
+            : 30000;
+        timer = window.setTimeout(poll, nextPollMilliseconds);
       } catch (error) {
         if (!active) return;
         setOutputStatus("error");
         setOutputError(error.message || "無法取得 Calibration 工作狀態");
       }
     };
-    timer = window.setTimeout(poll, 1200);
+    timer = window.setTimeout(poll, outputStatus === "processing" || calibration.pending_run_id ? 1200 : 30000);
     return () => {
       active = false;
       window.clearTimeout(timer);
     };
-  }, [applyCalibration, calibration.pending_run_id, calibration.project_id, outputStatus]);
+  }, [applyCalibration, calibration.pending_run_id, calibration.project_id, outputStatus, requestProjectAnalysis]);
 
   useEffect(() => {
-    const jobId = calibration.latest_job?.analysis_job_id;
+    if (outputStatus === "completed") requestProjectAnalysis(calibration);
+  }, [calibration, outputStatus, requestProjectAnalysis]);
+
+  useEffect(() => {
+    const jobId = analysisFollowup.jobId;
     if (!jobId) return undefined;
     let active = true;
     let timer;
@@ -157,9 +194,11 @@ export default function SiteCalibrationTab({ site, initialCalibration, projectVi
       try {
         const job = await api.request(`/api/analysis-jobs/${jobId}`);
         if (!active) return;
-        setAnalysisFollowup({ status: job.status, error: job.error_summary || "" });
-        if (["queued", "running"].includes(job.status)) {
-          timer = window.setTimeout(poll, document.hidden ? 15000 : 5000);
+        setAnalysisFollowup({ jobId, status: job.status, error: job.error_summary || "" });
+        if (ACTIVE_ANALYSIS_STATUSES.has(job.status)) {
+          timer = window.setTimeout(poll, ANALYSIS_POLL_MILLISECONDS);
+        } else {
+          await reloadCalibration().catch(() => null);
         }
       } catch {
         // Project and Calibration polling remain authoritative if this optional status lookup fails.
@@ -170,7 +209,7 @@ export default function SiteCalibrationTab({ site, initialCalibration, projectVi
       active = false;
       window.clearTimeout(timer);
     };
-  }, [calibration.latest_job?.analysis_job_id]);
+  }, [analysisFollowup.jobId, reloadCalibration]);
 
   useEffect(() => {
     const viewport = aerialViewportRef.current;
@@ -194,12 +233,12 @@ export default function SiteCalibrationTab({ site, initialCalibration, projectVi
   const complete = completedPairs === POINT_ORDER.length;
 
   const updatePoint = (key, changes) => {
-    if (outputStatus === "processing") return;
+    if (interactionLocked) return;
     setPoints((current) => ({
       ...current,
       [key]: { ...current[key], ...changes },
     }));
-    if (outputStatus !== "processing") setOutputStatus(outputArtifactId ? "completed" : "idle");
+    if (!interactionLocked) setOutputStatus(outputArtifactId ? "completed" : "idle");
     setOutputError("");
   };
 
@@ -230,7 +269,7 @@ export default function SiteCalibrationTab({ site, initialCalibration, projectVi
   };
 
   const updateFramePoint = (event, key) => {
-    if (!frameReady || outputStatus === "processing") return;
+    if (!frameReady || interactionLocked) return;
     const rect = event.currentTarget.getBoundingClientRect();
     const x = Math.max(0, Math.min(frameSize.width, Math.round(((event.clientX - rect.left) / rect.width) * frameSize.width)));
     const y = Math.max(0, Math.min(frameSize.height, Math.round(((event.clientY - rect.top) / rect.height) * frameSize.height)));
@@ -247,6 +286,7 @@ export default function SiteCalibrationTab({ site, initialCalibration, projectVi
   };
 
   const requestConversion = async () => {
+    if (interactionLocked) return;
     if (!videoArtifactId) {
       setOutputStatus("error");
       setOutputError("Project 找不到來源影片，無法執行 Calibration");
@@ -256,7 +296,7 @@ export default function SiteCalibrationTab({ site, initialCalibration, projectVi
     setOutputStatus("processing");
     setOutputError("");
     setStaleConflict(false);
-    setAnalysisFollowup({ status: "", error: "" });
+    setAnalysisFollowup({ jobId: "", status: "", error: "" });
     try {
       const payload = {
         ...Object.fromEntries(POINT_ORDER.map((key) => [key, { x: points[key].x, y: points[key].y }])),
@@ -362,7 +402,11 @@ export default function SiteCalibrationTab({ site, initialCalibration, projectVi
       </div>}
 
       {calibration.pending_run_id && <div className="rounded-lg border border-sky-500/30 bg-sky-500/10 px-4 py-3 text-xs text-sky-900">
-        <span className="font-semibold">鳥瞰圖已更新。</span> 系統正在背景重算此 Project 的分析；完成前仍保留上一套可用結果。
+        <span className="font-semibold">鳥瞰圖已更新，完整分析正在背景執行。</span> 此頁每分鐘更新一次；完成前仍保留上一套可用結果，且不可重複送出。
+      </div>}
+
+      {!calibration.pending_run_id && ACTIVE_ANALYSIS_STATUSES.has(analysisFollowup.status) && <div className="rounded-lg border border-sky-500/30 bg-sky-500/10 px-4 py-3 text-xs text-sky-900">
+        <span className="font-semibold">完整分析工作已排入佇列。</span> 此頁每分鐘更新一次，完成前不可重複送出。
       </div>}
 
       {calibration.analysis_stale && !calibration.pending_run_id && <div className="rounded-lg border border-amber-500/35 bg-amber-500/10 px-4 py-3 text-xs text-amber-900">
@@ -411,9 +455,9 @@ export default function SiteCalibrationTab({ site, initialCalibration, projectVi
                   <button
                     key={key}
                     type="button"
-                    disabled={outputStatus === "processing"}
+                    disabled={interactionLocked}
                     onPointerDown={(event) => {
-                      if (outputStatus === "processing") return;
+                      if (interactionLocked) return;
                       event.stopPropagation();
                       setSelected(key);
                       setDraggingPoint(key);
@@ -422,7 +466,7 @@ export default function SiteCalibrationTab({ site, initialCalibration, projectVi
                     className={cn(
                       "absolute flex h-8 w-8 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-[3px] border-white text-[10px] font-bold text-white shadow-lg transition-transform hover:scale-110",
                       selected === key && "ring-4 ring-white/40",
-                      outputStatus === "processing" && "cursor-not-allowed opacity-70"
+                      interactionLocked && "cursor-not-allowed opacity-70"
                     )}
                     style={{
                       left: `${(point.x / frameSize.width) * 100}%`,
@@ -460,7 +504,7 @@ export default function SiteCalibrationTab({ site, initialCalibration, projectVi
             title="衛星地圖"
             icon={MapPinned}
           >
-            <div className={cn("h-[clamp(300px,41vh,500px)]", outputStatus === "processing" && "pointer-events-none opacity-80")}>
+            <div className={cn("h-[clamp(300px,41vh,500px)]", interactionLocked && "pointer-events-none opacity-80")}>
               <GoogleMapPicker
                 center={mapCenter}
                 siteLocation={siteLocation}
@@ -633,11 +677,11 @@ export default function SiteCalibrationTab({ site, initialCalibration, projectVi
                   >
                     <td className="px-1.5 py-1 font-semibold" style={{ color: meta.color }}>{meta.position}</td>
                     <td className="px-1.5 py-1 font-mono font-bold uppercase">{meta.image}</td>
-                    <td className="px-1 py-0.5"><CoordinateInput value={point.x} onChange={(value) => updatePoint(key, { x: value })} step="1" disabled={outputStatus === "processing"} /></td>
-                    <td className="px-1 py-0.5"><CoordinateInput value={point.y} onChange={(value) => updatePoint(key, { y: value })} step="1" disabled={outputStatus === "processing"} /></td>
+                    <td className="px-1 py-0.5"><CoordinateInput value={point.x} onChange={(value) => updatePoint(key, { x: value })} step="1" disabled={interactionLocked} /></td>
+                    <td className="px-1 py-0.5"><CoordinateInput value={point.y} onChange={(value) => updatePoint(key, { y: value })} step="1" disabled={interactionLocked} /></td>
                     <td className="px-1.5 py-1 font-mono font-bold uppercase">{meta.earth}</td>
-                    <td className="px-1 py-0.5"><CoordinateInput value={point.lat} onChange={(value) => updatePoint(key, { lat: value })} step="0.000001" disabled={outputStatus === "processing"} /></td>
-                    <td className="px-1 py-0.5"><CoordinateInput value={point.lng} onChange={(value) => updatePoint(key, { lng: value })} step="0.000001" disabled={outputStatus === "processing"} /></td>
+                    <td className="px-1 py-0.5"><CoordinateInput value={point.lat} onChange={(value) => updatePoint(key, { lat: value })} step="0.000001" disabled={interactionLocked} /></td>
+                    <td className="px-1 py-0.5"><CoordinateInput value={point.lng} onChange={(value) => updatePoint(key, { lng: value })} step="0.000001" disabled={interactionLocked} /></td>
                   </tr>
                 );
               })}
@@ -651,10 +695,10 @@ export default function SiteCalibrationTab({ site, initialCalibration, projectVi
               : "請完成 lt／rt／lb／rb 與 lte／rte／lbe／rbe 的四組配對。"}
           </p>
           <div className="flex gap-2">
-            <Button size="sm" variant="outline" className="h-7 px-2 text-[10px]" onClick={resetSelected} disabled={outputStatus === "processing"}>
+            <Button size="sm" variant="outline" className="h-7 px-2 text-[10px]" onClick={resetSelected} disabled={interactionLocked}>
               <RotateCcw className="h-3.5 w-3.5" /> 清除此列
             </Button>
-            <Button size="sm" className="h-7 px-2 text-[10px]" onClick={requestConversion} disabled={!videoUrl || !complete || outputStatus === "processing" || staleConflict}>
+            <Button size="sm" className="h-7 px-2 text-[10px]" onClick={requestConversion} disabled={!videoUrl || !complete || interactionLocked || staleConflict}>
               <Send className="h-3.5 w-3.5" /> 儲存並轉換
             </Button>
           </div>

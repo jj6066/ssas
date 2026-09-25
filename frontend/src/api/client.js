@@ -13,7 +13,9 @@ async function request(path, options = {}) {
 
   const response = await fetch(path, { ...options, headers, credentials: "same-origin" });
   const contentType = response.headers.get("content-type") || "";
-  const data = contentType.includes("application/json") ? await response.json() : await response.text();
+  const data = response.status === 204 || response.status === 205
+    ? null
+    : contentType.includes("application/json") ? await response.json() : await response.text();
   if (!response.ok) {
     const detail = data?.detail;
     const message = typeof detail === "string"
