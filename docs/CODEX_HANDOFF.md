@@ -558,6 +558,49 @@ could initiate analysis through the agreed contract.
 Connect the Project Calibration/upload frontend workflow to the authenticated
 analysis API without reintroducing backend-driven automatic enqueue.
 
+### Paused design — resume next session
+
+The user identified a regression in the first-video bootstrap workflow and
+asked that the following design be retained for implementation tomorrow. Do
+not change the backend until the backend owner takes this work.
+
+Required first-video workflow:
+
+```text
+create Site + Camera with no video and no Calibration
+→ upload first video
+→ create first Project + that Camera's sole draft Calibration
+→ open Project Calibration
+→ user chooses a usable, non-black reference frame (not a fixed first frame)
+→ user supplies four image/geographic control-point pairs
+→ 儲存並轉換 publishes homography, calibration aerialmap, and aerialdata
+→ frontend explicitly POSTs Project analysis after Calibration success
+```
+
+Required backend contract/behavior:
+
+- `PUT /api/sites/{site_id}/project-video` must create the first Project even
+  when Camera has no active Calibration. It must create/attach the Camera's
+  sole `draft` Calibration and return `project_id`, `calibration_id`, and
+  `calibration_status: "draft"`; it must not reject the first upload with 409.
+- A later same-Camera video must attach the one active Calibration and go
+  directly to frontend-requested analysis, without opening Calibration or
+  cloning Calibration.
+- Replace the fixed upload thumbnail at FFmpeg `-ss 0.04` as the Calibration
+  reference. Calibration submission must carry a user-selected
+  `reference_time_seconds` or `reference_frame`; backend extracts/persists the
+  matching reference image and validates control-point pixels against it.
+- Calibration worker must atomically change draft to active only after
+  homography/aerialmap/aerialdata publish succeeds; first Project analysis is
+  still only frontend-triggered by `POST /api/projects/{project_id}/analysis`.
+- Preserve session authorization, Project lock/single pending Run, and durable
+  queue rules. No long analysis in the HTTP request.
+
+Acceptance sequence: a brand-new Site accepts its first video and opens draft
+Project Calibration; the user selects a nonzero reference frame; conversion
+publishes one active Camera Calibration; the first Project can then POST
+analysis; a second video skips Calibration and queues analysis directly.
+
 ### Completed work
 
 - After a Calibration Job succeeds, the Project Calibration page requests
