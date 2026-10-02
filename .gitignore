@@ -36,3 +36,4 @@ dist-ssr
 .env
 .vite
 base44/.app.jsonc
+1.db
