@@ -651,23 +651,17 @@ def register_traffic_routes(app, pool, current_user, site_row, audit_site) -> No
                            event.threshold_mps2,event.{peak_column} AS peak_acceleration_mps2,
                            event.mean_acceleration_mps2,event.aerial_x_m,event.aerial_y_m,
                            event.direction_key,event.lane_id,event.quality_flags,
-                           COALESCE(physical.speed_mps,legacy.speed_mps) AS critical_speed_mps,
-                           COALESCE(physical.derivative_valid,legacy.speed_valid,false) AS speed_valid
+                           sample.speed_mps AS critical_speed_mps,
+                           COALESCE(sample.derivative_valid,false) AS speed_valid
                     FROM analysis.{table_name} AS event
-                    LEFT JOIN tracking.physical_kinematics_sample AS physical
-                      ON physical.physical_kinematics_run_id=%s
-                     AND physical.vehicle_id=event.vehicle_id
-                     AND physical.frame_number=event.critical_frame
-                    LEFT JOIN analysis.kinematics_sample AS legacy
-                      ON legacy.kinematics_run_id=%s
-                     AND legacy.vehicle_id=event.vehicle_id
-                     AND legacy.frame_number=event.critical_frame
+                    LEFT JOIN tracking.carlist AS sample
+                      ON sample.run_id=event.run_id
+                     AND sample.flag=event.vehicle_id
+                     AND sample.frameid=event.critical_frame
                     WHERE event.traffic_analysis_run_id=%s
                     ORDER BY event.critical_time_seconds,event.vehicle_id,event.id
                     """,
                     (
-                        analysis["physical_kinematics_run_id"],
-                        analysis["kinematics_run_id"],
                         analysis["id"],
                     ),
                 )

@@ -964,7 +964,9 @@ def analysis_summary(
     }
 
 
-PHYSICAL_INPUT_ADAPTER = "postgres_physical_kinematics_csv_v1"
+# The CSV is a short-lived calculator interchange, not a second persisted
+# trajectory table.  Its rows come directly from tracking.carlist.
+PHYSICAL_INPUT_ADAPTER = "postgres_carlist_physical_csv_v1"
 
 
 def _read_physical_kinematics_csv(
@@ -1062,9 +1064,9 @@ def _read_physical_kinematics_csv(
         "network_fields_used": [],
         "frame_interval_seconds": statistics.median(intervals),
         "frame_interval_source": "median_physical_timestamp_delta_per_frame",
-        "trajectory_position_source": "tracking.physical_kinematics_sample.center_x_m/center_y_m",
-        "trajectory_speed_source": "tracking.physical_kinematics_sample.speed_mps",
-        "trajectory_heading_source": "tracking.physical_kinematics_sample.safety_heading_rad",
+        "trajectory_position_source": "tracking.carlist.center_x_m/center_y_m",
+        "trajectory_speed_source": "tracking.carlist.speed_mps",
+        "trajectory_heading_source": "tracking.carlist.safety_heading_rad",
         "derivative_valid_only": True,
         **{
             field: (
@@ -1220,7 +1222,7 @@ def read_normalized_csv(
         statistics.median(per_frame_intervals) if per_frame_intervals else 1.0 / fps
     )
     return tracks, {
-        "input_adapter": "postgres_normalized_track_sample_csv_v1",
+        "input_adapter": "postgres_carlist_csv_v1",
         "coordinate_system": "aerial_metric_x_right_y_down",
         "source_anchor": "registered_detection_box_bottom_center",
         "centre_reference_model": "stable_heading_front_or_rear_half_length_v3",
@@ -1410,7 +1412,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         source_metadata = {
             "diagnostic_input_adapter": "legacy_fcd_metric_coordinate_mirror",
             "ignored_diagnostic_fields": ["lane", "edge", "route", "pos", "angle"],
-            "production_input_required": "tracking.normalized_track_sample plus versioned centre/heading derivation",
+            "production_input_required": "tracking.carlist plus versioned centre/heading derivation",
         }
     samples, counters = compute_ttc_samples(
         tracks,

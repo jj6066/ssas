@@ -214,20 +214,22 @@ def load_source(
 
         records = connection.execute(
             """
-            SELECT sample.vehicle_id, sample.frame_number, sample.class_id,
-                   sample.aerial_x_m, sample.aerial_y_m, sample.source_kind,
+            SELECT sample.flag AS vehicle_id, sample.frameid AS frame_number,
+                   sample.classid AS class_id,
+                   sample.bottom_center_x_m AS aerial_x_m,
+                   sample.bottom_center_y_m AS aerial_y_m, sample.source_kind,
                    track.quality_score
-            FROM tracking.normalized_track_sample AS sample
+            FROM tracking.carlist AS sample
             JOIN tracking.normalized_track AS track
               ON track.run_id = sample.run_id
-             AND track.vehicle_id = sample.vehicle_id
-            WHERE sample.run_id = %s
-            ORDER BY sample.frame_number, sample.vehicle_id
+             AND track.vehicle_id = sample.flag
+            WHERE sample.run_id = %s AND sample.flag >= 0
+            ORDER BY sample.frameid, sample.flag
             """,
             (run_id,),
         ).fetchall()
     if not records:
-        raise ValueError(f"processing_run {run_id} 沒有 normalized samples")
+        raise ValueError(f"processing_run {run_id} 沒有 carlist observations")
     samples = []
     for record in records:
         if record[2] is None or record[3] is None or record[4] is None:

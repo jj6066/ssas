@@ -6,7 +6,7 @@ from typing import Any
 from uuid import UUID
 
 
-PHYSICAL_INPUT_ADAPTER = "postgres_physical_kinematics_csv_v1"
+PHYSICAL_INPUT_ADAPTER = "postgres_carlist_physical_csv_v1"
 PHYSICAL_METRIC_VERSION_SUFFIX = "-physical-time-v1"
 REQUIRED_PHYSICAL_LINEAGE = (
     "time_basis_id",

@@ -92,34 +92,39 @@ def load_source(connection: Any, run_id: UUID) -> dict[str, Any]:
 def export_physical_csv(connection: Any, run_id: UUID, source: dict[str, Any], path: Path) -> int:
     path.parent.mkdir(parents=True, exist_ok=True)
     query = """
-        SELECT pks.vehicle_id,pks.frame_number,pks.physical_time_seconds,
-               pks.physical_time_seconds AS time_seconds,
+        SELECT sample.flag AS vehicle_id,sample.frameid AS frame_number,sample.physical_time_seconds,
+               sample.physical_time_seconds AS time_seconds,
                qualification.nominal_class_id AS class_id,
-               pks.bottom_center_x_m,pks.bottom_center_y_m,
-               pks.center_x_m,pks.center_y_m,
-               pks.speed_mps,pks.heading_rad,pks.safety_heading_rad,
-               pks.pose_quality_flags,pts.source_kind,pts.synthetic,
-               pts.physical_timestamp,
+               sample.bottom_center_x_m,sample.bottom_center_y_m,
+               sample.center_x_m,sample.center_y_m,
+               sample.speed_mps,sample.safety_heading_rad AS heading_rad,sample.safety_heading_rad,
+               '[]'::jsonb AS pose_quality_flags,sample.source_kind,
+               sample.source_kind='interpolated' AS synthetic,
+               basis.actual_start_at + sample.physical_time_seconds * interval '1 second' AS physical_timestamp,
                qualification.model_version AS safety_track_model_version,
                qualification.quality_flags AS safety_track_quality_flags,
                qualification.evidence AS safety_track_evidence
-        FROM tracking.physical_kinematics_sample AS pks
-        JOIN tracking.physical_track_run AS ptr ON ptr.id=%s
-        JOIN tracking.physical_track_sample AS pts
-          ON pts.physical_track_run_id=ptr.id
-         AND pts.vehicle_id=pks.vehicle_id AND pts.frame_number=pks.frame_number
-        JOIN tracking.normalized_track AS nt
-          ON nt.run_id=ptr.run_id AND nt.vehicle_id=pks.vehicle_id
+        FROM tracking.carlist AS sample
+        JOIN tracking.physical_kinematics_run AS kinematics ON kinematics.id=%s
+        JOIN tracking.physical_track_run AS ptr ON ptr.id=kinematics.physical_track_run_id
+          AND ptr.run_id=sample.run_id
+        JOIN core.video_time_basis AS basis ON basis.id=ptr.time_basis_id
         JOIN tracking.safety_track_qualification AS qualification
-          ON qualification.physical_kinematics_run_id=pks.physical_kinematics_run_id
-         AND qualification.vehicle_id=pks.vehicle_id
-        WHERE pks.physical_kinematics_run_id=%s
-          AND pks.derivative_valid AND qualification.safety_eligible
-        ORDER BY pks.vehicle_id,pks.frame_number
+          ON qualification.physical_kinematics_run_id=kinematics.id
+         AND qualification.vehicle_id=sample.flag
+        WHERE sample.run_id=%s
+          AND sample.flag>=0
+          AND sample.physical_time_seconds IS NOT NULL
+          AND sample.derivative_valid
+          AND sample.center_x_m IS NOT NULL
+          AND sample.center_y_m IS NOT NULL
+          AND sample.safety_heading_rad IS NOT NULL
+          AND qualification.safety_eligible
+        ORDER BY sample.flag,sample.frameid
     """
     rows = connection.execute(
         query,
-        (source["physical_track_run_id"], source["physical_kinematics_run_id"]),
+        (source["physical_kinematics_run_id"], run_id),
     )
     fields = (
         "vehicle_id", "frame_number", "physical_time_seconds", "time_seconds",
@@ -141,7 +146,7 @@ def export_physical_csv(connection: Any, run_id: UUID, source: dict[str, Any], p
             writer.writerow(
                 dict(row)
                 | {
-                    "input_adapter": "postgres_physical_kinematics_csv_v1",
+                    "input_adapter": "postgres_carlist_physical_csv_v1",
                     "time_basis_id": source["time_basis_id"],
                     "physical_track_run_id": source["physical_track_run_id"],
                     "physical_kinematics_run_id": source["physical_kinematics_run_id"],
@@ -156,7 +161,26 @@ def export_physical_csv(connection: Any, run_id: UUID, source: dict[str, Any], p
             )
             count += 1
     if count == 0:
-        raise ValueError("physical kinematics export 沒有可用資料")
+        probe = connection.execute(
+            """
+            SELECT count(*) AS total
+            FROM tracking.carlist AS sample
+            JOIN tracking.safety_track_qualification AS qualification
+              ON qualification.physical_kinematics_run_id=%s
+             AND qualification.vehicle_id=sample.flag
+            WHERE sample.run_id=%s
+              AND sample.flag>=0
+              AND sample.derivative_valid
+              AND qualification.safety_eligible
+            """,
+            (source["physical_kinematics_run_id"], run_id),
+        ).fetchone()
+        raise ValueError(
+            "physical kinematics export 沒有可用資料: "
+            f"run_id={run_id}, "
+            f"physical_kinematics_run_id={source['physical_kinematics_run_id']}, "
+            f"qualified_derivative_rows={probe['total']}"
+        )
     return count
 
 

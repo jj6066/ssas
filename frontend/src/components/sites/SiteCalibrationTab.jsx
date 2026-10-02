@@ -68,7 +68,7 @@ function calibrationOutputStatus(calibration) {
 const ACTIVE_ANALYSIS_STATUSES = new Set(["queued", "running"]);
 const ANALYSIS_POLL_MILLISECONDS = 60000;
 
-export default function SiteCalibrationTab({ site, initialCalibration, projectVideo }) {
+export default function SiteCalibrationTab({ site, initialCalibration, projectVideo, autoRequestAnalysis = true, readOnly = false }) {
   const [calibration, setCalibration] = useState(initialCalibration);
   const hasSiteLocation = typeof site.latitude === "number" && typeof site.longitude === "number";
   const latitude = hasSiteLocation ? site.latitude : 22.6372;
@@ -102,7 +102,7 @@ export default function SiteCalibrationTab({ site, initialCalibration, projectVi
   const aerialDragRef = useRef(null);
   const requestedAnalysisRef = useRef(new Set());
   const analysisIsActive = Boolean(calibration.pending_run_id) || ACTIVE_ANALYSIS_STATUSES.has(analysisFollowup.status);
-  const interactionLocked = outputStatus === "processing" || analysisIsActive;
+  const interactionLocked = readOnly || outputStatus === "processing" || analysisIsActive;
 
   useEffect(() => {
     setAerialZoom(1);
@@ -122,6 +122,7 @@ export default function SiteCalibrationTab({ site, initialCalibration, projectVi
   }, []);
 
   const reloadCalibration = useCallback(async ({ replacePoints = false } = {}) => {
+    if (!calibration.project_id) return null;
     const current = await api.request(`/api/projects/${calibration.project_id}/calibration`);
     applyCalibration(current, { replacePoints });
     return current;
@@ -129,7 +130,9 @@ export default function SiteCalibrationTab({ site, initialCalibration, projectVi
 
   const requestProjectAnalysis = useCallback(async (currentCalibration) => {
     if (
-      currentCalibration.pending_run_id
+      !autoRequestAnalysis
+      || !currentCalibration.project_id
+      || currentCalibration.pending_run_id
       || (currentCalibration.current_run_id && !currentCalibration.analysis_stale)
     ) return;
     const requestKey = `${currentCalibration.project_id}:${currentCalibration.etag}`;
@@ -146,9 +149,10 @@ export default function SiteCalibrationTab({ site, initialCalibration, projectVi
       setAnalysisFollowup({ jobId: "", status: "failed", error: error.message || "無法建立完整分析工作" });
       if (error.status === 409) await reloadCalibration().catch(() => null);
     }
-  }, [reloadCalibration]);
+  }, [autoRequestAnalysis, reloadCalibration]);
 
   useEffect(() => {
+    if (!calibration.project_id) return undefined;
     let active = true;
     let timer;
     const poll = async () => {
@@ -395,7 +399,7 @@ export default function SiteCalibrationTab({ site, initialCalibration, projectVi
   return (
     <div className="space-y-4">
       {staleConflict && <div className="flex flex-col justify-between gap-3 rounded-lg border border-amber-500/35 bg-amber-500/10 px-4 py-3 text-sm sm:flex-row sm:items-center">
-        <div><p className="font-semibold text-amber-900">這個 Project 已有較新的 Calibration 工作或資料</p><p className="mt-1 text-xs leading-5 text-amber-800">為避免舊頁面覆蓋他人的變更，本次送出已被拒絕。重新載入後會以最新 v1 取代目前未送出的編輯內容。</p></div>
+        <div><p className="font-semibold text-amber-900">此地點相機已有較新的 Calibration 工作或資料</p><p className="mt-1 text-xs leading-5 text-amber-800">為避免舊頁面覆蓋他人的變更，本次送出已被拒絕。重新載入後會以最新 v1 取代目前未送出的編輯內容。</p></div>
         <Button type="button" size="sm" variant="outline" disabled={reloading} onClick={acceptLatestCalibration} className="shrink-0 border-amber-500/40 bg-background">
           <RotateCcw className={cn("h-3.5 w-3.5", reloading && "animate-spin")} /> {reloading ? "載入中" : "載入最新版本"}
         </Button>
@@ -619,7 +623,7 @@ export default function SiteCalibrationTab({ site, initialCalibration, projectVi
                 <div className="absolute inset-0 flex flex-col items-center justify-center px-5 text-center">
                   <ImageIcon className="h-8 w-8 text-slate-500" />
                   <p className="mt-3 text-sm font-semibold text-white">等待後臺輸出</p>
-                  <p className="mt-1 text-xs leading-5 text-slate-400">完成四組點位後送出，這裡會顯示此 Project 唯一的 Calibration v1 鳥瞰圖。</p>
+                  <p className="mt-1 text-xs leading-5 text-slate-400">完成四組點位後送出，這裡會顯示此地點相機共用的校正鳥瞰圖。</p>
                 </div>
               )}
 
@@ -691,7 +695,7 @@ export default function SiteCalibrationTab({ site, initialCalibration, projectVi
         <footer className="flex flex-col justify-between gap-2 border-t border-border bg-muted/20 px-2.5 py-1.5 sm:flex-row sm:items-center">
           <p className="text-[10px] text-muted-foreground">
             {complete
-              ? "四組座標已配對；送出後會更新此 Project 唯一的 Calibration v1，成功前保留目前結果。"
+              ? "四組座標已配對；送出後會更新此地點相機共用的校正，成功前保留目前結果。"
               : "請完成 lt／rt／lb／rb 與 lte／rte／lbe／rbe 的四組配對。"}
           </p>
           <div className="flex gap-2">

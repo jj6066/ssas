@@ -29,8 +29,9 @@ class AnalysisJobMetadataTests(unittest.TestCase):
             def fetchone(self):
                 return {
                     "id": camera_id,
-                    "active_calibration_id": calibration_id,
+                    "calibration_id": calibration_id,
                     "etag": calibration_etag,
+                    "calibration_status": "active",
                 }
 
         cursor = Cursor()
@@ -56,8 +57,62 @@ class AnalysisJobMetadataTests(unittest.TestCase):
         self.assertIn("camera.site_id=%s AND camera.status='active'", camera_query)
         self.assertNotIn("WHERE site_id=%s AND status='active'", camera_query)
         self.assertEqual(created.calibration_id, calibration_id)
+        self.assertEqual(created.calibration_status, "active")
         self.assertFalse(
             any("INSERT INTO core.calibration_version" in statement for statement, _ in cursor.statements)
+        )
+
+    def test_first_project_upload_creates_the_camera_draft_calibration(self) -> None:
+        camera_id = uuid4()
+        calibration_id = uuid4()
+        calibration_etag = uuid4()
+
+        class Cursor:
+            statements: list[tuple[str, tuple]] = []
+            fetches = [
+                {
+                    "id": camera_id,
+                    "calibration_id": None,
+                    "etag": None,
+                    "calibration_status": None,
+                },
+                {"id": calibration_id, "etag": calibration_etag, "status": "draft"},
+            ]
+
+            def execute(self, statement, parameters=()):
+                self.statements.append((statement, parameters))
+                return self
+
+            def fetchone(self):
+                return self.fetches.pop(0)
+
+        cursor = Cursor()
+        created = create_project_upload(
+            cursor,
+            site_id=uuid4(),
+            video_artifact_id=uuid4(),
+            original_filename="first-video.mp4",
+            checksum_sha256="0" * 64,
+            size_bytes=100,
+            mime_type="video/mp4",
+            video=VideoMetadata(
+                width=1920,
+                height=1080,
+                fps=3.75,
+                frame_count=13443,
+                duration_seconds=3584.8,
+            ),
+            created_by=uuid4(),
+        )
+
+        self.assertEqual(created.calibration_id, calibration_id)
+        self.assertEqual(created.calibration_status, "draft")
+        self.assertEqual(created.calibration_etag, calibration_etag)
+        self.assertTrue(
+            any("INSERT INTO core.calibration_version" in statement for statement, _ in cursor.statements)
+        )
+        self.assertTrue(
+            any("UPDATE core.camera" in statement for statement, _ in cursor.statements)
         )
 
     def test_new_jobs_select_the_current_physical_pipeline(self) -> None:

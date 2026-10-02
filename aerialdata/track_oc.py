@@ -404,7 +404,7 @@ def prepare_postgres_tracking_run(
             ):
                 raise ValueError("aerialdata dataset 範圍與 calibration grid 尺寸不一致")
             cursor.execute(
-                "SELECT count(*) FROM tracking.raw_track_sample WHERE run_id = %s",
+                "SELECT count(*) FROM tracking.carlist WHERE run_id = %s",
                 (run_id,),
             )
             existing_rows = int(cursor.fetchone()[0])
@@ -466,7 +466,11 @@ def postgres_raw_sample(
     fps: float,
     grid_meters: float,
 ) -> tuple[object, ...]:
-    """Convert one legacy carlist-shaped observation to raw_track_sample."""
+    """Map one tracker observation to the shared carlist source fields.
+
+    The name is retained only for the focused compatibility test; no
+    ``raw_track_sample`` row is created.
+    """
     frame_number = int(row[0])
     confidence = float(row[6])
     aerial_grid_x = int(row[9])
@@ -517,6 +521,24 @@ def postgres_raw_sample(
     )
 
 
+def postgres_carlist_sample(
+    run_id: UUID, row: tuple[object, ...], *, fps: float, grid_meters: float
+) -> tuple[object, ...]:
+    raw = postgres_raw_sample(run_id, row, fps=fps, grid_meters=grid_meters)
+    (_, raw_track_id, frameid, image_time_seconds, classid, confidence,
+     bbox_left, bbox_top, bbox_right, bbox_bottom, bottom_x_px, bottom_y_px,
+     bottom_x_m, bottom_y_m, _geographic_position, _source_data) = raw
+    latitude, longitude = float(row[11]), float(row[12])
+    if not (np.isfinite(latitude) and np.isfinite(longitude)) or (latitude == 0.0 and longitude == 0.0):
+        latitude = longitude = None
+    return (
+        run_id, frameid, image_time_seconds, classid, confidence,
+        bbox_left, bbox_top, bbox_right - bbox_left, bbox_bottom - bbox_top,
+        bottom_x_px, bottom_y_px, bottom_x_m, bottom_y_m, latitude, longitude,
+        raw_track_id, "interpolated" if confidence <= 0.0 else "detected",
+    )
+
+
 def write_postgres_raw_track_samples(
     dsn: str,
     context: PostgresRunContext,
@@ -544,41 +566,41 @@ def write_postgres_raw_track_samples(
                     f"目前是 {status_row[0]}"
                 )
             cursor.execute(
-                "SELECT count(*) FROM tracking.raw_track_sample WHERE run_id = %s",
+                "SELECT count(*) FROM tracking.carlist WHERE run_id = %s",
                 (context.run_id,),
             )
             existing_rows = int(cursor.fetchone()[0])
             if existing_rows:
                 raise ValueError(
-                    f"processing_run {context.run_id} 已有 {existing_rows} 筆 raw track samples"
+                    f"processing_run {context.run_id} 已有 {existing_rows} 筆 carlist observations"
                 )
             with cursor.copy(
                 """
-                COPY tracking.raw_track_sample (
-                    run_id, raw_track_id, frame_number, time_seconds,
-                    class_id, confidence,
-                    bbox_x1, bbox_y1, bbox_x2, bbox_y2,
-                    image_x, image_y, aerial_x_m, aerial_y_m,
-                    geographic_position, source_data
+                COPY tracking.carlist (
+                    run_id,frameid,image_time_seconds,classid,confidence,
+                    bbox_left,bbox_top,bbox_width,bbox_height,
+                    bottom_center_x_px,bottom_center_y_px,
+                    bottom_center_x_m,bottom_center_y_m,latitude,longitude,
+                    raw_track_id,source_kind
                 ) FROM STDIN
                 """
             ) as copy:
                 for source_row in rows:
-                    values = postgres_raw_sample(
+                    values = postgres_carlist_sample(
                         context.run_id,
                         source_row,
                         fps=fps,
                         grid_meters=context.grid_meters,
                     )
-                    copy.write_row(values[:-1] + (Jsonb(values[-1]),))
+                    copy.write_row(values)
             cursor.execute(
-                "SELECT count(*) FROM tracking.raw_track_sample WHERE run_id = %s",
+                "SELECT count(*) FROM tracking.carlist WHERE run_id = %s",
                 (context.run_id,),
             )
             inserted_rows = int(cursor.fetchone()[0])
             if inserted_rows != len(rows):
                 raise RuntimeError(
-                    f"raw_track_sample 筆數不符: expected={len(rows)}, "
+                    f"carlist 筆數不符: expected={len(rows)}, "
                     f"actual={inserted_rows}"
                 )
             cursor.execute(
@@ -591,7 +613,7 @@ def write_postgres_raw_track_samples(
                 (
                     Jsonb(
                         {
-                            "raw_track_samples": inserted_rows,
+                            "carlist_observations": inserted_rows,
                             "detected_observations": len(rows) - interpolated_rows,
                             "interpolated_observations": interpolated_rows,
                         }
@@ -1535,7 +1557,7 @@ def track_video(
         "detection_boxes": detection_boxes,
         "confirmed_track_boxes": confirmed_track_boxes,
         "unique_ids": len(unique_ids),
-        "raw_track_sample_rows": len(carlist_rows),
+        "carlist_observation_rows": len(carlist_rows),
         "interpolated_rows": interpolated_rows,
         "missing_geographic_points": missing_geographic_points,
         "ignored_boxes": ignored_boxes,
@@ -1749,7 +1771,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         f"路外忽略={result['ignored_boxes']}"
     )
     print(
-        f"PostgreSQL raw_track_sample 寫入={result['raw_track_sample_rows']} 筆，"
+        f"PostgreSQL carlist 寫入={result['carlist_observation_rows']} 筆，"
         f"其中插值={result['interpolated_rows']} 筆，"
         f"無地理座標={result['missing_geographic_points']} 筆"
     )

@@ -684,7 +684,7 @@ class Pipeline:
                         connection, self.aerial_replay_video, "aerial_replay_video",
                         "aerial_replay",
                         metadata={
-                            "coordinate_source": "tracking.normalized_track_sample",
+                            "coordinate_source": "tracking.carlist",
                             "calibration_id": str(self.context.calibration_id),
                             "fps": self.context.fps,
                             "frame_count": self.context.frame_count,
@@ -695,7 +695,7 @@ class Pipeline:
                         metadata={
                             "path_url": path_url,
                             "source_artifact_type": "aerial_replay_video",
-                            "coordinate_source": "tracking.normalized_track_sample",
+                            "coordinate_source": "tracking.carlist",
                             "calibration_id": str(self.context.calibration_id),
                         },
                     )
@@ -828,12 +828,13 @@ class Pipeline:
             ):
                 cursor.execute(
                     """
-                    SELECT vehicle_id,frame_number,time_seconds,class_id,
-                           aerial_x_m,aerial_y_m,source_kind
-                    FROM tracking.normalized_track_sample
-                    WHERE run_id=%s AND class_id IS NOT NULL
-                      AND aerial_x_m IS NOT NULL AND aerial_y_m IS NOT NULL
-                    ORDER BY vehicle_id,frame_number
+                    SELECT flag AS vehicle_id,frameid AS frame_number,image_time_seconds AS time_seconds,
+                           classid AS class_id,bottom_center_x_m AS aerial_x_m,
+                           bottom_center_y_m AS aerial_y_m,source_kind
+                    FROM tracking.carlist
+                    WHERE run_id=%s AND flag>=0 AND classid IS NOT NULL
+                      AND bottom_center_x_m IS NOT NULL AND bottom_center_y_m IS NOT NULL
+                    ORDER BY flag,frameid
                     """,
                     (self.run_id,),
                 )
@@ -1596,23 +1597,27 @@ class Pipeline:
                 ORDER BY version DESC LIMIT 1
             )
             SELECT
-              (SELECT count(*) FROM tracking.raw_track_sample WHERE run_id=%s) AS raw_rows,
-              (SELECT count(DISTINCT raw_track_id) FROM tracking.raw_track_sample WHERE run_id=%s) AS raw_ids,
-              (SELECT count(*) FROM tracking.normalized_track_sample WHERE run_id=%s) AS normalized_rows,
+              (SELECT count(*) FROM tracking.carlist WHERE run_id=%s) AS raw_rows,
+              (SELECT count(DISTINCT raw_track_id) FROM tracking.carlist WHERE run_id=%s) AS raw_ids,
+              (SELECT count(*) FROM tracking.carlist WHERE run_id=%s AND flag>=0) AS normalized_rows,
               (SELECT count(*) FROM tracking.normalized_track WHERE run_id=%s) AS normalized_ids,
-              (SELECT count(*) FROM tracking.normalized_track_sample WHERE run_id=%s AND source_kind='interpolated') AS normalized_interpolated,
-              (SELECT count(*) FROM tracking.physical_kinematics_sample WHERE physical_kinematics_run_id=(SELECT id FROM latest_kinematics)) AS kinematics_rows,
-              (SELECT count(DISTINCT vehicle_id) FROM tracking.physical_kinematics_sample WHERE physical_kinematics_run_id=(SELECT id FROM latest_kinematics)) AS kinematics_ids,
+              (SELECT count(*) FROM tracking.carlist WHERE run_id=%s AND flag>=0 AND source_kind='interpolated') AS normalized_interpolated,
+              (SELECT count(*) FROM tracking.carlist AS sample
+                JOIN latest_kinematics ON true
+                JOIN tracking.physical_kinematics_run AS kinematics ON kinematics.id=latest_kinematics.id
+                JOIN tracking.physical_track_run AS track ON track.id=kinematics.physical_track_run_id AND track.run_id=sample.run_id
+                WHERE sample.derivative_valid) AS kinematics_rows,
+              (SELECT count(DISTINCT sample.flag) FROM tracking.carlist AS sample
+                JOIN latest_kinematics ON true
+                JOIN tracking.physical_kinematics_run AS kinematics ON kinematics.id=latest_kinematics.id
+                JOIN tracking.physical_track_run AS track ON track.id=kinematics.physical_track_run_id AND track.run_id=sample.run_id
+                WHERE sample.derivative_valid) AS kinematics_ids,
               (SELECT count(*)
-                 FROM tracking.physical_kinematics_sample AS sample
-                 JOIN tracking.physical_kinematics_run AS kinematics
-                   ON kinematics.id=sample.physical_kinematics_run_id
-                 JOIN tracking.physical_track_sample AS track_sample
-                   ON track_sample.physical_track_run_id=kinematics.physical_track_run_id
-                  AND track_sample.vehicle_id=sample.vehicle_id
-                  AND track_sample.frame_number=sample.frame_number
-                WHERE sample.physical_kinematics_run_id=(SELECT id FROM latest_kinematics)
-                  AND track_sample.source_kind='interpolated') AS kinematics_interpolated,
+                 FROM tracking.carlist AS sample
+                 JOIN latest_kinematics ON true
+                 JOIN tracking.physical_kinematics_run AS kinematics ON kinematics.id=latest_kinematics.id
+                 JOIN tracking.physical_track_run AS track ON track.id=kinematics.physical_track_run_id AND track.run_id=sample.run_id
+                WHERE sample.derivative_valid AND sample.source_kind='interpolated') AS kinematics_interpolated,
               (SELECT count(*) FROM analysis.conflict_event WHERE run_id=%s AND conflict_analysis_run_id=(SELECT id FROM latest_conflicts)) AS conflict_rows,
               (SELECT count(DISTINCT participant.vehicle_id)
                  FROM analysis.conflict_participant AS participant

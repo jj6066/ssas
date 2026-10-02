@@ -161,11 +161,16 @@ def load_candidates(
                 """
                 SELECT physical_time_seconds AS time_seconds,
                        center_x_m AS x,center_y_m AS y
-                FROM tracking.physical_kinematics_sample
-                WHERE physical_kinematics_run_id=%s AND vehicle_id=%s
-                  AND physical_time_seconds BETWEEN %s AND %s
-                  AND center_x_m IS NOT NULL AND center_y_m IS NOT NULL
-                ORDER BY physical_time_seconds,frame_number
+                FROM tracking.carlist AS sample
+                JOIN tracking.physical_kinematics_run AS kinematics
+                  ON kinematics.id=%s
+                JOIN tracking.physical_track_run AS physical_track
+                  ON physical_track.id=kinematics.physical_track_run_id
+                 AND physical_track.run_id=sample.run_id
+                WHERE sample.flag=%s
+                  AND sample.physical_time_seconds BETWEEN %s AND %s
+                  AND sample.center_x_m IS NOT NULL AND sample.center_y_m IS NOT NULL
+                ORDER BY sample.physical_time_seconds,sample.frameid
                 """,
                 (
                     lineage["physical_kinematics_run_id"],
@@ -346,10 +351,15 @@ def load_pre_ttc_zone_candidates(
                 """
                 SELECT physical_time_seconds AS time_seconds,
                        center_x_m AS x,center_y_m AS y
-                FROM tracking.physical_kinematics_sample
-                WHERE physical_kinematics_run_id=%s AND vehicle_id=%s
-                  AND physical_time_seconds BETWEEN %s AND %s
-                ORDER BY physical_time_seconds,frame_number
+                FROM tracking.carlist AS sample
+                JOIN tracking.physical_kinematics_run AS kinematics
+                  ON kinematics.id=%s
+                JOIN tracking.physical_track_run AS physical_track
+                  ON physical_track.id=kinematics.physical_track_run_id
+                 AND physical_track.run_id=sample.run_id
+                WHERE sample.flag=%s
+                  AND sample.physical_time_seconds BETWEEN %s AND %s
+                ORDER BY sample.physical_time_seconds,sample.frameid
                 """,
                 (
                     lineage["physical_kinematics_run_id"],

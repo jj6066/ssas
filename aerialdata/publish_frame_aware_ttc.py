@@ -42,11 +42,12 @@ def publish(connection: psycopg.Connection, run_id: UUID) -> dict:
         cur.execute(
             """
             WITH samples AS (
-                SELECT vehicle_id,frame_number,time_seconds,
-                       lag(frame_number) OVER vehicle_window AS prior_frame,
-                       lag(time_seconds) OVER vehicle_window AS prior_time
-                FROM tracking.normalized_track_sample WHERE run_id=%s
-                WINDOW vehicle_window AS (PARTITION BY vehicle_id ORDER BY frame_number)
+                SELECT flag AS vehicle_id,frameid AS frame_number,
+                       image_time_seconds AS time_seconds,
+                       lag(frameid) OVER vehicle_window AS prior_frame,
+                       lag(image_time_seconds) OVER vehicle_window AS prior_time
+                FROM tracking.carlist WHERE run_id=%s AND flag>=0
+                WINDOW vehicle_window AS (PARTITION BY flag ORDER BY frameid)
             )
             SELECT percentile_cont(0.5) WITHIN GROUP (
                        ORDER BY (time_seconds-prior_time)/(frame_number-prior_frame)

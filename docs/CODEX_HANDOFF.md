@@ -1,6 +1,1306 @@
 # AI-SSAS Codex handoff
 
-Last updated: 2026-09-24 Asia/Taipei (frontend Project-analysis lock/progress work; backend upload, report, and aerial-HLS issues diagnosed)
+## Daily record — 2026-10-02 (authorized Site calibration entry restored; session close)
+
+### Status
+
+The user explicitly authorized only restoring the Site calibration entry:
+“允許只恢復這個入口”. That narrow frontend exception is implemented and
+deployed. Actual authenticated headless-Chrome navigation, refresh, coordinates
+and image rendering passed. No backend API, database, Worker or service change
+was made for this entry.
+
+End-of-session checkpoint: the user requested “做筆記，明天繼續”. Stop
+implementation here and resume with the user on 2026-10-03 (Asia/Taipei).
+This records the next-session handoff, not a scheduled or automatic analysis.
+
+### Previous-day carry-over
+
+The songshan13 carlist-only Run completed all 21 stages with 485 vehicles,
+63,591 physical observations, 60,681 valid derivatives and four candidate
+events. Its Job succeeded at attempt 7; the Run remains `qa_required` for human
+review. Both MP4/HLS roles and report images were verified; test thumbnails and
+the shared Site-camera calibration JSON were repaired. Backend trajectory,
+conflict and traffic readers now use carlist with the existing API contract
+unchanged; all 485 vehicle sample reads passed. The remaining requested issue
+was that frontend Site calibration navigation redirected to Projects.
+
+### Today's objective
+
+Restore only the Site-level calibration tab and overview entry using the
+existing shared-camera calibration editor and API. Opening the entry must not
+enqueue an analysis or change calibration ownership.
+
+### Completed work
+
+- Restored the `地點校正` Site tab, direct `?tab=calibration` URL and overview
+  card. A refresh retains the selected calibration tab.
+- Added a small entry wrapper that selects an existing Project source matching
+  the Site's calibration, then reads the unchanged Project-addressed API. The
+  Project ID is only the existing transport path; calibration remains shared
+  by the Site's camera, not owned by the Project.
+- Reused the existing editor with automatic analysis requests disabled for
+  this Site entry. Existing Project editor defaults and explicit save behavior
+  are preserved. No save or calibration publication was triggered in testing.
+- Added safe loading/error/empty states, role-based read-only presentation and
+  a read-only saved-Site snapshot when no matching Project is available. It
+  does not select another camera's calibration or request an undefined Project.
+- Preserved unrelated dirty Dashboard/Sites files and the pre-existing Site
+  deletion UI changes.
+- Saved the end-of-session checkpoint in this continuous notebook. No further
+  code, data or deployment change was made for the note-taking request.
+
+### Code/data/service changes
+
+- Frontend source: `SiteDetail.jsx`, `SiteOverviewTab.jsx`,
+  `SiteCalibrationTab.jsx`; new `SiteCalibrationEntry.jsx`,
+  `siteCalibrationEntry.js` and `siteCalibrationEntry.test.js`.
+- Built the narrowly authorized frontend change into `frontend/dist`; Nginx
+  already serves this directory, so no service reload was needed.
+- Generated entry source files and the served index are owned by `eric:eric`.
+- No backend source/API contract, PostgreSQL data/schema, analysis result,
+  media, authentication, service configuration or Worker was changed.
+
+### Verification evidence
+
+- Seven new entry tests passed. The entry, Run streams and analysis-status
+  Node test files all passed. `npm run lint`, `npm run build` and
+  `git diff --check` passed.
+- `npm run typecheck` still fails on the documented existing JSX typing
+  baseline. The final output contains no errors in the new entry component
+  or helper; baseline errors were not suppressed.
+- Nginx-served index and JS bundle match their local built files by SHA-256.
+  The deployed bundle is `index-C70STZg6.js`.
+- A separate headless Chrome instance logged in through the normal form and
+  opened Site `10000000-0000-0000-0000-000000000001` directly. All sixteen
+  original image/geographic coordinate values and `4/4` completion matched.
+  Refresh, the overview card and the Site tab each displayed calibration.
+- The video thumbnail, loaded satellite map with four control points and
+  registered bird's-eye image rendered successfully. The final 1440-pixel
+  screenshot was visually inspected; no new clipping or overlap was found.
+- Every local API request observed after login was GET, including existing
+  project-video and calibration reads. Opening/navigating the entry issued no
+  PUT, POST or analysis enqueue. No browser runtime exceptions were observed.
+- The isolated Chrome instance was closed after verification; its agent-owned
+  temporary profile is removed so test session cookies are not retained.
+
+### Known issues and risks
+
+- The existing repository-wide typecheck baseline and large build-chunk
+  warning remain; this entry did not attempt unrelated typing/build refactors.
+- Explicit calibration saving was intentionally not exercised because it
+  would change the existing shared calibration and invalidate completed work.
+  The existing save API/If-Match behavior is unchanged.
+- The completed Run still needs human QA. Successful entry/browser checks do
+  not approve candidate safety events automatically.
+
+### Next ordered tasks
+
+1. At tomorrow's session start, read this handoff completely, preserve the
+   dirty working tree and inspect current service/Job/Run state read-only.
+   Resume the existing songshan13 case, not a newly created test fixture:
+   Site `10000000-0000-0000-0000-000000000001`,
+   Project `10000000-0000-0000-0000-000000000024`,
+   Run `10000000-0000-0000-0000-000000000029`,
+   Job `10000000-0000-0000-0000-000000000030`.
+2. No implementation remains for the narrowly authorized entry restoration.
+   Continue from the user's next stated priority; the outstanding review is
+   human calibration/candidate-event QA on the completed Run. Retain its
+   existing media and do not approve events or requeue analysis automatically.
+3. Keep explicit calibration-save verification marked as unperformed and the
+   existing typecheck failures marked as baseline. Neither is authorization
+   to mutate calibration or expand tomorrow's frontend work.
+
+### Restrictions for the next session
+
+- The user's frontend exception covered only this Site calibration entry.
+  The backend-only restriction resumes for all other work; do not infer
+  authorization for further frontend edits or rebuilds.
+- Keep shared Site-camera calibration ownership and existing frontend-facing
+  API paths, parameters and fields. Do not introduce Project-owned calibration.
+- Obtain specific direction before expanding backend-system changes. Do not
+  add old per-frame writers, requeue the Worker or regenerate verified media.
+- Never retain credentials/session tokens in scripts or notebook entries.
+
+## Daily record — 2026-10-02 (API internal carlist reader repair)
+
+### Status
+
+The user explicitly directed continuation after the proposal to repair backend
+queries while retaining the existing frontend-facing API contract. The repair
+is deployed and normal authenticated real-Run verification passed, including
+all 485 vehicle sample endpoints. Existing API paths/parameters/field names
+are preserved; the complete OpenAPI contract is identical before/after.
+
+### Previous-day carry-over
+
+The songshan13 carlist-only Run completed all 21 stages, with 485 vehicles,
+63,591 physical observations, 60,681 valid derivatives and four candidate
+events. MP4/HLS, thumbnails, calibration JSON and report images were verified.
+The API implementation reversion still used empty retired per-frame tables,
+so vehicle eligibility excluded every physical vehicle and conflict/detail
+motion data remained unreadable. The Site calibration UI entry still needs
+a separately authorized frontend exception.
+
+### Today's objective
+
+Restore existing trajectory, conflict and traffic reads from the sole current
+observation table, without changing API paths, parameters, response field names,
+frontend assets, data/schema, calculation results or the Worker.
+
+### Completed work
+
+- Vehicle eligibility and physical motion summaries read `tracking.carlist`;
+  retained `normalized_track` rows are per-vehicle metadata, not observations.
+- Vehicle samples keep media `time_seconds`, physical time and timestamp,
+  speed/acceleration validity, bounding-box aliases, summaries and downsampling.
+  Physical timestamps are reconstructed from the unchanged time basis start
+  and persisted physical elapsed seconds.
+- Conflict geometry reads canonical persisted vehicle centres and physical
+  time via the selected physical publication's Run. Participant responses keep
+  media/seek `time_seconds` but select their window using the calculation clock.
+- Traffic event critical-speed/validity reads use Run/vehicle/frame carlist keys.
+- Added ten regression tests covering response shapes, pagination/search,
+  downsampling, clocks, fallback, 404, canonical conflict pose and traffic reads.
+
+### Code/data/service changes
+
+- Source: `backend/ssas_api/main.py`, `conflict_routes.py`, `traffic_routes.py`;
+  tests: `tests/test_carlist_api_reads.py`.
+- No schema, PostgreSQL result, new duplicate observation table, calculation
+  requeue, frontend edit/build or Worker reload was made.
+- Reloaded only `ssas-api.service` at 00:47:43 CST. It is active on PID
+  113516 with zero restarts. The Worker and frontend were not modified/reloaded.
+
+### Verification evidence
+
+- Focused API tests: 41 passed. Canonical `ssas-backend.sh --verify`: 396
+  passed; compilation, runtime healthcheck and dependency checks passed.
+- No active backend API module refers to the six retired raw/normalized/
+  physical per-frame tables. `git diff --check` passed.
+- Independent PostgreSQL read confirms 485 vehicles, 63,591 physical samples,
+  and 60,681 valid derivatives. Vehicle 1 has 206 samples, valid mean speed
+  0.4095454470397464 m/s and maximum 4.687657299228989 m/s.
+- Saved the existing public OpenAPI contract before the change for exact
+  deployed before/after comparison. Protected frontend tree fingerprint before
+  reload: `4b488c439deff884989fc27c22345d9f8f10b618817474cda7087427169ff53e`.
+- After reload, API/Nginx health and normal demo login returned HTTP 200.
+  Exact deployed OpenAPI equality passed. Frontend source/public/dist grouped
+  SHA-256 is unchanged at the same fingerprint.
+- Authenticated Project results report the existing succeeded Job, 485 vehicles
+  and 63,591 observations. Vehicle pagination returned 200 + 200 + 85 unique
+  IDs. Every one of the 485 vehicle sample endpoints passed per-vehicle count
+  and mean/max speed/acceleration agreement with its list summary; their full
+  sample counts total 63,591. V0001's values match the independent SQL audit.
+- Both media/physical clocks, physical timestamps, bbox aliases and 100-point
+  downsampling passed. All four conflict details have two nonempty canonical
+  centre participant trajectories, with existing response keys preserved.
+- Traffic event reads return zero hard-braking events and 67 acceleration
+  events with non-null critical speeds. Unauthenticated reads remain 401;
+  absent Run/vehicle reads remain 404.
+- Final PostgreSQL read confirms the original Job is still succeeded at
+  attempt 7, the Run remains `qa_required`, all 21 stages remain succeeded and
+  four conflict events remain. No analysis/media was recalculated.
+
+### Known issues and risks
+
+- No browser/mouse-driven UI verification is claimed. Existing Site calibration
+  navigation still requires explicit permission for a frontend change.
+- Current-state carlist is not a source for historical retired-table samples;
+  do not add dual per-frame writers to accommodate historical data.
+
+### Next ordered tasks
+
+1. Obtain explicit permission for the separate frontend change only if the
+   user wants the Site-level calibration entry restored.
+2. Preserve pending human QA; do not approve the Run automatically. The
+   completed pipeline/media and deployed API reader repairs need no requeue.
+
+### Restrictions for the next session
+
+- API URLs, parameter names and response field names must remain unchanged.
+- Keep frontend/source/public/dist untouched without a specific exception.
+- Do not regenerate analyses/media, alter calibration ownership, add schema,
+  write old observation tables or restart/requeue the Worker for this repair.
+- Never store credentials or session tokens in scripts or notebook entries.
+
+## Daily record — 2026-10-02 (media verification and test-fixture data repair)
+
+### Status
+
+The completed songshan13 Run has both MP4 files, both complete HLS streams,
+eleven report PNG figures and the report cover JPEG. Its shared Site-camera
+calibration map also exists. The missing test-video thumbnails were generated
+and registered. Normal demo-account login and existing calibration, image,
+Run-artifact and HLS HTTP read checks passed. No frontend source, public asset,
+dist file, API source,
+service or schema was changed during this repair.
+
+### Previous-day carry-over
+
+The carlist-only real Run `10000000-0000-0000-0000-000000000029` completed
+all 21 stages; Job `10000000-0000-0000-0000-000000000030` succeeded and the
+Run remains `qa_required`. It has 485 verified vehicles and four candidate
+events. The earlier API implementation reversion left trajectory readers
+using retired sample tables. Separately, manually created test fixtures had
+empty calibration JSON and source-video artifact types inconsistent with
+the unchanged project-video listing contract.
+
+### Today's objective
+
+Verify generated media independently of the table cutover and repair the
+already-authorized test-case data without changing the frontend or API.
+
+### Completed work
+
+- Verified tracking MP4 (2,103,647,726 bytes; 1920x1080) and aerial replay
+  MP4 (523,340,115 bytes; 912x2520), each with 13,443 frames and 3,584.8 s
+  duration. Both are MPEG-4 Part 2; web playback uses their existing HLS.
+- Verified both HLS playlists have ENDLIST and 359 nonempty segments each,
+  with total duration 3,584.8 s.
+- Verified eleven nonempty report PNG figures. The cover JPEG and the
+  registered calibration aerial map also exist; the latter was reused, not
+  newly recalculated by this Run.
+- Populated the existing calibration's empty image/geographic JSON from its
+  already-correct scalar control points. Site-camera ownership, coordinates,
+  calibration ID and processing results remain unchanged.
+- Repaired the three test source artifacts from `source_video` to the
+  existing upload contract's `project_source_video`, including filenames.
+- Generated and registered three missing first-frame thumbnail artifacts.
+
+### Code/data/service changes
+
+- PostgreSQL: one calibration JSON representation repair, three source
+  artifact metadata/type repairs and three new thumbnail artifact rows.
+- New thumbnails are under `trans/songshan13/projects/thumbnails/`, owned
+  by `eric:eric`, mode 0644.
+- Corrected `trans/songshan13/aerialmap.jpg` from mode 0777 to 0644;
+  ownership was already `eric:eric`. Its payload was not changed.
+- No frontend edits/build, API source/contract edits, schema changes or
+  service reload occurred. Pre-existing dirty frontend files were untouched.
+
+### Verification evidence
+
+- Read-only ffprobe and full playlist/segment existence checks passed.
+- Thumbnail byte counts and SHA-256 checksums were computed as eric and
+  stored in the three artifact records; file ownership and modes were read
+  back with stat.
+- A grouped ownership/mode audit of all 793 files under this Run, its two
+  HLS directories and the test-thumbnail directory found only `eric:eric 644`.
+- The calibration/source repairs committed atomically (UPDATE 1, UPDATE 3).
+  Thumbnail registration committed INSERT 3.
+- The first registration attempt tried reading exact thumbnail files as the
+  PostgreSQL OS user and failed on filesystem permissions; it committed no
+  rows. Registration then used the independently verified checksum/size
+  values without broadening database-user filesystem permissions.
+- After the user directed continuation, normal demo-account login returned
+  HTTP 200. Site and project-video reads returned HTTP 200 with the real
+  songshan13 Project visible and a valid thumbnail. The already-archived
+  30-second Project was correctly excluded and was not unarchived.
+- The unchanged Project-addressed calibration GET returned HTTP 200 with
+  four image and four geographic control points from the shared Site-camera
+  calibration. Two visible thumbnails and the aerial map returned HTTP 200
+  with matching registered SHA-256 checksums.
+- The Run Artifact GET returned HTTP 200 with 51 available artifacts. All
+  eleven report PNGs and the cover JPEG returned HTTP 200 with matching
+  checksums. Both registered HLS playlist URLs and their first TS segments
+  returned HTTP 200; segment MIME type is `video/mp2t`.
+- The initial diagnostic expected three visible Projects; database read-back
+  showed that the 30-second fixture had already been archived. The check was
+  corrected to preserve this state and the fresh diagnostic passed. No API
+  code or Project archive status was changed to make the check pass.
+- No mouse-driven browser/UI verification is claimed.
+
+### Known issues and risks
+
+- The Site-level calibration entry is still absent in the current frontend;
+  its navigation redirects calibration to Projects. Restoring that UI needs
+  explicit permission lifting the frontend restriction for that change.
+- The legacy trajectory API reader issue recorded below remains unresolved.
+  Correcting fixture metadata does not fix retired-table trajectory reads.
+- HTTP media and image reads are verified, but no browser player decode or
+  mouse-driven UI verification was performed. Do not claim that was completed.
+
+### Next ordered tasks
+
+1. Resolve the requested trajectory reader direction without changing the
+   frontend-facing response contract or adding duplicate per-frame writes.
+2. Restore a Site calibration UI entry only after a specific frontend exception
+   is explicitly authorized. Retain the completed Run for human event QA.
+
+### Restrictions for the next session
+
+- Do not edit/rebuild frontend source/public/dist without explicit permission.
+- Keep calibration shared by the Site's camera; do not make it Project-owned.
+- Do not regenerate existing MP4/HLS/maps solely because the trajectory table
+  changed. Preserve the completed Run, media and current result rows.
+- Never put credentials or session tokens in scripts, commands or this notebook.
+
+## Daily record — 2026-10-02 (songshan13 carlist full-pipeline verification complete)
+
+### Status
+
+The single-table `tracking.carlist` pipeline completed a real local songshan13
+Run successfully.  The Job is `succeeded` (attempt 7) and the Run is
+`qa_required`, which is the expected post-calculation review state, not a
+failure.  All 21 pipeline stages, including every safety calculator, report,
+manifest and audit stage, succeeded.
+
+### Previous-day carry-over
+
+The 2026-10-01 cutover had switched writers/readers to carlist but had not
+completed a clean real Job.  The first songshan13 attempts exposed three
+legacy-contract defects: a retired `track_sample_source` write, a stale Worker
+module after source edits, and safety paths that still named or referenced the
+retired normalized per-frame sample table.
+
+### Today's objective
+
+Complete the user-authorized real local songshan13 test, correct defects found
+by the running pipeline, and verify that current observations are written only
+to carlist.
+
+### Completed work
+
+- Restarted the idle `ssas-analysis-worker.service` after focused tests so it
+  loaded the repaired source; no active Job was interrupted.
+- Corrected the physical safety CSV/TTC/publisher lineage contract to use
+  `postgres_carlist_physical_csv_v1` consistently.
+- Added and applied migration 049, removing seven obsolete per-frame foreign
+  keys to `tracking.normalized_track_sample`.  Run-level foreign keys remain
+  the lifecycle boundary; the retired per-frame rows cannot represent
+  unverified carlist detections sharing flag `-1`.
+- Corrected conflict-geometry's carlist ordering column from `frame_number` to
+  `sample.frameid`.
+- Reverted the carlist-specific implementation changes in the frontend-facing
+  API routes (`main.py`, `conflict_routes.py`, `traffic_routes.py`) and
+  restarted `ssas-api.service` at the user's direction.  The API contract is
+  again its original implementation; no frontend source was changed.
+- Completed Run `10000000-0000-0000-0000-000000000029` for Project
+  `10000000-0000-0000-0000-000000000024` using the supplied songshan13 video
+  and calibration.  Job `10000000-0000-0000-0000-000000000030` succeeded.
+
+### Code/data/service changes
+
+- Changed `verify.py`, `rebuild_physical_safety.py`, `fhwa_ttc.py`,
+  `safety_lineage.py`, `conflict_geometry.py`, focused tests, migration 049,
+  and both deployment migration lists.
+- The runtime Worker was restarted and remains active.  Output files for this
+  Run were created by `eric` with owner/group `eric:eric` and mode 0644.
+- `ssas-api.service` was restarted after the API reversion and is active.
+- The disposable test Run has 95,701 carlist rows: 63,591 verified
+  observations across 485 vehicles, 60,681 valid physical derivatives, and
+  no rows in `normalized_track_sample`, `track_sample_source`,
+  `physical_track_sample`, or `physical_kinematics_sample` for this Run.
+
+### Verification evidence
+
+- Focused regression checks passed: 67 tracking/physical/full-analysis Worker
+  tests, 48 physical-safety/TTC/publish checks, and 25 conflict-geometry,
+  publication and orchestration checks.
+- `analysis_healthcheck.py`, Python compilation of changed modules,
+  `bash -n` for deployment scripts, and `git diff --check` passed.
+- Database read-back confirms all 21 stages succeeded, 51 registered available
+  artifacts, 6 published TTC samples, 4 candidate events, and 485 traffic
+  vehicle summaries.  No foreign key remains to
+  `tracking.normalized_track_sample`.
+
+### Known issues and risks
+
+- This Run is deliberately `qa_required`: a reviewer must inspect the 4
+  candidate events before treating it as approved analysis.  Do not silently
+  change it to approved.
+- The restored legacy API implementation reads the retired per-frame tables,
+  while this Run intentionally writes no such rows.  It therefore cannot show
+  this carlist-only Run.  Resolving that requires an explicit choice: preserve
+  the API response contract while reading carlist internally, or add a
+  compatibility data layer for the old readers.  Do not choose or implement
+  either without user direction.
+- The report and replay artifacts are large; retain them while QA is in
+  progress.  The older failed-attempt history is intentionally retained in the
+  same durable Job audit trail.
+
+### Next ordered tasks
+
+1. Perform the normal human QA review of the four candidate events and either
+   approve or reject the Run through the authorized workflow.
+2. Exercise authenticated API reads for the completed Run once the requested
+   demo-account login verification is explicitly in scope.
+3. Retire or isolate historic compatibility utilities only after any required
+   legacy data migration plan is approved.
+
+### Restrictions for the next session
+
+- Do not reset or delete the completed songshan13 Run or its artifacts while
+  QA is pending.
+- Keep frontend sources/dist untouched; this was backend-only work.
+- Do not add a second per-frame trajectory writer or reintroduce foreign keys
+  to `normalized_track_sample` for current carlist results.
+
+## Daily record — 2026-10-01 (single-table carlist cutover in progress)
+
+### Status
+
+The source tree now has the carlist writer and the main verify, physical-time,
+physical-kinematics, safety-export, API trajectory, conflict and traffic
+readers switched to `tracking.carlist`.  This is not deployed and no new Job
+has been run, so end-to-end operation is not yet verified.
+
+On 2026-10-01 a real local songshan13 test case was created from the supplied
+video path.  After the first real Run exposed an obsolete per-frame audit FK,
+the carlist verify writer was corrected to stop writing that duplicate audit
+table.  The replacement full analysis Job is running under the existing
+`eric` Worker; do not restart the Worker while this Job is active.
+
+### Previous-day carry-over
+
+The reset repair restored the eight immutable metric definitions and created
+the 27-column `tracking.carlist` schema.  At the final read-only check the
+database had zero `core.analysis_job`, `core.processing_run` and
+`core.video_asset` rows, and zero carlist rows; the formerly reported failed
+Job has therefore already been removed by external test-data cleanup.  The
+prior per-frame sample tables may still exist as schema, but the requested new
+pipeline must no longer depend on them for current data.
+
+### Today's objective
+
+Complete the single-table source cutover, eliminate active old per-frame-table
+reads, and establish a safe end-to-end Job verification path.
+
+### Completed work
+
+- `track_oc.py` writes initial detections directly to carlist.
+- `verify.py` reads/writes carlist and retains only per-track summaries and
+  identity/audit tables; it no longer requires `normalized_track_sample`.
+- Physical time and kinematics now enrich the same carlist rows rather than
+  copy per-frame rows to later-stage tables.
+- Full-analysis exports, traffic, conflict geometry, reports, replay, and the
+  main trajectory API read carlist fields for their per-frame input.
+- TTC, PET, PPET, DRAC, MDRAC, BR, SGAP and TGAP provenance/publisher checks
+  name carlist as their persisted trajectory source.  Pose rebuild and
+  frame-interval utilities also use carlist.
+- Created the requested road-section Site `臺北市松山路一段`, using the existing
+  songshan13 active calibration and the supplied four image/geographic control
+  point pairs.  Its Project references `videos/songshan13.mp4` below the
+  configured `/home/eric/data` root (1920×1080, 3.75 fps, 13,443 frames).
+- Queued the full local analysis Job for that Project.  At handoff time it had
+  passed preflight and was running `track_oc`; replacement Run ID ends in
+  `0029`, Job ID ends in `0030`.
+
+### Code/data/service changes
+
+- Source and regression tests changed only; migrations 046–048 had already
+  been applied.  No service was restarted and no Job was queued or requeued.
+- The carlist per-row contract is: raw detection/bbox and bottom-centre input,
+  verified `flag`, calibrated metres, optional physical time, and canonical
+  pose/speed/acceleration.  `normalized_track`, run metadata and qualification
+  tables remain run/per-vehicle support data, not duplicate observations.
+
+### Verification evidence
+
+- Python compilation passed for API and changed pipeline modules.
+- The combined focused suite passed 161 tests: Full Analysis, Worker, API,
+  tracking/verify, physical time/kinematics, traffic/conflict, pose, and all
+  eight safety calculators/publishers.
+- `git diff --check` passed.
+
+### Known issues and risks
+
+- No clean new Job has passed all stages, so real PostgreSQL COPY/update,
+  Worker execution, artifact output and current safety publication remain
+  unverified together.  There is currently no Site/Project/Run/video in the
+  database from which to create a legitimate disposable Job.
+- Remaining old-table references are confined to historic/auxiliary utilities
+  (road-section/SUMO helpers, historic conflict/TTC helpers and acceleration
+  validation) and Worker failed-run cleanup.  The latter only deletes old
+  failed-Run leaf rows required by their old foreign keys; it does not read or
+  write current pipeline observations.
+- The deployed service still runs the previous source until an approved
+  verification/deployment step; do not describe this as live completion.
+- The supplied demo email already existed as an active local account.  Do not
+  record or expose its password; verify its login through the normal auth path
+  separately if needed.
+- The original real Run exposed `track_sample_source`'s foreign key to the
+  retired `normalized_track_sample`.  `verify.py` now keeps only carlist
+  observations and per-vehicle/segment identity metadata, and does not write
+  the duplicate per-frame source audit rows.  Focused 67-test regression
+  coverage passed before replacement Run `0029` was queued.
+
+### Next ordered tasks
+
+1. Convert or isolate the remaining active auxiliary readers and make Worker
+   failed-run cleanup carlist-aware without retaining old-table dependencies.
+2. Run the complete focused regression suite and inspect SQL parameter/order
+   paths.
+3. Once a test Site/Project/video and calibration exist, queue one disposable
+   short Job and verify all stages, carlist counts, safety results, API reads
+   and file ownership before service activation.
+
+### Restrictions for the next session
+
+- Do not requeue the old failed Job or reset data without direct instruction.
+- Do not deploy/restart services until a clean disposable Job has passed the
+  full pipeline.
+- Keep all generated files owned by the runtime user (`eric`) and do not put
+  secrets in source, commands or this record.
+
+## Daily record — 2026-10-01 (reset reference-data repair)
+
+### Status
+
+The development-data reset script now preserves and idempotently restores the
+eight required analysis metric definitions.  Recovery migration 046 has
+restored the eight missing definitions to the live database; no Job was
+requeued or otherwise altered.
+
+The first safe phase of the single-table trajectory migration is also applied:
+`tracking.carlist` exists but no writer or reader has been switched yet.  This
+keeps the running pipeline on its fully verified legacy path until the complete
+atomic cutover is ready.
+
+### Previous-day carry-over
+
+A newly queued analysis Job failed during TTC publication because the current
+`analysis.metric_definition` table is empty.  Investigation identified the
+untracked development reset script as the only repository source that directly
+deletes this required reference table without reseeding it.
+
+### Today's objective
+
+Repair the reset script so future development resets cannot remove required
+metric definitions.
+
+### Completed work
+
+- Removed `DELETE FROM analysis.metric_definition` from
+  `sql/reset_ssas_table_data.sql`.
+- Removed reset handling for both `analysis.metric_definition` and
+  `analysis.metric_version`; they are immutable metric registry data, not
+  per-Run calculation output.
+- Moved the non-cascading `core.aerialdata_dataset.source_artifact_id` nulling
+  to the beginning of the reset, before any Artifact-dependent cleanup.
+- Added and applied migration 046, which restores those same definitions in a
+  single transaction without overwriting existing codes.
+- Added migration 046 to the normal deployment verification and activation
+  sequence, so a later activation remains safe and repeatable.
+
+### Code/data/service changes
+
+- Changed the untracked development reset SQL, migration 046, deployment
+  migration lists, and this handoff.
+- Inserted exactly eight rows into `analysis.metric_definition`.  No existing
+  definition was overwritten; no reset, Job, Worker, service, permission, or
+  other production configuration was changed.
+- Added and applied migration 047 to create an empty `tracking.carlist` with a
+  non-frame-unique technical row identity, canonical/raw pose fields, and
+  run/frame and run/flag indexes.  Existing pipeline data was not copied or
+  deleted, and active source continues to use legacy sample tables.
+- Added and applied migration 048 to remove unused generic QA JSON, synthetic,
+  per-row publication-lineage, and redundant pose columns before any carlist
+  row was written.  The table now has 27 calculation-focused columns.
+
+### Verification evidence
+
+- Static SQL inspection confirms reset no longer deletes or reseeds either
+  metric registry table; migration 046 remains the idempotent repair source
+  for the eight baseline definitions.
+- Read-only foreign-key inventory confirms all ten references to
+  `storage.artifact`; `aerialdata_dataset.source_artifact_id` is now cleared
+  before the eventual Artifact delete.
+- `bash -n deploy/activate-integrated-layout.sh deploy/ssas-backend.sh` and
+  `git diff --check` passed.
+- `psql -v ON_ERROR_STOP=1 -f migrations/046_restore_metric_definitions.sql`
+  committed successfully with `INSERT 0 8`; read-back verified exactly the
+  eight expected codes.
+- Failed Job `484c8e10-9f4c-42b9-b101-ef15ea23de26` remains `failed`, attempt
+  1, with its original completion time.
+- Migration 047 committed successfully; PostgreSQL reports all 37 intended
+  columns before the controlled simplification.  Migration 048 committed
+  successfully; PostgreSQL reports the final 27-column schema.  The focused
+  `track_oc` regression suite passed (13 tests) after
+  confirming no partially switched writer was left active.
+- `physical_time._load_verified_samples()` now prefers verified `carlist`
+  observations when present and otherwise reads the legacy normalized tables;
+  Python compilation and `git diff --check` passed.  No current Run uses the
+  new branch because carlist is empty.
+- `publish_physical_tracks()` now updates physical time and calibrated
+  bottom-centre metres in carlist when a Run uses carlist; legacy Runs retain
+  the old physical-track sample publication path.  Focused physical-time tests
+  passed (12 tests).
+
+### Known issues and risks
+
+- The TTC publisher still reports an unhelpful `NoneType` exception if a
+  required reference definition is absent.  Add an explicit guard and
+  regression test before treating that failure mode as robustly handled.
+
+### Next ordered tasks
+
+1. On explicit direction, add publisher guard coverage for a missing metric
+   definition, then run a
+   deliberately authorized Job verification.
+2. Complete the single-table cutover as one deployment: update all three
+   writers, provide a read-compatible layer for every downstream query, then
+   compare an isolated short Run before retiring duplicate sample writes.
+3. Review the case/HLS root permission policy separately; active services and
+   current output run as `eric`, but legacy `www-data` uploads remain.
+
+### Restrictions for the next session
+
+- Do not run `sql/reset_ssas_table_data.sql` against a non-disposable database.
+- Do not requeue the failed Job without explicit authorization.
+- Preserve runtime output ownership as the activation-selected Ubuntu user.
+
+## Daily record — 2026-10-01 (first Site creation entry point)
+
+### Status
+
+The empty-dashboard action now opens the existing Site creation form directly.
+This is a frontend-only navigation fix; no Site was created during verification.
+
+### Previous-day carry-over
+
+The Site list and detail pages already show owner/admin-only actions labelled
+`刪除`; the running backend's actual deletion behavior is documented separately
+and is outside this UI-navigation change.  The user is independently cleaning
+database data and did not authorize backend or database changes for this task.
+
+### Today's objective
+
+Make `建立第一個調查地點` from an otherwise empty dashboard take the user
+straight to the existing new-Site dialog instead of the empty Site list.
+
+### Completed work
+
+- Changed the empty-dashboard link to pass an explicit `create=1` navigation
+  intent to the Site list.
+- Made the Site list consume that intent, immediately open its existing
+  `新增調查地點` dialog, then remove only that one query parameter from the URL.
+- Preserved other possible query parameters and preserved the regular
+  `/sites` navigation behavior.
+
+### Code/data/service changes
+
+- Changed only `frontend/src/pages/Dashboard.jsx` and
+  `frontend/src/pages/Sites.jsx`.
+- Rebuilt the existing frontend distribution.  No backend source, API,
+  database schema/data, worker, service, or Nginx configuration was changed.
+
+### Verification evidence
+
+- `npm run lint` passed.
+- `npm run build` passed (existing Browserslist-age and bundle-size warnings
+  only).
+- `git diff --check` passed.
+- With a fresh zero-Site test account, clicking `建立第一個調查地點` navigated
+  to `/sites`, automatically displayed the `新增調查地點` dialog, and did not
+  submit or create a Site.
+
+### Known issues and risks
+
+- The compiled frontend files are cacheable for a year by Nginx.  A browser
+  that previously cached the old hashed bundle must receive the rebuilt asset;
+  the new build has a new asset hash.
+- This does not change the backend's delete/archive semantics.
+
+### Next ordered tasks
+
+1. Continue frontend-only Site UI work only when explicitly requested.
+2. Keep the permanent-delete backend activation and trajectory-storage redesign
+   as separate, explicitly approved backend tasks.
+
+### Restrictions for the next session
+
+- Do not alter backend APIs, PostgreSQL, workers, services, or Nginx for this
+  UI behavior without explicit user direction.
+- Do not submit a Site-creation form merely to test this navigation path.
+
+## Daily record — 2026-09-30 (single-table trajectory redesign proposal)
+
+### Status
+
+The user requested a design manual before authorizing any tracking schema or
+pipeline change.  The review draft is available at
+`docs/tracking-carlist-redesign.md`; no migration, Worker, API, service, or
+database data was changed for this proposal.
+
+### Previous-day carry-over
+
+The current analysis pipeline persists overlapping per-frame trajectory data
+in `tracking.raw_track_sample`, `tracking.normalized_track_sample`,
+`tracking.physical_track_sample`, and
+`tracking.physical_kinematics_sample`.  This duplication produced an
+unacceptable number of rows from a short video.  The permanent Site-delete
+source work remains separately documented below and requires live smoke
+testing before being relied on for important data.
+
+### Today's objective
+
+Document a lean, single-table trajectory model for user review, without
+silently imposing unique constraints or changing the running system.
+
+### Completed work
+
+- Added a review-only design for `tracking.carlist` as the sole per-frame
+  vehicle-observation table.
+- Recorded the requested meanings: `frameid` is not unique, `flag` is the
+  OC-SORT vehicle ID, and `flag=-1` represents an invalid trajectory.
+- Specified integer `direction` and why raw pixel bottom-centre and canonical
+  metre centre coordinates have separate purposes.
+
+### Code/data/service changes
+
+- Added only `docs/tracking-carlist-redesign.md`.
+- No source, schema, migration, service configuration, live table, or data
+  change was made.
+
+### Verification evidence
+
+- Cross-checked the proposal against the existing initial tracking schema and
+  documented pipeline table references.
+- The document explicitly avoids a primary key and unique constraint on the
+  proposed observation table.
+
+### Known issues and risks
+
+- Existing traffic, kinematics, safety, report, video and API readers still
+  depend on the current multi-table schema.  They must be changed together in
+  an explicitly approved implementation before the new table can be used.
+- The exact valid-flag starting value (`0` or `1`) and whether off-road YOLO
+  detections need durable retention remain user decisions.
+
+### Next ordered tasks
+
+1. User reviews `docs/tracking-carlist-redesign.md` and confirms the two
+   remaining data rules.
+2. On explicit direction, prepare a migration and a concrete source-file
+   change list; do not alter the live pipeline before that review.
+3. Verify old/new output equivalence on a short disposable video before
+   retiring the old per-frame writes.
+
+### Restrictions for the next session
+
+- Do not add a unique constraint to `(run_id, frameid)` or otherwise prevent
+  multiple cars in one frame.
+- Do not modify database schema or pipeline implementation from this design
+  draft without explicit user approval.
+
+## Daily record — 2026-09-30 (permanent Site deletion in progress)
+
+### Status
+
+User explicitly authorized changing `DELETE /api/sites/{site_id}` from logical
+archival to permanent database deletion with Site-specific files moved to a
+recoverable server Trash. Source implementation and verification are complete;
+activation is pending the normal administrator deployment.
+
+### Previous-day carry-over
+
+Site UI labels use `刪除`, but the backend still performed logical archival.
+
+### Today's objective
+
+Implement the existing DELETE contract with owner/admin authorization, safe
+active-job cancellation, child-to-parent deletion, audit evidence, and exact
+casename-only Trash handling.
+
+### Completed work
+
+- Added validated, same-filesystem atomic move/restore helpers for the exact
+  case-data and HLS directories into `.Trash-ssas` below each respective root.
+- Replaced the Site DELETE handler with owner/admin-only permanent deletion.
+  It locks the Site, cancels queued/running Calibration and Analysis Jobs,
+  moves only exact casename-owned directories to Trash, calls the child-first
+  database cleanup procedure, and writes `site.deleted` audit evidence.
+- Added migration 045: run-scoped physical-trajectory cleanup indexes and a
+  security-definer `core.delete_site_owned_data(uuid)` procedure. It removes
+  restrictive physical-track dependencies first, then Run results/jobs,
+  Project/video/time data, calibration/aerialdata, Artifacts, Camera, and Site.
+- Updated API service write allowances and the activation script so the HLS
+  Trash and migration are included in a normal deployment.
+- Updated the analysis Worker heartbeat: cancellation/deletion now causes the
+  running subprocess to stop rather than continue toward publication.
+
+### Code/data/service changes
+
+- Changed `backend/ssas_api/main.py`, `workers/full_analysis_worker.py`,
+  `deploy/ssas-api.service`, `deploy/activate-integrated-layout.sh`, and
+  `deploy/ssas-backend.sh`; added migration 045 and focused tests.
+- No Site, database row, media/HLS directory, or currently installed service
+  configuration was changed during source verification.
+
+### Verification evidence
+
+- Focused deletion/Worker/template tests: 9 passed.
+- Full `./deploy/ssas-backend.sh --verify`: 386 passed; analysis runtime
+  healthcheck passed.
+- Python compilation, shell syntax checks, and `git diff --check` passed.
+
+### Known issues and risks
+
+- The running API still archives until the administrator activation loads this
+  source and migration.
+- Files moved to `.Trash-ssas` are intentionally retained; this task does not
+  add automated Trash expiration or irreversible filesystem deletion.
+
+### Next ordered tasks
+
+1. During the next administrator deployment, run the standard activation,
+   confirm migration 045 succeeds, and verify API/Worker health.
+2. On a deliberately created disposable Site, test owner/admin 204, non-owner
+   403, unknown/no-access 404, database absence, and exact data/HLS Trash
+   presence.
+3. Inspect the database delete plan and elapsed time on representative large
+   tracking data before using permanent deletion on an important Site.
+
+### Restrictions for the next session
+
+- Do not use permanent Site deletion on non-disposable data until the live
+  deployment smoke test confirms Worker cancellation and child-first cleanup.
+- Trash only exact `<casename>` direct-child directories; never use globs.
+
+## Daily record — 2026-09-30 (Site delete labels and dashboard entry)
+
+### Status
+
+The user-facing Site action is now consistently labelled `刪除` and available
+from both the Site list and Site dashboard.  Each entry uses a confirmation
+dialog with `取消` and `確認刪除`.  The existing backend remains intentionally
+unchanged: its DELETE endpoint currently performs logical archival only.
+
+### Previous-day carry-over
+
+The Site list already called the existing owner/admin DELETE endpoint, but
+called the action `封存` and did not provide the equivalent control from the
+Site dashboard.  The user explicitly requested frontend-only wording and UI
+improvements; physical deletion is deferred.
+
+### Today's objective
+
+Use the user-facing term `刪除`, provide a clear confirm/cancel interaction,
+and expose the same operation from the Site dashboard without changing backend
+behavior.
+
+### Completed work
+
+- Replaced user-visible archive action labels, toast copy, iconography, and
+  confirmation text with `刪除`.
+- Removed archived Sites from the frontend's normal loaded list and removed
+  the user-facing archived filter, so a successfully deleted Site leaves the
+  normal Site list immediately.
+- Added an owner/admin-only `刪除` button to the Site dashboard header.  It
+  opens the same clear confirm/cancel pattern; successful completion returns
+  to the Site list.
+- Retained role gating: analysts and other non-owner/admin members receive no
+  delete control, and already archived Sites receive none.
+
+### Code/data/service changes
+
+- Changed only `frontend/src/pages/Sites.jsx`,
+  `frontend/src/pages/SiteDetail.jsx`, rebuilt `frontend/dist`, and updated
+  this handoff under the user's explicit frontend-only authorization.
+- The backend DELETE endpoint, database retention, physical media, access
+  control, Worker, Nginx, and all analysis behavior remain unchanged.
+
+### Verification evidence
+
+- `npm run lint`: passed.
+- `npm run build`: passed.
+- `git diff --check`: passed.
+- Vite retained its non-failing informational warnings about stale Browserslist
+  data and a main bundle above 500 kB.
+
+### Known issues and risks
+
+- The UI term is `刪除`, but current backend behavior is logical archival.
+  No physical Site/Project/Calibration/Artifact/media deletion occurs in this
+  work; changing that requires a separately authorized backend retention and
+  cleanup design.
+
+### Next ordered tasks
+
+1. With a deliberately selected non-production Site, visually verify delete
+   confirmation/cancel from both list and dashboard as an owner/admin.
+2. Verify an analyst/non-owner account sees no delete control.
+3. Do not implement physical deletion until separately directed.
+
+### Restrictions for the next session
+
+- This task authorizes frontend wording and interaction only; do not change
+  the backend DELETE semantics.
+- Keep the confirmation dialog and owner/admin visibility check in both UI
+  locations.
+- Do not delete Site data, media, or database rows as part of this work.
+
+## Daily record — 2026-09-30 (Site archive action clarity)
+
+### Status
+
+The Site list now presents the existing logical-deletion capability as a clear,
+role-gated frontend archive action.  It calls the existing Site DELETE API;
+no backend, database, worker, service, or authorization policy was changed.
+
+### Previous-day carry-over
+
+The aerial-replay renderer source was updated with larger visual markers,
+thicker trails, and red/white ID badges.  It is verified but awaits an
+administrator restart of `ssas-analysis-worker.service` before future Jobs
+load it.  The first-video draft Calibration bootstrap and runtime Ubuntu-user
+ownership alignment remain in place.
+
+### Today's objective
+
+Make Site deletion safe, understandable, and visually clear in the frontend,
+while retaining the established recoverable archive semantics and existing
+owner/admin backend authorization.
+
+### Completed work
+
+- Confirmed the existing `DELETE /api/sites/{site_id}` API archives rather
+  than physically deletes a Site and already restricts it to workspace
+  owner/admin members with an audit event.
+- Changed the Site-list selected-item action from an icon-only destructive
+  control to an explicit `封存` button with an archive icon and calm amber
+  styling.
+- The archive action is rendered only for owner/admin members and never for
+  an already archived Site, avoiding a predictable 403 and preventing a
+  misleading repeat action.
+- The existing confirmation dialog and API call are retained.  After a
+  successful archive, selection moves to the next non-archived Site so the
+  page does not leave a misleading actionable archived selection.
+
+### Code/data/service changes
+
+- Changed `frontend/src/pages/Sites.jsx`, rebuilt `frontend/dist`, and
+  updated this handoff under the user's explicit frontend-only authorization.
+- No backend source/API behavior, database row/schema, Artifact, media,
+  analysis calculation, Worker, Nginx, or service configuration changed.
+
+### Verification evidence
+
+- `npm run lint`: passed.
+- `npm run build`: passed.  Vite emitted its pre-existing informational
+  warning that the main bundle exceeds 500 kB and its Browserslist data is
+  seven months old; neither is a build failure.
+
+### Known issues and risks
+
+- Site deletion remains recoverable archival, not physical data/media purge.
+  A hard-delete workflow would require separately approved retention and
+  cleanup design.
+- The existing analysis Worker restart for the prior aerial-replay renderer
+  source is still pending an administrator credential; this Site UI change
+  does not depend on it.
+
+### Next ordered tasks
+
+1. As an owner/admin, visually verify the Site list's archive confirmation and
+   post-archive selection with a deliberately selected non-production Site if
+   a real archive is desired.
+2. As an analyst/non-owner member, verify the archive action is absent.
+3. Do not physically purge a Site, Project, Calibration, media, or historical
+   result without a separately explicit retention/deletion instruction.
+
+### Restrictions for the next session
+
+- Preserve `DELETE /api/sites/{site_id}` as an owner/admin logical archive;
+  do not reinterpret it as physical deletion.
+- Keep archive confirmation in the frontend and retain the backend as the
+  authorization authority.
+- No backend change is authorized by this Site UI task.
+
+## Daily record — 2026-09-29 (aerial replay overlay legibility)
+
+### Status
+
+The source for future calibrated aerial-replay MP4/HLS media now renders a
+larger, canvas-proportional measured-position marker, thicker trajectory line,
+and a red ID badge with a white border and white text.  The calibrated canvas
+remains 912 × 2520 where that is the active Calibration size.  The analysis
+Worker restart required to load this source was not completed because this
+session does not have the required administrator credential.
+
+### Previous-day carry-over
+
+All case-data writing services run as the non-root Ubuntu account that starts
+activation.  The newly created Site's failed Calibration Job remains failed
+and must not be retried without explicit direction.  The first-video flow
+creates the Camera's sole draft Calibration and later uploads require its
+active state.
+
+### Today's objective
+
+Improve the readability of visual-only calibrated aerial replay overlays in a
+fitted tall player, without changing calibrated positions, the background
+image dimensions, pipeline order, artifact access, safety calculations, or
+existing media.
+
+### Completed work
+
+- Added a reference-canvas overlay scale using the Calibration's smaller image
+  dimension; a 912 × 2520 canvas has scale 1.0.
+- Increased the visual position-marker radius from the retired fixed 8 px to
+  14 px at that reference size, and increased trajectory-line thickness in
+  the same proportion.
+- Replaced the unboxed white ID text with a clipped-to-canvas red badge,
+  white outer border, and white text.  The marker's centre remains the exact
+  measured calibrated coordinate; no lane snapping or coordinate conversion
+  is performed.
+- Added renderer coverage for the scaled marker, red/white badge, and canvas
+  scale.  No existing MP4, HLS playlist, Artifact row, Job, Processing Run,
+  database data, API, Nginx configuration, or frontend file was changed.
+
+### Code/data/service changes
+
+- Changed only `aerialdata/aerial_replay.py`,
+  `tests/test_aerial_replay.py`, and this handoff.
+- The `aerial_replay` stage, `aerial_replay_video` and `aerial_replay_hls`
+  Artifact types, HLS paths, manifest contract, ownership model, and all
+  calculation inputs are unchanged.
+- An attempted `ssas-analysis-worker.service` restart was not performed:
+  `sudo` requested an administrator password unavailable to this session.
+  Therefore the currently running Worker has not yet loaded the source change.
+
+### Verification evidence
+
+- Focused aerial-replay tests: 4 passed.
+- `git diff --check`: passed.
+- `./deploy/ssas-backend.sh --verify`: 383 passed; analysis runtime healthcheck
+  passed.
+
+### Known issues and risks
+
+- A privileged administrator must restart only
+  `ssas-analysis-worker.service` before the renderer affects a future Job.
+- Existing HLS remains direct Nginx static media by the user's explicit
+  decision; this visual-only task does not change the established access
+  model.
+
+### Next ordered tasks
+
+1. From an administrator terminal, run
+   `sudo systemctl restart ssas-analysis-worker.service` and confirm it is
+   active.
+2. On a deliberately selected future analysis Job, verify the generated
+   aerial MP4/HLS uses the larger marker, thicker trail, and red/white badge
+   while its output dimensions and calibrated positions remain unchanged.
+3. Do not overwrite an existing Run merely to preview this visual-only change
+   without explicit direction.
+
+### Restrictions for the next session
+
+- Do not modify `frontend/src`, `frontend/public`, or `frontend/dist`.
+- Do not change HLS authorization, Nginx, Artifact ownership/access level,
+  dimensions, coordinates, pipeline order, safety calculations, or SUMO use
+  as part of this visual overlay task.
+- Services that write output must continue to run as the activation-selected
+  non-root Ubuntu account; Nginx remains read-only for case media.
+
+Last updated: 2026-10-01 Asia/Taipei (empty-dashboard first-Site action now opens the existing creation dialog; no backend or database change)
+
+## Daily record — 2026-09-29 (runtime Ubuntu-user ownership alignment)
+
+### Status
+
+All SSAS services that create or write case data now run as the Ubuntu backend
+user that initiated activation, rather than mixing a web-service account with
+the analysis account.  The affected new-Site case directory has been retargeted
+to that same owner, resolving the Calibration Worker's directory-creation
+failure.  PostgreSQL administration and service database access remain under
+the user's declared `postgres` policy.  No frontend file was changed.
+
+### Previous-day carry-over
+
+The restored first-video flow created a new Project and draft Camera
+Calibration successfully, but its Calibration Worker failed with
+`PermissionError` when creating `calibration/`.  The Site data directory had
+been created by a differently configured API service account while the
+Calibration Worker ran as the Ubuntu backend user.
+
+### Today's objective
+
+Unify runtime file-writing identity with the Ubuntu backend user selected at
+activation, repair only the confirmed failing Site directory, and keep the
+frontend and unrelated case data untouched.
+
+### Completed work
+
+- Replaced hard-coded systemd `User=`/`Group=` values in the API, analysis
+  Worker, Calibration Worker, and thumbnail-backfill service templates with
+  activation-time placeholders.
+- The activation procedure now resolves the invoking Ubuntu account, primary
+  group, and home directory, renders the installed units from those values,
+  and uses the same home-derived paths for the analysis environment and case
+  data.  It stores no new runtime configuration file or account secret.
+- Updated the active alternative API template and the installed Nginx
+  data-video alias to avoid a hard-coded home directory in future activation.
+- Activated the rendered service units and changed ownership only of the
+  affected `site-e0540a49` data tree to the active Ubuntu backend account.
+- Did not retry or alter the failed Calibration Job; the user must explicitly
+  resubmit it from the existing Calibration workflow when ready.
+
+### Code/data/service changes
+
+- Changed only deployment/runtime-user templates, deployment activation logic,
+  the narrow template regression test, and this handoff.  No frontend source,
+  frontend build artifact, database schema/data, analysis result, or media
+  payload was changed.
+- Changed ownership only under the confirmed failing
+  `/home/eric/data/trans/site-e0540a49` directory.  No other case directory
+  was recursively changed.
+- Activated `ssas-api.service`, `ssas-analysis-worker.service`,
+  `ssas-calibration-worker.service`, thumbnail backfill, and Nginx through the
+  recoverable deployment procedure.  Backup:
+  `deploy/backups/20260929-092818-before-activation/`.
+
+### Verification evidence
+
+- Deployment-template and first-video focused tests: 9 passed.
+- Complete `./deploy/ssas-backend.sh --verify`: 381 passed; analysis runtime
+  healthcheck passed.
+- Activation repeated the 381-test verification and passed `nginx -t`.
+- Read-only post-activation check: API, analysis Worker, Calibration Worker,
+  and Nginx are active; direct API health returned HTTP 200 with database
+  `ssas`.
+- The affected Site root, Project directory, and upload directory now have the
+  same Ubuntu backend user and group as the active writing services.
+- `git diff --check` passed.
+
+### Known issues and risks
+
+- The previously failed Calibration Job remains failed by design.  Ownership
+  repair does not fabricate success or rerun it automatically.
+- Activation must be initiated by the intended non-root Ubuntu backend user;
+  root-only invocation without that identity is rejected to avoid silently
+  assigning case data to root.
+
+### Next ordered tasks
+
+1. With explicit user direction, resubmit the selected Project Calibration
+   from the existing UI and verify it creates the Calibration output directory
+   and reaches a terminal state.
+2. Verify one later new-Site upload creates its Site data tree under the same
+   active Ubuntu backend user without any manual ownership correction.
+
+### Restrictions for the next session
+
+- Do not hard-code a particular Ubuntu user or group in service templates,
+  case-data paths, or activation logic.
+- Keep PostgreSQL under the declared `postgres` policy and do not expose its
+  credential.
+- Do not modify `frontend/src`, `frontend/public`, or `frontend/dist`.
+- Do not alter other Site/Project directories, failed Jobs, or database rows
+  without explicit user direction.
+
+### Runtime identity decision — 2026-09-29
+
+The user clarified the operating rule: SSAS is administered as a local Ubuntu
+backend system.  Every service that writes case files must run as the Ubuntu
+account that starts backend activation, and all generated case files must be
+owned by that same account and its primary group.  This is unrelated to web
+application login identities, which remain authorization records only.
+
+Do not hard-code an account name.  At activation, resolve the invoking
+non-root Ubuntu account from the system account database and render the API,
+analysis Worker, Calibration Worker, and thumbnail service units with that
+user, group, and home directory.  The home-derived runtime paths are
+`<runtime-home>/anaconda3/envs/earth/bin/python` and
+`<runtime-home>/data/trans`.  Do not add a separate runtime-account settings
+file or retain account secrets.  Activation without a non-root initiating
+Ubuntu account must fail rather than assigning file ownership to root.
+
+PostgreSQL is a separate service identity and follows the user's declared
+`postgres` policy; do not conflate it with Linux file ownership.  Nginx may
+retain its read-only web-serving account because it is not a case-data writer.
+
+The selected new-Site Calibration remains failed solely from the earlier
+directory permission error.  Its directory ownership has been repaired, but
+the Job was intentionally not retried.  Re-submit only with explicit user
+direction.
+
+## Daily record — 2026-09-29 (new-Site first-video Calibration bootstrap restored)
+
+### Status
+
+The local backend once again accepts the first Project video for a newly
+created Site/Camera.  In the same upload transaction it creates the Camera's
+sole `draft` Calibration v1, creates the Project and Video Asset, and returns
+the Calibration status for the existing Project-Calibration workflow.  No
+existing Site, Project, Camera, Calibration, media file, Job, or service was
+modified.
+
+### Previous-day carry-over
+
+The Camera-single-Calibration model requires one Camera-owned Calibration to
+be shared by later Projects.  The intended first-video flow was: create a Site
+and Camera without a Calibration; upload the first video; create that Camera's
+sole draft Calibration and Project; submit the Project's control points;
+publish the Calibration as active after successful worker conversion; and only
+then queue analysis.  Later videos use the now-active Calibration directly.
+
+### Today's objective
+
+Restore only the missing first-video bootstrap path that had made a new Site
+return HTTP 409 before creating its first Project.
+
+### Completed work
+
+- Changed `create_project_upload()` to lock the Camera and inspect its sole
+  Camera-owned Calibration rather than requiring an already-active one.
+- When none exists, it now creates draft Calibration v1, records it on the
+  Camera, and attaches it to the new Project in the same transaction.
+- When a Calibration exists but is not active, later uploads remain rejected;
+  this preserves the requirement that only the initial Project can establish
+  the Camera calibration.
+- Added `calibration_status` to the first-video upload response and added a
+  regression test for draft Calibration creation.  The established active
+  Calibration upload test remains covered.
+
+### Code/data/service changes
+
+- Changed only `backend/ssas_api/analysis_jobs.py`,
+  `backend/ssas_api/main.py`, and `tests/test_analysis_jobs.py`.
+- No frontend source/build artifact, migration, PostgreSQL data, runtime media,
+  Worker, Nginx, or service configuration was changed.  The normal backend
+  activation was completed after verification; its recoverable backup is
+  `deploy/backups/20260929-081050-before-activation/`.
+
+### Verification evidence
+
+- Focused upload/schema tests: 7 passed.
+- `./deploy/ssas-backend.sh --verify`: 379 passed; analysis runtime healthcheck
+  passed.
+- `git diff --check`: passed.
+- Activation re-ran the 379-test verification, passed `nginx -t`, and completed
+  successfully.  `ssas-api.service`, `ssas-analysis-worker.service`,
+  `ssas-calibration-worker.service`, and `nginx.service` are active; direct
+  API health returned HTTP 200 with database `ssas`.
+
+### Known issues and risks
+
+- A real first-video upload is intentionally not exercised by this source
+  verification because it creates a Project, Calibration, Artifacts, and media
+  data.  Perform it only with a deliberately selected new Site/video.
+- Do not modify the Camera's existing active Calibration or any existing
+  Project merely to test this path.
+
+### Next ordered tasks
+
+1. With explicit authorization and a selected new Site/video, verify one real
+   first upload returns HTTP 201 with `calibration_status: "draft"`, then use
+   the existing Project Calibration flow to publish it.
+2. Verify a second video for that Camera attaches the active Calibration and
+   does not create another Calibration row.
+
+### Restrictions for the next session
+
+- Backend-only: do not edit `frontend/src`, `frontend/public`, or
+  `frontend/dist`.
+- Do not alter unrelated application code, existing Sites/Projects/Camera
+  Calibrations, database rows, media, Jobs, or services without explicit user
+  direction.
+- Keep one Camera-owned Calibration v1 per Camera; do not create or clone a
+  Calibration for later Projects.
 
 ## Daily record — 2026-09-25 (end-of-day aerial replay pipeline handoff)
 

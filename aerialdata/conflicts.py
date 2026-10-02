@@ -696,10 +696,14 @@ def save_analysis(
                 ) VALUES (
                     %s,%s,'road_section_vehicle_conflict',%s,%s,%s,%s,
                     (
-                        SELECT sample.geographic_position
-                        FROM tracking.normalized_track_sample AS sample
-                        WHERE sample.run_id=%s AND sample.vehicle_id=%s
-                          AND sample.frame_number=%s
+                        SELECT CASE
+                                 WHEN sample.latitude IS NULL OR sample.longitude IS NULL
+                                   THEN NULL
+                                 ELSE ST_SetSRID(ST_MakePoint(sample.longitude,sample.latitude),4326)
+                               END
+                        FROM tracking.carlist AS sample
+                        WHERE sample.run_id=%s AND sample.flag=%s
+                          AND sample.frameid=%s
                     ),
                     CASE WHEN %s IS NULL OR %s IS NULL THEN NULL
                          ELSE ST_MakePoint(%s,%s) END,

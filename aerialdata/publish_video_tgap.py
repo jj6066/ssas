@@ -48,7 +48,7 @@ def publish(connection: Any, run_id: UUID, result_dir: Path) -> dict:
         raise ValueError("TGAP must not use TTC values")
     if summary.get("source_sgap_method") != SGAP_METHOD:
         raise ValueError("TGAP must use current physical vehicle-center SGAP")
-    if parameters.get("speed_source") != "tracking.physical_kinematics_sample.speed_mps":
+    if parameters.get("speed_source") != "tracking.carlist.speed_mps":
         raise ValueError("TGAP must use persisted physical follower speed")
     if any(not 1 <= len(row["calculation_description"]) <= 150 for row in results):
         raise ValueError("TGAP description must contain 1-150 characters")

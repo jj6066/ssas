@@ -318,13 +318,14 @@ def publish_physical_kinematics(
             raise ValueError("找不到已成功的 physical-track publication")
         rows = connection.execute(
             """
-            SELECT vehicle_id,frame_number,physical_time_seconds,
-                   aerial_x_m,aerial_y_m,source_kind,synthetic
-            FROM tracking.physical_track_sample
-            WHERE physical_track_run_id=%s
-            ORDER BY vehicle_id,frame_number
+            SELECT flag AS vehicle_id,frameid AS frame_number,physical_time_seconds,
+                   bottom_center_x_m AS aerial_x_m,bottom_center_y_m AS aerial_y_m,
+                   source_kind,source_kind='interpolated' AS synthetic
+            FROM tracking.carlist
+            WHERE run_id=%s AND flag>=0 AND physical_time_seconds IS NOT NULL
+            ORDER BY flag,frameid
             """,
-            (physical_track_run_id,),
+            (publication["run_id"],),
         ).fetchall()
         tracks: dict[int, list[TimedPosition]] = {}
         for row in rows:
@@ -346,17 +347,13 @@ def publish_physical_kinematics(
         classes = {int(row["vehicle_id"]): int(row["class_id"]) for row in class_rows}
         class_evidence_rows = connection.execute(
             """
-            SELECT source.vehicle_id,raw.class_id,count(*)::integer AS votes,
-                   sum(raw.confidence)::double precision AS confidence_sum
-            FROM tracking.track_sample_source AS source
-            JOIN tracking.raw_track_sample AS raw
-              ON raw.run_id=source.run_id
-             AND raw.raw_track_id=source.raw_track_id
-             AND raw.frame_number=source.frame_number
-            WHERE source.run_id=%s AND NOT source.synthetic
-              AND raw.class_id IN (2,3,5,7) AND raw.confidence>0
-            GROUP BY source.vehicle_id,raw.class_id
-            ORDER BY source.vehicle_id,raw.class_id
+            SELECT flag AS vehicle_id,classid AS class_id,count(*)::integer AS votes,
+                   sum(confidence)::double precision AS confidence_sum
+            FROM tracking.carlist
+            WHERE run_id=%s AND flag>=0 AND source_kind='detected'
+              AND classid IN (2,3,5,7) AND confidence>0
+            GROUP BY flag,classid
+            ORDER BY flag,classid
             """,
             (publication["run_id"],),
         ).fetchall()
@@ -487,52 +484,22 @@ def publish_physical_kinematics(
                 ),
             ).fetchone()
             kinematics_run_id = run["id"]
-            with connection.cursor().copy(
-                """
-                COPY tracking.physical_kinematics_sample (
-                    physical_kinematics_run_id,physical_track_run_id,
-                    vehicle_id,frame_number,physical_time_seconds,
-                    x_smooth_m,y_smooth_m,bottom_center_x_m,bottom_center_y_m,
-                    center_x_m,center_y_m,
-                    vx_mps,vy_mps,speed_mps,
-                    ax_mps2,ay_mps2,acceleration_mps2,
-                    longitudinal_acceleration_mps2,heading_rad,safety_heading_rad,
-                    pose_quality_flags,
-                    derivative_valid,quality_flags
-                ) FROM STDIN
-                """
-            ) as copy:
+            with connection.cursor() as cursor:
                 pose_indices: dict[int, int] = {}
                 for sample in physical:
                     pose_index = pose_indices.get(sample.vehicle_id, 0)
                     pose = canonical_poses[sample.vehicle_id][pose_index]
                     pose_indices[sample.vehicle_id] = pose_index + 1
-                    copy.write_row(
-                        (
-                            kinematics_run_id,
-                            physical_track_run_id,
-                            sample.vehicle_id,
-                            sample.frame_number,
-                            sample.physical_time_seconds,
-                            sample.x_smooth_m,
-                            sample.y_smooth_m,
-                            sample.x_smooth_m,
-                            sample.y_smooth_m,
-                            pose.center_x_m,
-                            pose.center_y_m,
-                            sample.vx_mps,
-                            sample.vy_mps,
-                            sample.speed_mps,
-                            sample.ax_mps2,
-                            sample.ay_mps2,
-                            sample.acceleration_mps2,
-                            sample.longitudinal_acceleration_mps2,
-                            sample.heading_rad,
-                            pose.heading_rad,
-                            Jsonb(list(pose.quality_flags)),
-                            sample.derivative_valid,
-                            Jsonb(list(sample.quality_flags)),
-                        )
+                    cursor.execute(
+                        """
+                        UPDATE tracking.carlist
+                        SET center_x_m=%s,center_y_m=%s,safety_heading_rad=%s,
+                            speed_mps=%s,acceleration_mps2=%s,derivative_valid=%s
+                        WHERE run_id=%s AND flag=%s AND frameid=%s
+                        """,
+                        (pose.center_x_m,pose.center_y_m,pose.heading_rad,
+                         sample.speed_mps,sample.acceleration_mps2,sample.derivative_valid,
+                         publication["run_id"],sample.vehicle_id,sample.frame_number),
                     )
             with connection.cursor() as cursor:
                 cursor.executemany(

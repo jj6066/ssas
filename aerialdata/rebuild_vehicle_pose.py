@@ -42,7 +42,7 @@ def connect():
 def rebuild(connection: Any, run_id: UUID, *, publish: bool) -> dict[str, Any]:
     source = connection.execute(
         """
-        SELECT kinematics.id AS physical_kinematics_run_id,
+        SELECT physical_track.run_id,kinematics.id AS physical_kinematics_run_id,
                kinematics.parameters,kinematics.summary
         FROM tracking.physical_track_run physical_track
         JOIN LATERAL (
@@ -59,20 +59,15 @@ def rebuild(connection: Any, run_id: UUID, *, publish: bool) -> dict[str, Any]:
         raise ValueError("Run lacks a succeeded physical-kinematics source")
     rows = connection.execute(
         """
-        SELECT sample.vehicle_id,sample.frame_number,sample.physical_time_seconds,
-               sample.bottom_center_x_m,sample.bottom_center_y_m,sample.speed_mps,
-               track.class_id
-        FROM tracking.physical_kinematics_sample sample
-        JOIN tracking.physical_kinematics_run kinematics
-          ON kinematics.id=sample.physical_kinematics_run_id
-        JOIN tracking.physical_track_run physical_track
-          ON physical_track.id=kinematics.physical_track_run_id
-        JOIN tracking.normalized_track track
-          ON track.run_id=physical_track.run_id AND track.vehicle_id=sample.vehicle_id
-        WHERE sample.physical_kinematics_run_id=%s
-        ORDER BY sample.vehicle_id,sample.frame_number
+        SELECT sample.flag AS vehicle_id,sample.frameid AS frame_number,
+               sample.physical_time_seconds,sample.bottom_center_x_m,
+               sample.bottom_center_y_m,sample.speed_mps,sample.classid AS class_id
+        FROM tracking.carlist sample
+        WHERE sample.run_id=%s AND sample.flag>=0
+          AND sample.physical_time_seconds IS NOT NULL
+        ORDER BY sample.flag,sample.frameid
         """,
-        (source["physical_kinematics_run_id"],),
+        (source["run_id"],),
     ).fetchall()
     grouped: dict[int, list[dict[str, Any]]] = {}
     for row in rows:
@@ -127,8 +122,7 @@ def rebuild(connection: Any, run_id: UUID, *, publish: bool) -> dict[str, Any]:
                     pose.center_x_m,
                     pose.center_y_m,
                     pose.heading_rad,
-                    Jsonb(list(pose.quality_flags)),
-                    source["physical_kinematics_run_id"],
+                    source["run_id"],
                     vehicle_id,
                     sample["frame_number"],
                 )
@@ -154,9 +148,9 @@ def rebuild(connection: Any, run_id: UUID, *, publish: bool) -> dict[str, Any]:
             raise RuntimeError("physical kinematics source changed during pose rebuild")
         cursor.executemany(
             """
-            UPDATE tracking.physical_kinematics_sample
-            SET center_x_m=%s,center_y_m=%s,safety_heading_rad=%s,pose_quality_flags=%s
-            WHERE physical_kinematics_run_id=%s AND vehicle_id=%s AND frame_number=%s
+            UPDATE tracking.carlist
+            SET center_x_m=%s,center_y_m=%s,safety_heading_rad=%s
+            WHERE run_id=%s AND flag=%s AND frameid=%s
             """,
             updates,
         )

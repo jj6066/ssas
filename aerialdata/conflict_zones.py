@@ -481,17 +481,22 @@ def _load_source(connection: Any, run_id: UUID) -> tuple[dict[str, Any], list[Qu
         raise ValueError("Run 缺少成功的 physical trajectory lineage")
     rows = connection.execute(
         """
-        SELECT sample.vehicle_id,sample.frame_number,sample.physical_time_seconds,
+        SELECT sample.flag AS vehicle_id,sample.frameid AS frame_number,sample.physical_time_seconds,
                sample.center_x_m,sample.center_y_m,
                (qualification.evidence->'detected_smoothing_residual_m'->>'p95')
                    ::double precision AS precision_p95_m
-        FROM tracking.physical_kinematics_sample AS sample
+        FROM tracking.carlist AS sample
+        JOIN tracking.physical_kinematics_run AS kinematics
+          ON kinematics.id=%s
+        JOIN tracking.physical_track_run AS physical_track
+          ON physical_track.id=kinematics.physical_track_run_id
+         AND physical_track.run_id=sample.run_id
         JOIN tracking.safety_track_qualification AS qualification
-          ON qualification.physical_kinematics_run_id=sample.physical_kinematics_run_id
-         AND qualification.vehicle_id=sample.vehicle_id
-        WHERE sample.physical_kinematics_run_id=%s
+          ON qualification.physical_kinematics_run_id=kinematics.id
+         AND qualification.vehicle_id=sample.flag
+        WHERE sample.flag>=0
           AND qualification.safety_eligible
-        ORDER BY sample.vehicle_id,sample.physical_time_seconds,sample.frame_number
+        ORDER BY sample.flag,sample.physical_time_seconds,sample.frameid
         """,
         (source["physical_kinematics_run_id"],),
     ).fetchall()

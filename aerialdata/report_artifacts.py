@@ -208,9 +208,13 @@ def collect_report_data(connection: Any, run_id: UUID) -> dict[str, Any]:
         )
         SELECT width_bucket(speed_mps*3.6,0,120,24) AS bucket,
                count(*)::integer AS total
-        FROM tracking.physical_kinematics_sample,latest
-        WHERE physical_kinematics_run_id=latest.id AND derivative_valid
-          AND speed_mps IS NOT NULL AND speed_mps>=0 AND speed_mps*3.6<=120
+        FROM tracking.carlist AS sample
+        JOIN latest ON true
+        JOIN tracking.physical_kinematics_run AS kinematics ON kinematics.id=latest.id
+        JOIN tracking.physical_track_run AS track
+          ON track.id=kinematics.physical_track_run_id AND track.run_id=sample.run_id
+        WHERE sample.derivative_valid
+          AND sample.speed_mps IS NOT NULL AND sample.speed_mps>=0 AND sample.speed_mps*3.6<=120
         GROUP BY bucket ORDER BY bucket
         """,
         (run_id,),
@@ -348,9 +352,11 @@ def collect_report_data(connection: Any, run_id: UUID) -> dict[str, Any]:
 
     trajectory_samples = connection.execute(
         """
-        SELECT vehicle_id,class_id,frame_number,time_seconds,aerial_x_m,aerial_y_m
-        FROM tracking.normalized_track_sample
-        WHERE run_id=%s ORDER BY vehicle_id,frame_number
+        SELECT flag AS vehicle_id,classid AS class_id,frameid AS frame_number,
+               image_time_seconds AS time_seconds,bottom_center_x_m AS aerial_x_m,
+               bottom_center_y_m AS aerial_y_m
+        FROM tracking.carlist
+        WHERE run_id=%s AND flag>=0 ORDER BY flag,frameid
         """,
         (run_id,),
     ).fetchall()
@@ -415,17 +421,19 @@ def collect_report_data(connection: Any, run_id: UUID) -> dict[str, Any]:
                 """
                 SELECT event.id AS event_id,participant.vehicle_id,
                        sample.physical_time_seconds AS time_seconds,
-                       sample.x_smooth_m AS x,sample.y_smooth_m AS y
+                       sample.center_x_m AS x,sample.center_y_m AS y
                 FROM analysis.conflict_event AS event
                 JOIN analysis.conflict_participant AS participant ON participant.event_id=event.id
-                JOIN tracking.physical_kinematics_sample AS sample
-                  ON sample.physical_kinematics_run_id=%s
-                 AND sample.vehicle_id=participant.vehicle_id
+                JOIN tracking.physical_kinematics_run AS kinematics ON kinematics.id=%s
+                JOIN tracking.physical_track_run AS track
+                  ON track.id=kinematics.physical_track_run_id
+                JOIN tracking.carlist AS sample
+                  ON sample.run_id=track.run_id AND sample.flag=participant.vehicle_id
                 WHERE event.id=ANY(%s)
                   AND sample.physical_time_seconds BETWEEN GREATEST(0,event.begin_time_seconds-3.0)
                                                        AND event.end_time_seconds+3.0
                 ORDER BY event.id,participant.participant_order,
-                         sample.physical_time_seconds,sample.frame_number
+                         sample.physical_time_seconds,sample.frameid
                 """,
                 (physical_kinematics_id, event_ids),
             ).fetchall()
@@ -438,19 +446,18 @@ def collect_report_data(connection: Any, run_id: UUID) -> dict[str, Any]:
             rows = connection.execute(
                 """
                 SELECT event.id AS event_id,participant.vehicle_id,
-                       sample.time_seconds,sample.aerial_x_m AS x,
-                       sample.aerial_y_m AS y
+                       sample.image_time_seconds AS time_seconds,sample.bottom_center_x_m AS x,
+                       sample.bottom_center_y_m AS y
                 FROM analysis.conflict_event AS event
                 JOIN analysis.conflict_participant AS participant
                   ON participant.event_id=event.id
-                JOIN tracking.normalized_track_sample AS sample
-                  ON sample.run_id=participant.run_id
-                 AND sample.vehicle_id=participant.vehicle_id
+                JOIN tracking.carlist AS sample
+                  ON sample.run_id=participant.run_id AND sample.flag=participant.vehicle_id
                 WHERE event.id=ANY(%s)
-                  AND sample.time_seconds BETWEEN GREATEST(0,event.begin_time_seconds-3.0)
+                  AND sample.image_time_seconds BETWEEN GREATEST(0,event.begin_time_seconds-3.0)
                                               AND event.end_time_seconds+3.0
                 ORDER BY event.id,participant.participant_order,
-                         sample.time_seconds,sample.frame_number
+                         sample.image_time_seconds,sample.frameid
                 """,
                 (event_ids,),
             ).fetchall()

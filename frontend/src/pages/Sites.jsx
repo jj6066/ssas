@@ -2,13 +2,13 @@ import React, { useEffect, useMemo, useState } from "react";
 import {
   ArrowRight,
   AlertTriangle,
-  Archive,
   Filter,
   MapPin,
   Plus,
   Search,
+  Trash2,
 } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { api } from "@/api/client";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -35,6 +35,7 @@ function formatDate(value) {
 
 export default function Sites() {
   const { toast } = useToast();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [sites, setSites] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
@@ -42,7 +43,7 @@ export default function Sites() {
   const [statusFilter, setStatusFilter] = useState("all");
   const [selectedId, setSelectedId] = useState(null);
   const [mapFocus, setMapFocus] = useState({ siteId: null, sequence: 0 });
-  const [dialogOpen, setDialogOpen] = useState(false);
+  const [dialogOpen, setDialogOpen] = useState(() => searchParams.get("create") === "1");
   const [creating, setCreating] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
@@ -53,7 +54,7 @@ export default function Sites() {
     setLoadError("");
     try {
       const list = await api.entities.Site.list("-updated_date", 200);
-      const next = list || [];
+      const next = (list || []).filter((site) => site.status !== "archived");
       setSites(next);
       setSelectedId((current) => current || next[0]?.id || null);
     } catch (error) {
@@ -66,6 +67,14 @@ export default function Sites() {
   };
 
   useEffect(() => { load(); }, []);
+
+  useEffect(() => {
+    if (searchParams.get("create") !== "1") return;
+    setDialogOpen(true);
+    const nextSearchParams = new URLSearchParams(searchParams);
+    nextSearchParams.delete("create");
+    setSearchParams(nextSearchParams, { replace: true });
+  }, [searchParams, setSearchParams]);
 
   const filtered = useMemo(() => {
     const normalized = query.trim().toLowerCase();
@@ -80,6 +89,11 @@ export default function Sites() {
 
   const selected = sites.find((site) => site.id === selectedId) || filtered[0] || null;
   const selectedStatus = selected ? (STATUS_META[selected.status || "active"] || STATUS_META.active) : null;
+  const canDeleteSelected = Boolean(
+    selected
+    && selected.status !== "archived"
+    && ["owner", "admin"].includes(selected.membership_role)
+  );
 
   const selectSite = (site) => {
     setSelectedId(site.id);
@@ -116,9 +130,12 @@ export default function Sites() {
     setDeleting(true);
     try {
       await api.entities.Site.delete(deleteTarget.id);
-      const next = sites.map((site) => site.id === deleteTarget.id ? { ...site, status: "archived" } : site);
+      const next = sites.filter((site) => site.id !== deleteTarget.id);
       setSites(next);
-      toast({ title: "調查地點已封存", description: `「${deleteTarget.name}」及其歷史資料仍保留在系統中。` });
+      if (selectedId === deleteTarget.id) {
+        setSelectedId(next.find((site) => site.status !== "archived")?.id || null);
+      }
+      toast({ title: "調查地點已刪除", description: `「${deleteTarget.name}」已從調查地點清單移除。` });
       setDeleteTarget(null);
     } catch (error) {
       toast({ title: "刪除失敗", description: error.message, variant: "destructive" });
@@ -181,7 +198,6 @@ export default function Sites() {
                   <option value="all">全部</option>
                   <option value="active">啟用中</option>
                   <option value="draft">草稿</option>
-                  <option value="archived">已封存</option>
                 </select>
               </div>
             </div>
@@ -250,7 +266,18 @@ export default function Sites() {
               <div className="text-[11px]"><p className="text-muted-foreground">最近分析</p><p className="mt-1 font-semibold">{formatDate(selected.last_analysis_date)}</p></div>
               <div className="flex gap-2">
                 <Link to={`/sites/${selected.id}`} className="inline-flex h-9 items-center justify-center gap-2 whitespace-nowrap rounded-md bg-primary px-4 text-xs font-semibold text-primary-foreground transition-opacity hover:opacity-90">開啟工作區 <ArrowRight className="h-4 w-4" /></Link>
-                <Button type="button" variant="outline" size="icon" onClick={() => setDeleteTarget(selected)} className="h-9 w-9 text-destructive hover:bg-destructive/10 hover:text-destructive" aria-label={`封存 ${selected.name}`} title="封存調查地點"><Archive className="h-4 w-4" /></Button>
+                {canDeleteSelected && (
+                  <Button
+                    type="button"
+                    onClick={() => setDeleteTarget(selected)}
+                    className="h-9 gap-2 px-3"
+                    variant="destructive"
+                    aria-label={`刪除 ${selected.name}`}
+                  >
+                    <Trash2 className="h-4 w-4" />
+                    刪除
+                  </Button>
+                )}
               </div>
             </div>
           </section>
@@ -262,16 +289,16 @@ export default function Sites() {
           <div role="alertdialog" aria-modal="true" aria-labelledby="delete-site-title" className="w-full max-w-md rounded-xl border border-border bg-card shadow-float">
             <div className="p-5">
               <div className="flex h-11 w-11 items-center justify-center rounded-full bg-destructive/10 text-destructive">
-                <Archive className="h-5 w-5" />
+                <Trash2 className="h-5 w-5" />
               </div>
-              <h2 id="delete-site-title" className="mt-4 font-display text-lg font-semibold">封存調查地點？</h2>
+              <h2 id="delete-site-title" className="mt-4 font-display text-lg font-semibold">刪除調查地點？</h2>
               <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                確定封存「{deleteTarget.name}」？歷史專案、影片與分析資料都會保留，之後仍可查詢。
+                確定刪除「{deleteTarget.name}」？刪除後將從調查地點清單移除。
               </p>
               <div className="mt-6 flex justify-end gap-2">
                 <Button type="button" variant="outline" onClick={() => setDeleteTarget(null)} disabled={deleting}>取消</Button>
-                <Button type="button" variant="destructive" onClick={handleDelete} disabled={deleting}>
-                  {deleting ? "封存中..." : "確認封存"}
+                <Button type="button" onClick={handleDelete} disabled={deleting}>
+                  {deleting ? "刪除中..." : "確認刪除"}
                 </Button>
               </div>
             </div>

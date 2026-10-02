@@ -96,7 +96,7 @@ def test_conflict_geometry_rejects_candidate_without_physical_lineage() -> None:
 def test_conflict_geometry_loads_ttc_candidate_without_conflict_zone_lineage() -> None:
     run_id = UUID("20000000-0000-0000-0000-000000000001")
     lineage = {
-        "input_adapter": "postgres_physical_kinematics_csv_v1",
+        "input_adapter": "postgres_carlist_physical_csv_v1",
         "time_basis_id": "30000000-0000-0000-0000-000000000001",
         "physical_track_run_id": "40000000-0000-0000-0000-000000000001",
         "physical_kinematics_run_id": "50000000-0000-0000-0000-000000000001",

@@ -9,6 +9,7 @@ import mimetypes
 import os
 import re
 import secrets
+from dataclasses import dataclass
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -668,6 +669,49 @@ def _audit_site(cur, request: Request, user_id: UUID, workspace_id: UUID, action
     )
 
 
+@dataclass(frozen=True)
+class _TrashedSiteDirectory:
+    original: Path
+    trash: Path
+
+
+def _site_directory(root: Path, casename: str) -> Path:
+    """Return one exact, non-traversing Site directory below *root*."""
+    if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,79}", casename):
+        raise RuntimeError("Site casename is invalid for filesystem deletion")
+    candidate = (root / casename).resolve()
+    if candidate.parent != root.resolve():
+        raise RuntimeError("Site directory escapes its configured root")
+    return candidate
+
+
+def _move_site_directories_to_trash(case_root: Path, hls_root: Path, casename: str, site_id: UUID) -> list[_TrashedSiteDirectory]:
+    """Atomically hide only this Site's directories in per-root server Trash.
+
+    The Trash remains on each source filesystem, so os.replace is atomic and
+    can be reversed if the database transaction fails.
+    """
+    moved: list[_TrashedSiteDirectory] = []
+    for root in (case_root, hls_root):
+        original = _site_directory(root, casename)
+        if not original.exists():
+            continue
+        trash_root = root / ".Trash-ssas"
+        trash_root.mkdir(mode=0o700, exist_ok=True)
+        trash = trash_root / f"{casename}-{site_id}"
+        if trash.exists():
+            raise RuntimeError("Site Trash already contains this deletion")
+        os.replace(original, trash)
+        moved.append(_TrashedSiteDirectory(original=original, trash=trash))
+    return moved
+
+
+def _restore_site_directories_from_trash(moved: list[_TrashedSiteDirectory]) -> None:
+    for entry in reversed(moved):
+        if entry.trash.exists() and not entry.original.exists():
+            os.replace(entry.trash, entry.original)
+
+
 def _authorized_run(cur, user_id: UUID, run_id: UUID) -> dict:
     cur.execute(
         """
@@ -986,6 +1030,7 @@ async def upload_calibration_reference_video(
                 "video_asset_id": project.video_asset_id,
                 "calibration_id": project.calibration_id,
                 "calibration_etag": str(project.calibration_etag),
+                "calibration_status": project.calibration_status,
                 "run_id": None,
                 "analysis_job_id": None,
                 "analysis_status": "calibration_required",
@@ -1215,12 +1260,12 @@ def list_run_tracks(
             eligibility_sql = """
                 AND EXISTS (
                     SELECT 1
-                    FROM tracking.physical_track_sample physical_sample
-                    WHERE physical_sample.physical_track_run_id = %s
-                      AND physical_sample.vehicle_id = track.vehicle_id
+                    FROM tracking.carlist physical_sample
+                    WHERE physical_sample.run_id = track.run_id
+                      AND physical_sample.flag = track.vehicle_id
+                      AND physical_sample.physical_time_seconds IS NOT NULL
                 )
             """
-            parameters.append(physical_context["physical_track_run_id"])
         if vehicle_id is not None:
             parameters.append(vehicle_id)
         cur.execute(
@@ -1247,22 +1292,23 @@ def list_run_tracks(
                            max(sample.speed_mps) FILTER (
                                WHERE sample.derivative_valid
                            ) AS max_speed_mps,
-                           avg(sample.longitudinal_acceleration_mps2) FILTER (
+                           avg(sample.acceleration_mps2) FILTER (
                                WHERE sample.derivative_valid
                            ) AS mean_acceleration_mps2,
-                           max(sample.longitudinal_acceleration_mps2) FILTER (
+                           max(sample.acceleration_mps2) FILTER (
                                WHERE sample.derivative_valid
                            ) AS max_acceleration_mps2,
-                           min(sample.longitudinal_acceleration_mps2) FILTER (
+                           min(sample.acceleration_mps2) FILTER (
                                WHERE sample.derivative_valid
                            ) AS min_longitudinal_acceleration_mps2
-                    FROM tracking.physical_kinematics_sample sample
-                    WHERE sample.physical_kinematics_run_id = %s
-                      AND sample.vehicle_id = track.vehicle_id
+                    FROM tracking.carlist sample
+                    WHERE sample.run_id = %s
+                      AND sample.flag = track.vehicle_id
+                      AND sample.physical_time_seconds IS NOT NULL
                 ) summary ON true
             """
             motion_source_sql = "'physical_kinematics'"
-            list_parameters = [physical_context["physical_kinematics_run_id"], *parameters, limit, offset]
+            list_parameters = [run_id, *parameters, limit, offset]
         else:
             motion_join = """
                 LEFT JOIN LATERAL (
@@ -1335,12 +1381,12 @@ def get_track_samples(
             track_eligibility_sql = """
                 AND EXISTS (
                     SELECT 1
-                    FROM tracking.physical_track_sample physical_sample
-                    WHERE physical_sample.physical_track_run_id = %s
-                      AND physical_sample.vehicle_id = normalized_track.vehicle_id
+                    FROM tracking.carlist physical_sample
+                    WHERE physical_sample.run_id = normalized_track.run_id
+                      AND physical_sample.flag = normalized_track.vehicle_id
+                      AND physical_sample.physical_time_seconds IS NOT NULL
                 )
             """
-            track_parameters.append(physical_context["physical_track_run_id"])
         cur.execute(
             f"""
             SELECT * FROM tracking.normalized_track normalized_track
@@ -1362,9 +1408,9 @@ def get_track_samples(
             FROM core.processing_run run
             JOIN core.calibration_version calibration ON calibration.id = run.calibration_id
             LEFT JOIN LATERAL (
-                SELECT max(aerial_x_m) AS max_x, max(aerial_y_m) AS max_y
-                FROM tracking.normalized_track_sample sample
-                WHERE sample.run_id = run.id
+                SELECT max(bottom_center_x_m) AS max_x, max(bottom_center_y_m) AS max_y
+                FROM tracking.carlist sample
+                WHERE sample.run_id = run.id AND sample.flag >= 0
             ) bounds ON true
             WHERE run.id = %s
             """,
@@ -1378,38 +1424,29 @@ def get_track_samples(
             motion_source = "physical_kinematics"
             cur.execute(
                 """
-                SELECT sample.frame_number,
-                       physical.media_time_seconds AS time_seconds,
+                SELECT sample.frameid AS frame_number,
+                       sample.image_time_seconds AS time_seconds,
                        sample.physical_time_seconds,
-                       physical.physical_timestamp,
-                       physical.aerial_x_m AS x, physical.aerial_y_m AS y,
+                       basis.actual_start_at + sample.physical_time_seconds
+                           * interval '1 second' AS physical_timestamp,
+                       sample.bottom_center_x_m AS x, sample.bottom_center_y_m AS y,
                        sample.speed_mps,
-                       sample.longitudinal_acceleration_mps2 AS acceleration_mps2,
-                       physical.source_kind,
+                       sample.acceleration_mps2,
+                       sample.source_kind,
                        sample.derivative_valid AS speed_valid,
                        sample.derivative_valid AS acceleration_valid,
-                       image.bbox_x1, image.bbox_y1, image.bbox_x2, image.bbox_y2
-                FROM tracking.physical_kinematics_sample sample
-                JOIN tracking.physical_track_sample physical
-                  ON physical.physical_track_run_id = sample.physical_track_run_id
-                 AND physical.vehicle_id = sample.vehicle_id
-                 AND physical.frame_number = sample.frame_number
-                LEFT JOIN LATERAL (
-                    SELECT raw.bbox_x1, raw.bbox_y1, raw.bbox_x2, raw.bbox_y2
-                    FROM tracking.track_sample_source source
-                    JOIN tracking.raw_track_sample raw
-                      ON raw.run_id = source.run_id
-                     AND raw.raw_track_id = source.raw_track_id
-                     AND raw.frame_number = source.frame_number
-                    WHERE source.run_id = physical.run_id
-                      AND source.vehicle_id = sample.vehicle_id
-                      AND source.frame_number = sample.frame_number
-                    ORDER BY source.synthetic, source.contribution_weight DESC NULLS LAST
-                    LIMIT 1
-                ) image ON true
-                WHERE sample.physical_kinematics_run_id = %s
-                  AND sample.vehicle_id = %s
-                ORDER BY sample.frame_number
+                       sample.bbox_left AS bbox_x1, sample.bbox_top AS bbox_y1,
+                       sample.bbox_left + sample.bbox_width AS bbox_x2,
+                       sample.bbox_top + sample.bbox_height AS bbox_y2
+                FROM tracking.physical_kinematics_run kinematics
+                JOIN tracking.physical_track_run physical
+                  ON physical.id = kinematics.physical_track_run_id
+                JOIN core.video_time_basis basis ON basis.id = physical.time_basis_id
+                JOIN tracking.carlist sample ON sample.run_id = physical.run_id
+                WHERE kinematics.id = %s AND kinematics.status = 'succeeded'
+                  AND sample.flag = %s
+                  AND sample.physical_time_seconds IS NOT NULL
+                ORDER BY sample.frameid
                 """,
                 (physical_kinematics_run_id, vehicle_id),
             )
@@ -1427,58 +1464,35 @@ def get_track_samples(
         if not physical_kinematics_run_id and kinematics_run:
             cur.execute(
                 """
-                SELECT sample.frame_number, sample.time_seconds,
-                       aerial.aerial_x_m AS x, aerial.aerial_y_m AS y,
-                       speed_mps, longitudinal_acceleration_mps2 AS acceleration_mps2,
-                       sample.source_kind, speed_valid, acceleration_valid,
-                       image.bbox_x1, image.bbox_y1, image.bbox_x2, image.bbox_y2
-                FROM analysis.kinematics_sample sample
-                JOIN tracking.normalized_track_sample aerial
-                  ON aerial.run_id = sample.run_id
-                 AND aerial.vehicle_id = sample.vehicle_id
-                 AND aerial.frame_number = sample.frame_number
-                LEFT JOIN LATERAL (
-                    SELECT raw.bbox_x1, raw.bbox_y1, raw.bbox_x2, raw.bbox_y2
-                    FROM tracking.track_sample_source source
-                    JOIN tracking.raw_track_sample raw
-                      ON raw.run_id = source.run_id
-                     AND raw.raw_track_id = source.raw_track_id
-                     AND raw.frame_number = source.frame_number
-                    WHERE source.run_id = sample.run_id
-                      AND source.vehicle_id = sample.vehicle_id
-                      AND source.frame_number = sample.frame_number
-                    ORDER BY source.synthetic, source.contribution_weight DESC NULLS LAST
-                    LIMIT 1
-                ) image ON true
-                WHERE sample.kinematics_run_id = %s AND sample.vehicle_id = %s
-                ORDER BY sample.frame_number
+                SELECT sample.frameid AS frame_number,
+                       sample.image_time_seconds AS time_seconds,
+                       sample.bottom_center_x_m AS x, sample.bottom_center_y_m AS y,
+                       sample.speed_mps, sample.acceleration_mps2, sample.source_kind,
+                       COALESCE(sample.derivative_valid,false) AS speed_valid,
+                       COALESCE(sample.derivative_valid,false) AS acceleration_valid,
+                       sample.bbox_left AS bbox_x1, sample.bbox_top AS bbox_y1,
+                       sample.bbox_left + sample.bbox_width AS bbox_x2,
+                       sample.bbox_top + sample.bbox_height AS bbox_y2
+                FROM tracking.carlist sample
+                WHERE sample.run_id = %s AND sample.flag = %s
+                ORDER BY sample.frameid
                 """,
-                (kinematics_run["id"], vehicle_id),
+                (run_id, vehicle_id),
             )
             samples = cur.fetchall()
         elif not physical_kinematics_run_id:
             cur.execute(
                 """
-                SELECT sample.frame_number, sample.time_seconds,
-                       sample.aerial_x_m AS x, sample.aerial_y_m AS y,
+                SELECT sample.frameid AS frame_number,
+                       sample.image_time_seconds AS time_seconds,
+                       sample.bottom_center_x_m AS x, sample.bottom_center_y_m AS y,
                        sample.source_kind,
-                       image.bbox_x1, image.bbox_y1, image.bbox_x2, image.bbox_y2
-                FROM tracking.normalized_track_sample sample
-                LEFT JOIN LATERAL (
-                    SELECT raw.bbox_x1, raw.bbox_y1, raw.bbox_x2, raw.bbox_y2
-                    FROM tracking.track_sample_source source
-                    JOIN tracking.raw_track_sample raw
-                      ON raw.run_id = source.run_id
-                     AND raw.raw_track_id = source.raw_track_id
-                     AND raw.frame_number = source.frame_number
-                    WHERE source.run_id = sample.run_id
-                      AND source.vehicle_id = sample.vehicle_id
-                      AND source.frame_number = sample.frame_number
-                    ORDER BY source.synthetic, source.contribution_weight DESC NULLS LAST
-                    LIMIT 1
-                ) image ON true
-                WHERE sample.run_id = %s AND sample.vehicle_id = %s
-                ORDER BY sample.frame_number
+                       sample.bbox_left AS bbox_x1, sample.bbox_top AS bbox_y1,
+                       sample.bbox_left + sample.bbox_width AS bbox_x2,
+                       sample.bbox_top + sample.bbox_height AS bbox_y2
+                FROM tracking.carlist sample
+                WHERE sample.run_id = %s AND sample.flag = %s
+                ORDER BY sample.frameid
                 """,
                 (run_id, vehicle_id),
             )
@@ -1712,13 +1726,75 @@ def archive_project(project_id: UUID, request: Request, user: Annotated[dict, De
 
 
 @app.delete("/api/sites/{site_id}", status_code=204)
-def archive_site(site_id: UUID, request: Request, user: Annotated[dict, Depends(current_user)]) -> None:
-    with pool.connection() as conn, conn.transaction(), conn.cursor() as cur:
-        current = _site_row(cur, user["id"], site_id, lock=True)
-        if current["membership_role"] not in {"owner", "admin"}:
-            raise HTTPException(status_code=403, detail="只有擁有者或管理員可以封存調查地點")
-        cur.execute("UPDATE core.site SET status = 'archived', updated_at = now() WHERE id = %s", (site_id,))
-        _audit_site(cur, request, user["id"], current["workspace_id"], "site.archived", site_id, {"name": current["name"]})
+def delete_site(site_id: UUID, request: Request, user: Annotated[dict, Depends(current_user)]) -> None:
+    """Permanently delete one Site after moving only its owned media to Trash."""
+    moved: list[_TrashedSiteDirectory] = []
+    try:
+        with pool.connection() as conn, conn.transaction(), conn.cursor() as cur:
+            current = _site_row(cur, user["id"], site_id, lock=True)
+            if current["membership_role"] not in {"owner", "admin"}:
+                raise HTTPException(status_code=403, detail="只有擁有者或管理員可以刪除調查地點")
+
+            # A cancelled row cannot be claimed. Running Workers also lose
+            # their lease at their next heartbeat and must not publish again.
+            cur.execute(
+                """
+                UPDATE core.analysis_job AS job
+                SET status='cancelled',finished_at=now(),lease_expires_at=NULL,
+                    error_summary='Site 正在永久刪除',updated_at=now()
+                FROM core.processing_run AS run
+                JOIN core.project AS project ON project.id=run.project_id
+                WHERE job.run_id=run.id AND project.site_id=%s
+                  AND job.status IN ('queued','running')
+                """,
+                (site_id,),
+            )
+            cur.execute(
+                """
+                UPDATE core.calibration_job
+                SET status='cancelled',finished_at=now(),lease_expires_at=NULL,
+                    error_summary='Site 正在永久刪除',updated_at=now()
+                WHERE site_id=%s AND status IN ('queued','processing')
+                """,
+                (site_id,),
+            )
+            cur.execute(
+                """
+                UPDATE core.processing_run AS run
+                SET status='cancelled',finished_at=now(),error_summary='Site 正在永久刪除'
+                FROM core.project AS project
+                WHERE run.project_id=project.id AND project.site_id=%s
+                  AND run.status IN ('queued','processing')
+                """,
+                (site_id,),
+            )
+            cur.execute(
+                """
+                SELECT config_key,config_value #>> '{}' AS value
+                FROM public._systeminfo
+                WHERE config_key IN ('root_path','trans_directory')
+                """
+            )
+            config = {row["config_key"]: row["value"] for row in cur.fetchall()}
+            root_path = Path(config.get("root_path") or "/home/eric/data").resolve()
+            trans_directory = Path(config.get("trans_directory") or "trans")
+            case_root = (root_path / trans_directory).resolve()
+            if root_path not in case_root.parents and case_root != root_path:
+                raise RuntimeError("Configured transaction directory escapes root_path")
+            moved = _move_site_directories_to_trash(
+                case_root, Path("/var/lib/nginx/hls").resolve(), current["casename"], site_id
+            )
+            if any(entry.original.exists() or not entry.trash.is_dir() for entry in moved):
+                raise RuntimeError("Site media could not be moved to Trash")
+            cur.execute("SELECT core.delete_site_owned_data(%s) AS summary", (site_id,))
+            summary = cur.fetchone()["summary"]
+            _audit_site(
+                cur, request, user["id"], current["workspace_id"], "site.deleted", site_id,
+                {"name": current["name"], "casename": current["casename"], "deleted": summary},
+            )
+    except BaseException:
+        _restore_site_directories_from_trash(moved)
+        raise
 
 
 @app.post("/api/auth/logout", status_code=204)

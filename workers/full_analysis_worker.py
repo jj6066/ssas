@@ -48,8 +48,9 @@ def _purge_failed_run_results(connection: Any, run_id: UUID) -> None:
     failed attempt is removed in the same transaction before a fresh Job is
     inserted for that exact Run.
     """
-    # These tables have RESTRICT edges which cannot be cleared by deleting a
-    # direct run_id row alone.  Clear their leaf rows before the generic pass.
+    # Clear the legacy leaf table before its physical-track parent.  It is not
+    # an input or output of the carlist pipeline, but old disposable Runs may
+    # still have rows whose foreign key has no direct run_id column.
     connection.execute(
         """
         DELETE FROM tracking.physical_kinematics_sample AS sample
@@ -291,7 +292,7 @@ def recover_interrupted(connection: Any, job: dict[str, Any]) -> None:
 
 
 def heartbeat(connection: Any, job_id: UUID, worker_id: str) -> None:
-    connection.execute(
+    cursor = connection.execute(
         """
         UPDATE core.analysis_job
         SET heartbeat_at=now(),lease_expires_at=now()+(%s * interval '1 second'),
@@ -301,6 +302,8 @@ def heartbeat(connection: Any, job_id: UUID, worker_id: str) -> None:
         (LEASE_SECONDS, job_id, worker_id),
     )
     connection.commit()
+    if cursor.rowcount != 1:
+        raise RuntimeError("Analysis job was cancelled or deleted")
 
 
 def complete_job(

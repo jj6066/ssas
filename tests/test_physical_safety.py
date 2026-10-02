@@ -23,7 +23,7 @@ def _write_physical_csv(path):
         "time_uncertainty_seconds", "media_fps", "media_duration_seconds",
     )
     lineage = {
-        "input_adapter": "postgres_physical_kinematics_csv_v1",
+        "input_adapter": "postgres_carlist_physical_csv_v1",
         "time_basis_id": "11111111-1111-4111-8111-111111111111",
         "physical_track_run_id": "22222222-2222-4222-8222-222222222222",
         "physical_kinematics_run_id": "33333333-3333-4333-8333-333333333333",
@@ -71,7 +71,7 @@ def test_physical_kinematics_csv_preserves_speed_and_lineage(tmp_path):
     assert metadata["centre_reference_model"] == "stable_heading_front_or_rear_half_length_v3"
     assert metadata["position_reference_model"] == "canonical_vehicle_pose_v3"
     assert metadata["obb_reference_point"] == "vehicle_center"
-    assert metadata["input_adapter"] == "postgres_physical_kinematics_csv_v1"
+    assert metadata["input_adapter"] == "postgres_carlist_physical_csv_v1"
     assert metadata["physical_kinematics_run_id"] == "33333333-3333-4333-8333-333333333333"
     assert metadata["frame_interval_seconds"] == pytest.approx(0.3)
 
@@ -80,7 +80,7 @@ def test_physical_metric_version_and_required_lineage():
     summary = {
         "parameters": {
             "track_adapter": {
-                "input_adapter": "postgres_physical_kinematics_csv_v1",
+                "input_adapter": "postgres_carlist_physical_csv_v1",
                 "time_basis_id": "11111111-1111-4111-8111-111111111111",
                 "physical_track_run_id": "22222222-2222-4222-8222-222222222222",
                 "physical_kinematics_run_id": "33333333-3333-4333-8333-333333333333",
@@ -113,7 +113,7 @@ def test_ttc_publisher_rejects_normalized_track_input(tmp_path):
 
 def test_matching_physical_lineage_rejects_different_kinematics_run():
     first = {
-        "input_adapter": "postgres_physical_kinematics_csv_v1",
+        "input_adapter": "postgres_carlist_physical_csv_v1",
         "time_basis_id": "11111111-1111-4111-8111-111111111111",
         "physical_track_run_id": "22222222-2222-4222-8222-222222222222",
         "physical_kinematics_run_id": "33333333-3333-4333-8333-333333333333",

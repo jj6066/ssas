@@ -609,19 +609,20 @@ def load_geometry(connection, context: dict) -> tuple[dict | None, list[Line]]:
 def load_samples(connection, context: dict) -> dict[int, list[Sample]]:
     rows = connection.execute(
         """
-        SELECT sample.vehicle_id,track.class_id,sample.frame_number,
+        SELECT sample.flag AS vehicle_id,sample.classid AS class_id,sample.frameid AS frame_number,
                sample.physical_time_seconds AS time_seconds,
-               sample.x_smooth_m,sample.y_smooth_m,sample.speed_mps,
-               sample.longitudinal_acceleration_mps2,
+               sample.bottom_center_x_m AS x_smooth_m,sample.bottom_center_y_m AS y_smooth_m,sample.speed_mps,
+               sample.acceleration_mps2 AS longitudinal_acceleration_mps2,
                sample.derivative_valid AS speed_valid,
                sample.derivative_valid AS acceleration_valid
-        FROM tracking.physical_kinematics_sample AS sample
+        FROM tracking.carlist AS sample
+        JOIN tracking.physical_kinematics_run AS kinematics
+          ON kinematics.id=%s
         JOIN tracking.physical_track_run AS physical_track
-          ON physical_track.id=sample.physical_track_run_id
-        JOIN tracking.normalized_track AS track
-          ON track.run_id=physical_track.run_id AND track.vehicle_id=sample.vehicle_id
-        WHERE sample.physical_kinematics_run_id=%s
-        ORDER BY sample.vehicle_id,sample.physical_time_seconds,sample.frame_number
+          ON physical_track.id=kinematics.physical_track_run_id
+         AND physical_track.run_id=sample.run_id
+        WHERE sample.flag>=0 AND sample.physical_time_seconds IS NOT NULL
+        ORDER BY sample.flag,sample.physical_time_seconds,sample.frameid
         """,
         (context["physical_kinematics_run_id"],),
     ).fetchall()

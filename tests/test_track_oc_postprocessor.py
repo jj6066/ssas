@@ -223,5 +223,6 @@ class StableIdPostprocessorTest(unittest.TestCase):
         self.assertIsNone(mapped[14])
         self.assertTrue(mapped[15]["synthetic"])
 
+
 if __name__ == "__main__":
     unittest.main()

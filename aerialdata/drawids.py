@@ -146,50 +146,20 @@ def read_postgres_normalized_tracks(
     """Read current-run normalized IDs and reconstruct source-image centers."""
     keyword_arguments = {"password": password} if password is not None else {}
     with psycopg.connect(dsn, **keyword_arguments) as connection:
-        physical_join = (
-            """
-            JOIN tracking.physical_track_sample AS physical
-              ON physical.run_id=normalized.run_id
-             AND physical.vehicle_id=normalized.vehicle_id
-             AND physical.frame_number=normalized.frame_number
-             AND physical.physical_track_run_id=%s
-            """
-            if physical_track_run_id is not None
-            else ""
-        )
-        parameters = (
-            (physical_track_run_id, run_id)
-            if physical_track_run_id is not None
-            else (run_id,)
-        )
+        physical_filter = "AND observation.physical_time_seconds IS NOT NULL" if physical_track_run_id else ""
         rows = connection.execute(
             f"""
-            SELECT normalized.vehicle_id,
-                   normalized.frame_number,
-                   AVG((raw.bbox_x1 + raw.bbox_x2) / 2.0)
-                       FILTER (WHERE raw.bbox_x1 IS NOT NULL
-                                     AND raw.bbox_x2 IS NOT NULL) AS center_x,
-                   AVG((raw.bbox_y1 + raw.bbox_y2) / 2.0)
-                       FILTER (WHERE raw.bbox_y1 IS NOT NULL
-                                     AND raw.bbox_y2 IS NOT NULL) AS center_y
-            FROM tracking.normalized_track_sample AS normalized
-            {physical_join}
-            LEFT JOIN tracking.track_sample_source AS source
-              ON source.run_id = normalized.run_id
-             AND source.vehicle_id = normalized.vehicle_id
-             AND source.frame_number = normalized.frame_number
-            LEFT JOIN tracking.raw_track_sample AS raw
-              ON raw.run_id = source.run_id
-             AND raw.raw_track_id = source.raw_track_id
-             AND raw.frame_number = source.frame_number
-            WHERE normalized.run_id = %s
-            GROUP BY normalized.vehicle_id, normalized.frame_number
-            ORDER BY normalized.vehicle_id, normalized.frame_number
+            SELECT observation.flag AS vehicle_id,observation.frameid AS frame_number,
+                   observation.bbox_left+observation.bbox_width/2.0 AS center_x,
+                   observation.bbox_top+observation.bbox_height/2.0 AS center_y
+            FROM tracking.carlist AS observation
+            WHERE observation.run_id=%s AND observation.flag>=0 {physical_filter}
+            ORDER BY observation.flag,observation.frameid
             """,
-            parameters,
+            (run_id,),
         ).fetchall()
     if not rows:
-        raise ValueError(f"PostgreSQL run 沒有 normalized track samples: {run_id}")
+        raise ValueError(f"PostgreSQL run 沒有 carlist observations: {run_id}")
     samples = [
         (
             int(vehicle_id),
@@ -248,9 +218,9 @@ def draw_all_ids_video(
             physical_track_run_id=physical_track_run_id,
         )
         source_name = (
-            f"tracking.physical_track_sample:{physical_track_run_id}"
+            f"tracking.carlist:physical:{physical_track_run_id}"
             if physical_track_run_id is not None
-            else f"tracking.normalized_track_sample:{run_id}"
+            else f"tracking.carlist:{run_id}"
         )
     else:
         rows_by_frame, row_count, track_count = read_all_tracks(

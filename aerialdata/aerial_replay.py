@@ -19,6 +19,11 @@ from psycopg.rows import dict_row
 
 Observation = tuple[int, float, float]
 
+# The original Calibration canvas is 912 px wide.  Keep the visual overlays
+# legible when that tall canvas is fitted into a player, while retaining the
+# exact calibrated image size and all measured positions.
+OVERLAY_REFERENCE_MIN_DIMENSION = 912
+
 
 def _worker_dsn() -> tuple[str, str | None]:
     dsn = (os.environ.get("SSAS_DATABASE_DSN") or os.environ.get(
@@ -52,6 +57,72 @@ def ground_to_pixel(
     return x, y
 
 
+def overlay_scale(width: int, height: int) -> float:
+    """Scale replay overlays from the Calibration canvas, never its geometry."""
+    if width < 1 or height < 1:
+        raise ValueError("aerial replay 畫布尺寸必須大於 0")
+    return min(width, height) / OVERLAY_REFERENCE_MIN_DIMENSION
+
+
+def draw_vehicle_overlay(
+    frame: np.ndarray,
+    vehicle_id: int,
+    point: tuple[int, int],
+    colour: tuple[int, int, int],
+    *,
+    scale: float,
+) -> None:
+    """Draw a measured position and an accessible red/white ID badge.
+
+    The point remains the exact calibrated location.  Only its presentation
+    grows with the canvas; the red badge is deliberately independent from the
+    per-vehicle trajectory colour.
+    """
+    if scale <= 0:
+        raise ValueError("overlay scale 必須大於 0")
+    height, width = frame.shape[:2]
+    radius = max(5, round(14 * scale))
+    outline = max(1, round(2 * scale))
+    cv2.circle(frame, point, radius, colour, cv2.FILLED, cv2.LINE_AA)
+    cv2.circle(frame, point, radius, (255, 255, 255), outline, cv2.LINE_AA)
+
+    font_scale = max(0.45, 0.72 * scale)
+    text_thickness = max(1, round(2 * scale))
+    text = str(vehicle_id)
+    (text_width, text_height), baseline = cv2.getTextSize(
+        text, cv2.FONT_HERSHEY_SIMPLEX, font_scale, text_thickness
+    )
+    padding_x = max(5, round(7 * scale))
+    padding_y = max(3, round(5 * scale))
+    badge_width = text_width + padding_x * 2
+    badge_height = text_height + baseline + padding_y * 2
+    desired_left = point[0] + radius + max(4, round(6 * scale))
+    desired_top = point[1] - radius - badge_height - max(3, round(5 * scale))
+    left = max(0, min(width - badge_width, desired_left))
+    top = max(0, min(height - badge_height, desired_top))
+    right = left + badge_width - 1
+    bottom = top + badge_height - 1
+    border = max(1, round(2 * scale))
+    cv2.rectangle(frame, (left, top), (right, bottom), (255, 255, 255), cv2.FILLED)
+    cv2.rectangle(
+        frame,
+        (left + border, top + border),
+        (right - border, bottom - border),
+        (0, 0, 220),
+        cv2.FILLED,
+    )
+    cv2.putText(
+        frame,
+        text,
+        (left + padding_x, top + padding_y + text_height),
+        cv2.FONT_HERSHEY_SIMPLEX,
+        font_scale,
+        (255, 255, 255),
+        text_thickness,
+        cv2.LINE_AA,
+    )
+
+
 def load_tracks(
     dsn: str, password: str | None, run_id: UUID
 ) -> tuple[dict[int, list[Observation]], int, int]:
@@ -64,11 +135,12 @@ def load_tracks(
         with connection.cursor(name="aerial_replay_tracks") as cursor:
             cursor.execute(
                 """
-                SELECT vehicle_id,frame_number,aerial_x_m,aerial_y_m
-                FROM tracking.normalized_track_sample
-                WHERE run_id=%s AND class_id IS NOT NULL
-                  AND aerial_x_m IS NOT NULL AND aerial_y_m IS NOT NULL
-                ORDER BY frame_number,vehicle_id
+                SELECT flag AS vehicle_id,frameid AS frame_number,
+                       bottom_center_x_m AS aerial_x_m,bottom_center_y_m AS aerial_y_m
+                FROM tracking.carlist
+                WHERE run_id=%s AND flag>=0 AND classid IS NOT NULL
+                  AND bottom_center_x_m IS NOT NULL AND bottom_center_y_m IS NOT NULL
+                ORDER BY frameid,flag
                 """,
                 (run_id,),
             )
@@ -109,6 +181,8 @@ def render_aerial_replay(
     if background is None:
         raise RuntimeError(f"OpenCV 無法讀取 Calibration aerial map: {aerialmap}")
     height, width = background.shape[:2]
+    visual_scale = overlay_scale(width, height)
+    trail_thickness = max(2, round(3 * visual_scale))
     output.parent.mkdir(parents=True, exist_ok=True)
     partial = output.with_name(f".{output.stem}.partial{output.suffix}")
     partial.unlink(missing_ok=True)
@@ -136,13 +210,15 @@ def render_aerial_replay(
             for vehicle_id, trail in active.items():
                 if len(trail) > 1:
                     points = np.asarray(trail, dtype=np.int32).reshape((-1, 1, 2))
-                    cv2.polylines(frame, [points], False, track_color(vehicle_id), 2, cv2.LINE_AA)
+                    cv2.polylines(
+                        frame, [points], False, track_color(vehicle_id),
+                        trail_thickness, cv2.LINE_AA,
+                    )
             for vehicle_id, point in current.items():
-                colour = track_color(vehicle_id)
-                cv2.circle(frame, point, 8, colour, cv2.FILLED, cv2.LINE_AA)
-                cv2.circle(frame, point, 8, (255, 255, 255), 1, cv2.LINE_AA)
-                cv2.putText(frame, str(vehicle_id), (point[0] + 10, point[1] - 10),
-                            cv2.FONT_HERSHEY_SIMPLEX, 0.45, (255, 255, 255), 1, cv2.LINE_AA)
+                draw_vehicle_overlay(
+                    frame, vehicle_id, point, track_color(vehicle_id),
+                    scale=visual_scale,
+                )
             writer.write(frame)
             written += 1
     finally:

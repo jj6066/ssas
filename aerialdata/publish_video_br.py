@@ -55,9 +55,9 @@ def _validate_payload(summary: dict, results: list[dict], samples: list[dict]) -
         raise ValueError("BR unexpectedly depends on SUMO/network fields")
     if parameters.get("ttc_values_used") is not False:
         raise ValueError("BR must not use TTC values")
-    if parameters.get("trajectory_source") != "tracking.physical_kinematics_sample.speed_mps":
+    if parameters.get("trajectory_source") != "tracking.carlist.speed_mps":
         raise ValueError("BR must use persisted physical speed")
-    if parameters.get("time_source") != "tracking.physical_kinematics_sample.physical_time_seconds":
+    if parameters.get("time_source") != "tracking.carlist.physical_time_seconds":
         raise ValueError("BR must use persisted physical time")
     if parameters.get("derivative") != "central physical-speed difference over physical time":
         raise ValueError("BR derivative policy mismatch")

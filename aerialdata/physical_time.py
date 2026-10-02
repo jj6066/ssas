@@ -503,21 +503,12 @@ def _load_basis(connection, run_id: UUID, basis_id: UUID) -> TimeBasis:
 def _load_verified_samples(connection, run_id: UUID) -> list[VerifiedSample]:
     rows = connection.execute(
         """
-        SELECT sample.vehicle_id,sample.frame_number,
-               sample.aerial_x_m,sample.aerial_y_m,sample.source_kind,
-               CASE
-                 WHEN count(source.raw_track_id)=0 THEN sample.source_kind='interpolated'
-                 ELSE bool_and(source.synthetic)
-               END AS synthetic
-        FROM tracking.normalized_track_sample AS sample
-        LEFT JOIN tracking.track_sample_source AS source
-          ON source.run_id=sample.run_id
-         AND source.vehicle_id=sample.vehicle_id
-         AND source.frame_number=sample.frame_number
-        WHERE sample.run_id=%s
-        GROUP BY sample.vehicle_id,sample.frame_number,
-                 sample.aerial_x_m,sample.aerial_y_m,sample.source_kind
-        ORDER BY sample.vehicle_id,sample.frame_number
+        SELECT flag AS vehicle_id,frameid AS frame_number,
+               bottom_center_x_m AS aerial_x_m,bottom_center_y_m AS aerial_y_m,
+               source_kind,source_kind='interpolated' AS synthetic
+        FROM tracking.carlist
+        WHERE run_id=%s AND flag>=0
+        ORDER BY vehicle_id,frame_number
         """,
         (run_id,),
     ).fetchall()
@@ -744,24 +735,27 @@ def publish_physical_tracks(
                 ),
             ).fetchone()
             publication_id = publication["id"]
-            with connection.cursor().copy(
-                """
-                COPY tracking.physical_track_sample (
-                    physical_track_run_id,run_id,time_basis_id,vehicle_id,frame_number,
-                    media_time_seconds,physical_time_seconds,physical_timestamp,
-                    aerial_x_m,aerial_y_m,source_kind,synthetic
-                ) FROM STDIN
-                """
-            ) as copy:
-                for sample in physical:
-                    copy.write_row(
-                        (
-                            publication_id,run_id,basis_id,sample.vehicle_id,
-                            sample.frame_number,sample.media_time_seconds,
-                            sample.physical_time_seconds,sample.physical_timestamp,
-                            sample.aerial_x_m,sample.aerial_y_m,
-                            sample.source_kind,sample.synthetic,
-                        )
+            with connection.cursor() as cursor:
+                cursor.executemany(
+                        """
+                        UPDATE tracking.carlist
+                        SET physical_time_seconds=%s,
+                            bottom_center_x_m=%s,
+                            bottom_center_y_m=%s
+                        WHERE run_id=%s AND flag=%s AND frameid=%s
+                        """,
+                        [
+                            (
+                                sample.physical_time_seconds,
+                                sample.aerial_x_m, sample.aerial_y_m,
+                                run_id, sample.vehicle_id, sample.frame_number,
+                            )
+                            for sample in physical
+                        ],
+                )
+                if cursor.rowcount != len(physical):
+                    raise RuntimeError(
+                        "carlist physical-time update did not match every verified observation"
                     )
             connection.execute(
                 """

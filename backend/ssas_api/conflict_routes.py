@@ -92,16 +92,18 @@ def _event_select() -> str:
                COALESCE(metrics.items,'{}'::jsonb) AS metrics
         FROM analysis.conflict_event AS event
         LEFT JOIN LATERAL (
-            SELECT track.class_id,kinematics.vx_mps,kinematics.vy_mps
+            SELECT track.class_id,
+                   kinematics.speed_mps*cos(kinematics.safety_heading_rad) AS vx_mps,
+                   kinematics.speed_mps*sin(kinematics.safety_heading_rad) AS vy_mps
             FROM analysis.conflict_participant AS ego
             JOIN analysis.conflict_analysis_run AS conflict
               ON conflict.id=event.conflict_analysis_run_id
             JOIN tracking.normalized_track AS track
               ON track.run_id=ego.run_id AND track.vehicle_id=ego.vehicle_id
-            LEFT JOIN analysis.kinematics_sample AS kinematics
-              ON kinematics.kinematics_run_id=conflict.kinematics_run_id
-             AND kinematics.vehicle_id=ego.vehicle_id
-             AND kinematics.frame_number=(event.metadata->>'critical_frame')::bigint
+            LEFT JOIN tracking.carlist AS kinematics
+              ON kinematics.run_id=ego.run_id
+             AND kinematics.flag=ego.vehicle_id
+             AND kinematics.frameid=(event.metadata->>'critical_frame')::bigint
             WHERE ego.event_id=event.id AND ego.role='ego'
             ORDER BY ego.participant_order
             LIMIT 1
@@ -363,15 +365,20 @@ def _load_conflict_point_trajectories(cur, analysis: dict, event_ids) -> dict:
             FROM analysis.conflict_event AS event
             JOIN analysis.conflict_participant AS participant
               ON participant.event_id=event.id
-            JOIN tracking.physical_kinematics_sample AS kinematics
-              ON kinematics.physical_kinematics_run_id=%s
-             AND kinematics.vehicle_id=participant.vehicle_id
+            JOIN tracking.physical_kinematics_run AS publication
+              ON publication.id=%s AND publication.status='succeeded'
+            JOIN tracking.physical_track_run AS physical
+              ON physical.id=publication.physical_track_run_id
+             AND physical.run_id=participant.run_id
+            JOIN tracking.carlist AS kinematics
+              ON kinematics.run_id=physical.run_id
+             AND kinematics.flag=participant.vehicle_id
             WHERE event.id=ANY(%s)
               AND kinematics.physical_time_seconds BETWEEN
                   GREATEST(0.0,event.begin_time_seconds-%s)
                   AND event.end_time_seconds+%s
             ORDER BY event.id,participant.participant_order,
-                     kinematics.physical_time_seconds,kinematics.frame_number
+                     kinematics.physical_time_seconds,kinematics.frameid
             """,
             (
                 physical_run_id,
@@ -384,24 +391,23 @@ def _load_conflict_point_trajectories(cur, analysis: dict, event_ids) -> dict:
         cur.execute(
             """
             SELECT event.id AS event_id,participant.vehicle_id,
-                   participant.participant_order,kinematics.time_seconds,
-                   kinematics.x_smooth_m AS x,kinematics.y_smooth_m AS y
+                   participant.participant_order,
+                   kinematics.image_time_seconds AS time_seconds,
+                   kinematics.center_x_m AS x,kinematics.center_y_m AS y
             FROM analysis.conflict_event AS event
             JOIN analysis.conflict_participant AS participant
               ON participant.event_id=event.id
-            JOIN analysis.kinematics_sample AS kinematics
-              ON kinematics.kinematics_run_id=%s
-             AND kinematics.run_id=participant.run_id
-             AND kinematics.vehicle_id=participant.vehicle_id
+            JOIN tracking.carlist AS kinematics
+              ON kinematics.run_id=participant.run_id
+             AND kinematics.flag=participant.vehicle_id
             WHERE event.id=ANY(%s)
-              AND kinematics.time_seconds BETWEEN
+              AND kinematics.image_time_seconds BETWEEN
                   GREATEST(0.0,event.begin_time_seconds-%s)
                   AND event.end_time_seconds+%s
             ORDER BY event.id,participant.participant_order,
-                     kinematics.time_seconds,kinematics.frame_number
+                     kinematics.image_time_seconds,kinematics.frameid
             """,
             (
-                analysis.get("kinematics_run_id"),
                 list(event_ids),
                 CONFLICT_POINT_WINDOW_SECONDS,
                 CONFLICT_POINT_WINDOW_SECONDS,
@@ -1020,41 +1026,33 @@ def register_conflict_routes(app, pool, current_user, authorized_run) -> None:
                 code = metric.pop("code")
                 registry[code] = metric
 
+            # Event windows use the calculation clock; time_seconds remains
+            # the existing media/seek field in the participant response.
+            event_clock = (
+                "sample.physical_time_seconds"
+                if _physical_kinematics_run_id(analysis)
+                else "sample.image_time_seconds"
+            )
             cur.execute(
-                """
+                f"""
                 SELECT participant.vehicle_id,participant.role,
-                       sample.frame_number,sample.time_seconds,
-                       COALESCE(kinematics.x_smooth_m,sample.aerial_x_m) AS x,
-                       COALESCE(kinematics.y_smooth_m,sample.aerial_y_m) AS y,
-                       kinematics.speed_mps,kinematics.longitudinal_acceleration_mps2,
-                       image.bbox_x1,image.bbox_y1,image.bbox_x2,image.bbox_y2
+                       sample.frameid AS frame_number,
+                       sample.image_time_seconds AS time_seconds,
+                       sample.center_x_m AS x,sample.center_y_m AS y,
+                       sample.speed_mps,
+                       sample.acceleration_mps2 AS longitudinal_acceleration_mps2,
+                       sample.bbox_left AS bbox_x1,sample.bbox_top AS bbox_y1,
+                       sample.bbox_left+sample.bbox_width AS bbox_x2,
+                       sample.bbox_top+sample.bbox_height AS bbox_y2
                 FROM analysis.conflict_participant AS participant
-                JOIN tracking.normalized_track_sample AS sample
+                JOIN tracking.carlist AS sample
                   ON sample.run_id=participant.run_id
-                 AND sample.vehicle_id=participant.vehicle_id
-                LEFT JOIN analysis.kinematics_sample AS kinematics
-                  ON kinematics.kinematics_run_id=%s
-                 AND kinematics.vehicle_id=sample.vehicle_id
-                 AND kinematics.frame_number=sample.frame_number
-                LEFT JOIN LATERAL (
-                    SELECT raw.bbox_x1,raw.bbox_y1,raw.bbox_x2,raw.bbox_y2
-                    FROM tracking.track_sample_source AS source
-                    JOIN tracking.raw_track_sample AS raw
-                      ON raw.run_id=source.run_id
-                     AND raw.raw_track_id=source.raw_track_id
-                     AND raw.frame_number=source.frame_number
-                    WHERE source.run_id=sample.run_id
-                      AND source.vehicle_id=sample.vehicle_id
-                      AND source.frame_number=sample.frame_number
-                    ORDER BY source.synthetic,source.contribution_weight DESC NULLS LAST
-                    LIMIT 1
-                ) AS image ON true
+                 AND sample.flag=participant.vehicle_id
                 WHERE participant.event_id=%s
-                  AND sample.time_seconds BETWEEN %s AND %s
-                ORDER BY participant.participant_order,sample.time_seconds,sample.frame_number
+                  AND {event_clock} BETWEEN %s AND %s
+                ORDER BY participant.participant_order,sample.image_time_seconds,sample.frameid
                 """,
                 (
-                    analysis["kinematics_run_id"],
                     event_id,
                     max(0.0, event["begin_time_seconds"] - 3.0),
                     event["end_time_seconds"] + 3.0,

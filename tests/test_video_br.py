@@ -140,11 +140,11 @@ class VideoBRUnitTests(unittest.TestCase):
                 "network_fields_used": [],
                 "sumo_dependency": False,
                 "ttc_values_used": False,
-                "trajectory_source": "tracking.physical_kinematics_sample.speed_mps",
-                "time_source": "tracking.physical_kinematics_sample.physical_time_seconds",
+                "trajectory_source": "tracking.carlist.speed_mps",
+                "time_source": "tracking.carlist.physical_time_seconds",
                 "derivative": "central physical-speed difference over physical time",
                 "sub_resolution_policy": "not_applicable_observed_rate_over_explicit_interval",
-                "track_adapter": {"input_adapter": "postgres_physical_kinematics_csv_v1", **lineage},
+                "track_adapter": {"input_adapter": "postgres_carlist_physical_csv_v1", **lineage},
             },
         }
         result_payload = [asdict(result)]

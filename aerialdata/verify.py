@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Verify PostgreSQL raw tracks into normalized trajectory and audit tables.
+"""Verify PostgreSQL carlist observations into track summaries and audit tables.
 
-``tracking.raw_track_sample`` is never modified. Strict world-coordinate,
+``tracking.carlist`` is updated in place. Strict world-coordinate,
 direction, size and appearance gates join short tracker interruptions. Only
 moving motor-vehicle trajectories with enough observations are written to the
 PostgreSQL normalized tables. Audit tables retain the relationship to every
@@ -214,7 +214,7 @@ def build_tracklets(
     grid_meters: float = GRID_METERS,
 ) -> list[Tracklet]:
     if not rows:
-        raise ValueError("tracking.raw_track_sample 沒有資料")
+        raise ValueError("tracking.carlist 沒有資料")
     grouped: dict[int, list[tuple[object, ...]]] = {}
     for row in rows:
         grouped.setdefault(int(row[16]), []).append(row)
@@ -841,25 +841,21 @@ def prepare_postgres_verify(
             if aerial_height_value is None or int(aerial_height_value) <= 0:
                 raise ValueError(f"processing_run {run_id} 缺少 aerial_grid_height")
             cursor.execute(
-                "SELECT count(*) FROM tracking.raw_track_sample WHERE run_id = %s",
+                "SELECT count(*) FROM tracking.carlist WHERE run_id = %s",
                 (run_id,),
             )
             raw_rows = int(cursor.fetchone()[0])
             if not raw_rows:
-                raise ValueError(f"processing_run {run_id} 沒有 raw track samples")
+                raise ValueError(f"processing_run {run_id} 沒有 carlist observations")
             cursor.execute(
                 """
                 SELECT
                     (SELECT count(*) FROM tracking.normalized_track
                      WHERE run_id = %s),
-                    (SELECT count(*) FROM tracking.normalized_track_sample
-                     WHERE run_id = %s),
-                    (SELECT count(*) FROM tracking.track_sample_source
-                     WHERE run_id = %s),
                     (SELECT count(*) FROM tracking.track_identity_map
                      WHERE run_id = %s)
                 """,
-                (run_id, run_id, run_id, run_id),
+                (run_id, run_id),
             )
             existing = tuple(int(value) for value in cursor.fetchone())
             if any(existing):
@@ -909,14 +905,14 @@ def load_postgres_raw_rows(
     with _connect_postgres(dsn, password) as connection:
         records = connection.execute(
             """
-            SELECT frame_number, class_id, confidence,
-                   bbox_x1, bbox_y1, bbox_x2, bbox_y2,
-                   image_x, image_y, aerial_x_m, aerial_y_m,
-                   ST_Y(geographic_position), ST_X(geographic_position),
-                   raw_track_id, source_data
-            FROM tracking.raw_track_sample
+            SELECT frameid, classid, confidence,
+                   bbox_left, bbox_top, bbox_left+bbox_width, bbox_top+bbox_height,
+                   bottom_center_x_px, bottom_center_y_px,
+                   bottom_center_x_m, bottom_center_y_m,
+                   latitude, longitude, raw_track_id
+            FROM tracking.carlist
             WHERE run_id = %s
-            ORDER BY raw_track_id, frame_number
+            ORDER BY raw_track_id, frameid
             """,
             (context.run_id,),
         ).fetchall()
@@ -937,9 +933,8 @@ def load_postgres_raw_rows(
             latitude,
             longitude,
             raw_track_id,
-            source_data,
         ) = record
-        details = source_data or {}
+        details: dict[str, object] = {}
         left = int(round(float(bbox_x1)))
         top = int(round(float(bbox_y1)))
         width = max(1, int(round(float(bbox_x2) - float(bbox_x1))))
@@ -1054,63 +1049,43 @@ def write_postgres_verified_tables(
                             None,
                         )
                     )
-            with cursor.copy(
-                """
-                COPY tracking.normalized_track_sample (
-                    run_id, vehicle_id, frame_number, time_seconds,
-                    class_id, aerial_x_m, aerial_y_m, geographic_position,
-                    source_kind, quality_flags
-                ) FROM STDIN
-                """
-            ) as copy:
-                for row in rows:
-                    key = (int(row[0]), int(row[16]))
-                    source = source_by_sample[key]
-                    mapping = mapping_by_segment[(int(source[2]), int(source[3]))]
-                    synthetic = bool(source[4]) or float(row[6]) <= 0.0
-                    source_kind = (
-                        "interpolated"
-                        if synthetic
-                        else "merged" if mapping[5] == "merged" else "detected"
-                    )
-                    copy.write_row(
-                        (
-                            context.run_id,
-                            int(row[16]),
-                            int(row[0]),
-                            int(row[0]) / context.fps,
-                            int(row[1]),
-                            float(row[9]) * context.grid_meters,
-                            float(row[10]) * context.grid_meters,
-                            _geographic_position(row),
-                            source_kind,
-                            Jsonb([]),
-                        )
-                    )
-            with cursor.copy(
-                """
-                COPY tracking.track_sample_source (
-                    run_id, vehicle_id, frame_number, raw_track_id,
-                    raw_segment_id, synthetic, contribution_weight
-                ) FROM STDIN
-                """
-            ) as copy:
-                row_by_sample = {
-                    (int(row[0]), int(row[16])): row for row in rows
-                }
-                for source in sources:
-                    key = (int(source[0]), int(source[1]))
-                    synthetic = bool(source[4]) or float(row_by_sample[key][6]) <= 0.0
-                    copy.write_row(
-                        (
-                            context.run_id,
-                            int(source[1]),
-                            int(source[0]),
-                            int(source[2]),
-                            str(source[3]),
-                            synthetic,
-                            1.0,
-                        )
+            cursor.execute(
+                "UPDATE tracking.carlist SET flag=-1 WHERE run_id=%s",
+                (context.run_id,),
+            )
+            for row in rows:
+                key = (int(row[0]), int(row[16]))
+                source = source_by_sample[key]
+                mapping = mapping_by_segment[(int(source[2]), int(source[3]))]
+                synthetic = bool(source[4]) or float(row[6]) <= 0.0
+                source_kind = "interpolated" if synthetic else (
+                    "merged" if mapping[5] == "merged" else "detected"
+                )
+                cursor.execute(
+                    """
+                    UPDATE tracking.carlist
+                    SET flag=%s,source_kind=%s,classid=%s,
+                        bottom_center_x_m=%s,bottom_center_y_m=%s
+                    WHERE run_id=%s AND raw_track_id=%s AND frameid=%s
+                    """,
+                    (int(row[16]), source_kind, int(row[1]),
+                     float(row[9]) * context.grid_meters,
+                     float(row[10]) * context.grid_meters,
+                     context.run_id, int(source[2]), int(row[0])),
+                )
+                if cursor.rowcount != 1:
+                    cursor.execute(
+                        """
+                        INSERT INTO tracking.carlist
+                          (run_id,frameid,image_time_seconds,classid,confidence,
+                           bottom_center_x_px,bottom_center_y_px,bottom_center_x_m,bottom_center_y_m,
+                           latitude,longitude,raw_track_id,flag,source_kind)
+                        VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
+                        """,
+                        (context.run_id,int(row[0]),int(row[0]) / context.fps,int(row[1]),float(row[6]),
+                         float(row[7]),float(row[8]),float(row[9]) * context.grid_meters,
+                         float(row[10]) * context.grid_meters,float(row[11]),float(row[12]),
+                         int(source[2]),int(row[16]),source_kind),
                     )
             with cursor.copy(
                 """
@@ -1164,17 +1139,13 @@ def write_postgres_verified_tables(
                 SELECT
                     (SELECT count(*) FROM tracking.normalized_track
                      WHERE run_id = %s),
-                    (SELECT count(*) FROM tracking.normalized_track_sample
-                     WHERE run_id = %s),
-                    (SELECT count(*) FROM tracking.track_sample_source
-                     WHERE run_id = %s),
                     (SELECT count(*) FROM tracking.track_identity_map
                      WHERE run_id = %s)
                 """,
-                (context.run_id,) * 4,
+                (context.run_id,) * 2,
             )
             actual_counts = tuple(int(value) for value in cursor.fetchone())
-            expected_counts = (len(tracks), len(rows), len(sources), len(mappings))
+            expected_counts = (len(tracks), len(mappings))
             if actual_counts != expected_counts:
                 raise RuntimeError(
                     f"PostgreSQL verify 筆數不符: expected={expected_counts}, "
@@ -1450,13 +1421,11 @@ def verify(
         raw_ids = len({track.raw_id for track in tracklets})
         metadata: dict[str, object] = {
             "run_id": str(context.run_id),
-            "source_table": "tracking.raw_track_sample",
-            "output_tables": [
-                "tracking.normalized_track",
-                "tracking.normalized_track_sample",
-                "tracking.track_sample_source",
-                "tracking.track_identity_map",
-            ],
+            "source_table": "tracking.carlist",
+        "output_tables": [
+            "tracking.normalized_track",
+            "tracking.track_identity_map",
+        ],
             "fps": fps,
             "grid_meters": context.grid_meters,
             "max_gap_seconds": max_gap_seconds,

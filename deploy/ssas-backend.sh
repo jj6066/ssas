@@ -6,10 +6,16 @@ SSAS_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 API_ROOT="${SSAS_ROOT}/backend"
 ANALYSIS_ROOT="${SSAS_ROOT}/aerialdata"
 TEST_ROOT="${SSAS_ROOT}/tests"
-PYTHON_BIN="${SSAS_ANALYSIS_PYTHON:-/home/eric/anaconda3/envs/earth/bin/python}"
+RUNTIME_USER="${SSAS_RUNTIME_USER:-${SUDO_USER:-$(id -un)}}"
+RUNTIME_HOME="$(getent passwd "${RUNTIME_USER}" | awk -F: 'NR==1 {print $6}')"
+if [[ -z "${RUNTIME_HOME}" || ! -d "${RUNTIME_HOME}" ]]; then
+    echo "Cannot resolve a home directory for Ubuntu runtime user: ${RUNTIME_USER}" >&2
+    exit 2
+fi
+PYTHON_BIN="${SSAS_ANALYSIS_PYTHON:-${RUNTIME_HOME}/anaconda3/envs/earth/bin/python}"
 API_PYTHON_BIN="${SSAS_API_PYTHON:-/opt/ssas-api/.venv/bin/python}"
 API_REQUIREMENTS_LOCK="${SSAS_ROOT}/deploy/ssas-api-requirements.lock.txt"
-DATA_ROOT="${SSAS_DATA_ROOT:-/home/eric/data/trans}"
+DATA_ROOT="${SSAS_DATA_ROOT:-${RUNTIME_HOME}/data/trans}"
 
 verify_layout() {
     required_files=(
@@ -37,6 +43,11 @@ verify_layout() {
         "${SSAS_ROOT}/migrations/042_project_single_calibration.sql"
         "${SSAS_ROOT}/migrations/043_automatic_container_time_basis.sql"
         "${SSAS_ROOT}/migrations/044_camera_single_calibration.sql"
+        "${SSAS_ROOT}/migrations/045_permanent_site_deletion.sql"
+        "${SSAS_ROOT}/migrations/046_restore_metric_definitions.sql"
+        "${SSAS_ROOT}/migrations/047_single_table_carlist.sql"
+        "${SSAS_ROOT}/migrations/048_simplify_carlist_columns.sql"
+        "${SSAS_ROOT}/migrations/049_retire_legacy_sample_foreign_keys.sql"
         "${SSAS_ROOT}/deploy/ssas-api.service"
         "${API_REQUIREMENTS_LOCK}"
         "${SSAS_ROOT}/deploy/ssas-analysis-worker.service"
@@ -96,6 +107,9 @@ case "${command}" in
         ;;
     --activate)
         verify_source
+        if [[ ${EUID} -eq 0 ]]; then
+            exec "${SSAS_ROOT}/deploy/activate-integrated-layout.sh" "${SSAS_ROOT}"
+        fi
         exec sudo "${SSAS_ROOT}/deploy/activate-integrated-layout.sh" "${SSAS_ROOT}"
         ;;
     --audit-all-safety-metrics)

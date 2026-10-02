@@ -39,6 +39,7 @@ class CreatedProject:
     video_asset_id: UUID
     calibration_id: UUID
     calibration_etag: UUID
+    calibration_status: str
 
 
 @dataclass(frozen=True)
@@ -146,15 +147,21 @@ def create_project_upload(
     video: VideoMetadata,
     created_by: UUID,
 ) -> CreatedProject:
-    """Create one Project and attach it to the camera's sole Calibration."""
+    """Create one Project and attach it to the Camera's sole Calibration.
+
+    A new Camera has no Calibration yet.  Its first uploaded Project creates
+    the Camera-owned draft v1 in the same transaction; later Projects may use
+    that row only after it has become active.
+    """
     cursor.execute(
         """
-        SELECT camera.id,camera.active_calibration_id,calibration.etag
+        SELECT camera.id,calibration.id AS calibration_id,calibration.etag,
+               calibration.status AS calibration_status
         FROM core.camera
-        JOIN core.calibration_version AS calibration
-          ON calibration.id=camera.active_calibration_id
+        LEFT JOIN core.calibration_version AS calibration
+          ON calibration.camera_id=camera.id
         WHERE camera.site_id=%s AND camera.status='active'
-        FOR SHARE
+        FOR UPDATE OF camera
         """,
         (site_id,),
     )
@@ -162,13 +169,39 @@ def create_project_upload(
     if not camera:
         raise AnalysisNotReadyError("此調查地點尚未建立可用的攝影機")
 
+    calibration_id = camera["calibration_id"]
+    calibration_etag = camera["etag"]
+    calibration_status = camera["calibration_status"]
+    if calibration_id is None:
+        cursor.execute(
+            """
+            INSERT INTO core.calibration_version (
+                camera_id,version,status,created_by
+            ) VALUES (%s,1,'draft',%s)
+            RETURNING id,etag,status
+            """,
+            (camera["id"], created_by),
+        )
+        calibration = cursor.fetchone()
+        calibration_id = calibration["id"]
+        calibration_etag = calibration["etag"]
+        calibration_status = calibration["status"]
+        cursor.execute(
+            """
+            UPDATE core.camera
+            SET active_calibration_id=%s,updated_at=now()
+            WHERE id=%s
+            """,
+            (calibration_id, camera["id"]),
+        )
+    elif calibration_status != "active":
+        raise AnalysisNotReadyError("此攝影機的 Calibration 尚未成功發布")
+
     project_id = uuid4()
     video_asset_id = uuid4()
-    calibration_id = camera["active_calibration_id"]
     stem = Path(original_filename).stem.strip() or "video"
     project_name = f"{stem[:120]}-{project_id.hex[:8]}"
 
-    calibration_etag = camera["etag"]
     cursor.execute(
         """
         INSERT INTO core.project (
@@ -225,6 +258,7 @@ def create_project_upload(
         video_asset_id=video_asset_id,
         calibration_id=calibration_id,
         calibration_etag=calibration_etag,
+        calibration_status=calibration_status,
     )
 
 
