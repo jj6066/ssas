@@ -368,7 +368,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description="把 carlist 的 aerial 座標、藍色 ID 矩形與軌跡畫成空拍俯視影片"
     )
-    parser.add_argument("--json", type=Path, default=Path(__file__).with_name("ini.json"))
+    parser.add_argument("--json", type=Path, required=True)
     parser.add_argument("--output", type=Path)
     parser.add_argument(
         "--table",

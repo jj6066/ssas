@@ -1,6 +1,7 @@
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import MagicMock, patch
 
 from replaytrajectory import (
     infer_step_length,
@@ -9,10 +10,28 @@ from replaytrajectory import (
     polyline_midpoint,
     read_timesteps,
     stable_id_label,
+    Timestep,
+    replay,
 )
 
 
 class ReplayTrajectoryTest(unittest.TestCase):
+    def test_gui_keeps_selected_settings_without_overriding_case_geometry(self) -> None:
+        traci = MagicMock()
+        traci.vehicle.getIDList.return_value = []
+        settings = Path("/cases/other/gui.xml")
+        with patch("replaytrajectory.import_traci", return_value=traci):
+            result = replay(Path("/cases/other/network.xml"), [Timestep(0.0, ())],
+                            step_length=0.2, gui=True, gui_settings=settings,
+                            maximize_window=False, delay=0.0, match_threshold=100.0,
+                            fcd_output=None, verbose=False)
+        command = traci.start.call_args.args[0]
+        self.assertEqual(command[command.index("--gui-settings-file")+1], str(settings))
+        traci.gui.setBoundary.assert_not_called()
+        traci.gui.setSchema.assert_not_called()
+        self.assertEqual(result["steps"], 1)
+        traci.close.assert_called_once()
+
     def test_reads_fcd_and_derives_edge_lane_and_step(self) -> None:
         xml = """<?xml version="1.0"?>
 <fcd-export>

@@ -2,8 +2,7 @@
 """Detect objects in a video with Ultralytics YOLO.
 
 The default output is written beside the input video with ``1`` appended to
-its stem, for example ``ShixianRoadSection.mp4`` becomes
-``ShixianRoadSection1.mp4``.
+its stem, for example ``input.mp4`` becomes ``input1.mp4``.
 """
 
 from __future__ import annotations
@@ -25,7 +24,6 @@ os.environ.setdefault("YOLO_CONFIG_DIR", "/tmp/ultralytics-config")
 from ultralytics import YOLO  # noqa: E402  (environment must be set first)
 
 
-DEFAULT_VIDEO = Path("/home/eric/data/videos/songshan12.mp4")
 DEFAULT_MODEL = "yolo26m.pt"
 
 
@@ -168,7 +166,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description="以 YOLO 偵測影片中的所有物件，使用 YOLO 預設標籤框"
     )
-    parser.add_argument("video", nargs="?", type=Path, default=DEFAULT_VIDEO)
+    parser.add_argument("video", type=Path, help="本次要偵測的來源影片，必須明確指定")
     parser.add_argument("--output", type=Path, help="預設為輸入檔名後加 1")
     parser.add_argument("--model", default=DEFAULT_MODEL)
     parser.add_argument("--conf", type=float, default=0.25)

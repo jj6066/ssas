@@ -1,9 +1,12 @@
 import unittest
+from unittest.mock import MagicMock, patch
+from uuid import UUID
 
 import numpy as np
 
 from verify import (
     Match,
+    PostgresVerifyContext,
     build_parser,
     build_chains,
     find_matches,
@@ -14,6 +17,8 @@ from verify import (
     road_segment_y_motion_metrics,
     select_unambiguous_matches,
     split_implausible_motion,
+    vehicle_direction_codes,
+    write_postgres_verified_tables,
 )
 
 
@@ -51,6 +56,67 @@ def row_with_coordinates(
 
 
 class VerifyMatchingTest(unittest.TestCase):
+    def test_vehicle_direction_uses_whole_track_and_frame_order(self) -> None:
+        # The last raw fragment briefly reverses; the verified vehicle still
+        # travels upward overall. Input order and local fragment labels cannot
+        # change that classification.
+        self.assertEqual(
+            vehicle_direction_codes([
+                (1, 20, 10.0), (2, 20, 60.0), (1, 10, 8.0),
+                (1, 0, 70.0), (2, 0, 5.0),
+            ]),
+            {1: 0, 2: 1},
+        )
+
+    def test_vehicle_direction_leaves_unobserved_and_zero_motion_unknown(self) -> None:
+        self.assertEqual(
+            vehicle_direction_codes([
+                (1, 0, 10.0), (1, 20, 10.0), (2, 0, None),
+                (2, 20, float("nan")), (3, 0, 15.0),
+                (-1, 0, 10.0), (-1, 20, 20.0),
+            ]),
+            {1: None, 2: None, 3: None},
+        )
+
+    def test_postgres_writer_persists_direction_for_merged_and_inserted_rows(self) -> None:
+        context = PostgresVerifyContext(UUID(int=1), 4.0, 0.03, 2520, 1)
+        rows = [row(0, 1, 100, 100), row(2, 1, 100, 50)]
+        sources = [(0, 1, 10, 0, 0), (2, 1, 20, 0, 1)]
+        mappings = [
+            (10, 0, 0, 0, 1, "accepted", None, None, None, "", {}),
+            (20, 0, 2, 2, 1, "merged", 10, 0, 0.1, "", {}),
+        ]
+        tracks = [(1, 2, 0, 2, 2, 1, 1, 0.5, 1.5, 0.0, 1.5, 2, 1.0)]
+        connection = MagicMock()
+        cursor = connection.__enter__.return_value.cursor.return_value.__enter__.return_value
+        cursor.fetchone.side_effect = [("processing",), (1, 2)]
+
+        def execute(query, parameters=()):
+            self.assertEqual(query.count("%s"), len(parameters))
+            cursor.rowcount = 1
+            if "SET flag=%s,direction=%s" in query and parameters[-1] == 2:
+                cursor.rowcount = 0  # A generated observation needs INSERT.
+
+        cursor.execute.side_effect = execute
+        with patch("verify._connect_postgres", return_value=connection):
+            write_postgres_verified_tables(
+                "unused", context, rows, sources, mappings, tracks, {}
+            )
+        updates = [
+            call.args[1] for call in cursor.execute.call_args_list
+            if "SET flag=%s,direction=%s" in call.args[0]
+        ]
+        self.assertEqual([value[1] for value in updates], [0, 0])
+        insert = next(
+            call for call in cursor.execute.call_args_list
+            if "INSERT INTO tracking.carlist" in call.args[0]
+        )
+        self.assertEqual(insert.args[1][-3:], (1, 0, "interpolated"))
+        self.assertTrue(any(
+            "SET flag=-1,direction=NULL" in call.args[0]
+            for call in cursor.execute.call_args_list
+        ))
+
     def test_road_segment_policy_defaults_are_versioned_inputs(self) -> None:
         arguments = build_parser().parse_args(
             ["--run-id", "00000000-0000-0000-0000-000000000001"]

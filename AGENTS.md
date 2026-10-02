@@ -25,6 +25,28 @@
 - Existing routine-development authorization removes repeated confirmation
   only for work already in scope; it does not authorize inventing or expanding
   backend-system changes.
+- Decision recorded 2026-10-02: obtain the user's explicit approval before
+  introducing hardcoded values. Site/case names, Run/Project/Site IDs, paths,
+  geometry, video regions and selected frames must come from authoritative
+  data or explicit configuration/arguments. Do not move case-specific literals
+  into a shared default or silently substitute another case when data is
+  missing. Existing user-approved calculation rules remain in force.
+- Decision recorded 2026-10-02: each API tested in future work must have an
+  explicitly runnable frontend-style HTTP test program under `tests/`.
+  Reuse `tests/api_client.py`; supply deployment URLs, credentials and target
+  IDs through arguments/runtime environment instead of case-specific defaults.
+  Keep live mutation programs separate from automatic pytest collection; do not
+  use rollback/restore or automatic retries to hide failed API tests.
+- Follow-up decision recorded 2026-10-02: local API test programs accept
+  `username` without login/password/Cookie. Use `tests/api_test_runtime.py` to
+  resolve an existing account and override identity only in the in-process
+  FastAPI test app. Keep actual route membership/role checks; do not add a
+  username authentication bypass to the deployed API or alter its services.
+- Follow-up decision recorded 2026-10-02: the test CLI uses `--user` and
+  `--sitename` and must run as the normal development user without sudo or a
+  manual service-environment sourcing step. Reuse the running local API's
+  accessible database configuration when no explicit test environment is set;
+  do not add extra approval, backup/restore or permission-changing workflows.
 
 ## Start here
 

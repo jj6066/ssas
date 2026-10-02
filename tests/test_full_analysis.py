@@ -1,4 +1,6 @@
 import unittest
+import hashlib
+import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 from types import SimpleNamespace
@@ -12,6 +14,7 @@ from full_analysis import (
     SAFETY_ANALYSIS_METHODS,
     has_current_conflict_point_policy,
     run_full_analysis,
+    load_pipeline_context,
 )
 from fhwa_drac import METHOD as DRAC_METHOD
 from fhwa_mdrac import METHOD as MDRAC_METHOD
@@ -24,6 +27,59 @@ from video_tgap import METHOD as TGAP_METHOD
 
 
 class FullAnalysisEntrypointTest(unittest.TestCase):
+    def test_missing_system_path_fails_instead_of_using_another_data_directory(self):
+        calibration_id = uuid4()
+        row = {"project_calibration_id":calibration_id,"calibration_id":calibration_id,
+               "aerialmap_relative_path":"maps/other.jpg"}
+        for missing in ("root_path","trans_directory"):
+            with self.subTest(missing=missing):
+                connection = MagicMock()
+                configuration = [{"config_key":key,"value":value} for key,value in
+                                 (("root_path","/another/data"),("trans_directory","cases"))
+                                 if key != missing]
+                connection.execute.side_effect = [
+                    SimpleNamespace(fetchone=lambda: row),
+                    SimpleNamespace(fetchall=lambda: configuration)]
+                with self.assertRaisesRegex(ValueError,missing):
+                    load_pipeline_context(connection,uuid4(),analysis_root=Path("/analysis"))
+
+    def test_media_replacement_keeps_existing_artifact_id_and_updates_checksum(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            video = root / "tracking.mp4"
+            content = b"verified media replacement"
+            video.write_bytes(content)
+            pipeline = object.__new__(Pipeline)
+            pipeline.run_id = uuid4()
+            pipeline.context = SimpleNamespace(data_root=root)
+            connection = MagicMock()
+            artifact_id = uuid4()
+            connection.execute.return_value.fetchone.return_value = {"id":artifact_id}
+            result = pipeline._register_artifact(
+                connection,video,"tracking_overlay_video","track_oc",
+                metadata={"id_source":"flag","valid_only":True},replace_current=True)
+            self.assertEqual(result,artifact_id)
+            self.assertEqual(connection.execute.call_count,2)
+            update_query,values = connection.execute.call_args.args
+            self.assertIn("UPDATE storage.artifact",update_query)
+            self.assertEqual(values[0],hashlib.sha256(content).hexdigest())
+            self.assertEqual(values[1],len(content))
+            self.assertEqual(values[-1],artifact_id)
+
+    def test_verified_video_runs_after_verify_even_when_verify_already_complete(self):
+        pipeline = object.__new__(Pipeline)
+        pipeline.run_id = uuid4()
+        pipeline.stage_complete = Mock(return_value=False)
+        calls = []
+        pipeline.python_command = Mock(side_effect=lambda *args: calls.append(args[0]))
+        pipeline.verified_tracking_video = Mock(side_effect=lambda: calls.append("render"))
+        pipeline.verify_tracks()
+        self.assertEqual(calls, ["verify.py", "render"])
+        calls.clear()
+        pipeline.stage_complete.return_value = True
+        pipeline.verify_tracks()
+        self.assertEqual(calls, ["render"])
+
     def test_audit_accepts_zone_independent_conflict_point_policy(self) -> None:
         self.assertTrue(
             has_current_conflict_point_policy(

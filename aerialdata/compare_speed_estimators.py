@@ -61,16 +61,28 @@ def load_track(database: Path, raw_id: int) -> list[TrackRow]:
     return [TrackRow(*(float(value) for value in row)) for row in rows]
 
 
-def clock_mask(image: np.ndarray) -> np.ndarray:
-    """Extract the cyan seconds digits burned into songshan13 frames."""
-    roi = image[3:44, 265:335]
-    blue, green, red = cv2.split(roi)
-    return (
-        (blue > 120)
-        & (green > 120)
-        & (red < 140)
-        & ((blue.astype(int) + green.astype(int) - 2 * red.astype(int)) > 80)
-    )
+def clock_mask(
+    image: np.ndarray,
+    roi: tuple[int, int, int, int],
+    bgr_min: tuple[int, int, int],
+    bgr_max: tuple[int, int, int],
+    *,
+    cyan_contrast: int | None = None,
+) -> np.ndarray:
+    """Extract clock digits using an explicitly selected region and color."""
+    left, top, width, height = roi
+    if (left < 0 or top < 0 or width <= 0 or height <= 0
+            or left + width > image.shape[1] or top + height > image.shape[0]):
+        raise ValueError("clock-roi 必須完整位於影片內，且寬高大於 0")
+    if (len(bgr_min) != 3 or len(bgr_max) != 3
+            or any(not 0 <= low <= high <= 255 for low, high in zip(bgr_min, bgr_max))):
+        raise ValueError("clock-bgr-min/max 必須為 0–255 且 min <= max")
+    region = image[top:top + height, left:left + width]
+    mask = cv2.inRange(region, np.asarray(bgr_min), np.asarray(bgr_max)) != 0
+    if cyan_contrast is not None:
+        blue, green, red = cv2.split(region)
+        mask &= blue.astype(int) + green.astype(int) - 2 * red.astype(int) > cyan_contrast
+    return mask
 
 
 def detect_clock_transitions(
@@ -78,33 +90,50 @@ def detect_clock_transitions(
     first_frame: int,
     last_frame: int,
     *,
-    padding: int = 15,
+    roi: tuple[int, int, int, int],
+    bgr_min: tuple[int, int, int],
+    bgr_max: tuple[int, int, int],
+    cyan_contrast: int | None = None,
+    gap_range: tuple[int, int] | None = None,
+    padding: int | None = None,
     difference_threshold: int = 40,
 ) -> list[int]:
+    if gap_range is not None and not 0 < gap_range[0] <= gap_range[1]:
+        raise ValueError("clock-gap-range 必須為正值且 min <= max")
+    if difference_threshold < 0 or (padding is not None and padding < 0):
+        raise ValueError("clock-difference-threshold/padding 不可小於 0")
     capture = cv2.VideoCapture(str(video))
     if not capture.isOpened():
         raise OSError(f"無法開啟影片: {video}")
+    if padding is None:
+        fps = capture.get(cv2.CAP_PROP_FPS)
+        if not math.isfinite(fps) or fps <= 0:
+            capture.release()
+            raise ValueError("影片 FPS 無效；請明確指定 clock-padding")
+        padding = math.ceil(fps)
     start = max(0, first_frame - padding)
     stop = last_frame + padding + 1
     capture.set(cv2.CAP_PROP_POS_FRAMES, start)
     transitions: list[int] = []
     previous: np.ndarray | None = None
-    for frame in range(start, stop):
-        success, image = capture.read()
-        if not success:
-            break
-        mask = clock_mask(image)
-        if (
-            previous is not None
-            and int(np.count_nonzero(mask != previous)) > difference_threshold
-        ):
-            transitions.append(frame)
-        previous = mask
-    capture.release()
+    try:
+        for frame in range(start, stop):
+            success, image = capture.read()
+            if not success:
+                break
+            mask = clock_mask(image, roi, bgr_min, bgr_max, cyan_contrast=cyan_contrast)
+            if (
+                previous is not None
+                and int(np.count_nonzero(mask != previous)) > difference_threshold
+            ):
+                transitions.append(frame)
+            previous = mask
+    finally:
+        capture.release()
     if len(transitions) < 3:
         raise ValueError("偵測不到足夠的燒錄時鐘跳秒")
     gaps = np.diff(transitions)
-    if np.any((gaps < 3) | (gaps > 6)):
+    if gap_range is not None and np.any((gaps < gap_range[0]) | (gaps > gap_range[1])):
         raise ValueError(
             "燒錄時鐘跳秒偵測不穩定；transition frames="
             f"{transitions}。請調整 --clock-difference-threshold"
@@ -278,6 +307,12 @@ def compare(
     json_path: Path,
     raw_id: int,
     *,
+    clock_roi: tuple[int, int, int, int],
+    clock_bgr_min: tuple[int, int, int],
+    clock_bgr_max: tuple[int, int, int],
+    clock_cyan_contrast: int | None = None,
+    clock_gap_range: tuple[int, int] | None = None,
+    clock_padding: int | None = None,
     meter_per_pixel: float = 0.05,
     max_hist: int = 5,
     max_speed: float = 120.0,
@@ -294,10 +329,17 @@ def compare(
     if fps <= 0:
         raise ValueError("影片 FPS 無效")
 
+    effective_clock_padding = math.ceil(fps) if clock_padding is None else clock_padding
     transitions = detect_clock_transitions(
         config.video,
         int(frames[0]),
         int(frames[-1]),
+        roi=clock_roi,
+        bgr_min=clock_bgr_min,
+        bgr_max=clock_bgr_max,
+        cyan_contrast=clock_cyan_contrast,
+        gap_range=clock_gap_range,
+        padding=effective_clock_padding,
         difference_threshold=clock_difference_threshold,
     )
     clock_seconds = frames_to_clock_seconds(frames, transitions)
@@ -375,6 +417,15 @@ def compare(
         },
         "official_formula_details": official,
         "clock_transition_frames": transitions,
+        "clock_detection": {
+            "roi_left_top_width_height": clock_roi,
+            "bgr_min": clock_bgr_min,
+            "bgr_max": clock_bgr_max,
+            "cyan_contrast": clock_cyan_contrast,
+            "gap_range_frames": clock_gap_range,
+            "padding_frames": effective_clock_padding,
+            "difference_threshold": clock_difference_threshold,
+        },
         "first_window_actual_clock_seconds": first_window_clock_seconds,
         "first_window_ground_distance_meters": first_window_ground_distance,
         "local_effective_meter_per_pixel": effective_mpp,
@@ -384,7 +435,7 @@ def compare(
     }
 
 
-def parse_arguments() -> argparse.Namespace:
+def parse_arguments(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--json", type=Path, required=True)
     parser.add_argument("--raw-id", type=int, required=True)
@@ -392,8 +443,20 @@ def parse_arguments() -> argparse.Namespace:
     parser.add_argument("--max-hist", type=int, default=5)
     parser.add_argument("--max-speed", type=float, default=120.0)
     parser.add_argument("--clock-difference-threshold", type=int, default=40)
+    parser.add_argument("--clock-roi", type=int, nargs=4, required=True,
+                        metavar=("LEFT", "TOP", "WIDTH", "HEIGHT"))
+    parser.add_argument("--clock-bgr-min", type=int, nargs=3, required=True,
+                        metavar=("BLUE", "GREEN", "RED"))
+    parser.add_argument("--clock-bgr-max", type=int, nargs=3, required=True,
+                        metavar=("BLUE", "GREEN", "RED"))
+    parser.add_argument("--clock-cyan-contrast", type=int,
+                        help="可選的 B+G-2R 最小對比，未指定時只使用 BGR 範圍")
+    parser.add_argument("--clock-gap-range", type=int, nargs=2, metavar=("MIN", "MAX"),
+                        help="可選的跳秒幀距範圍，未指定時不假定影片的跳秒幀距")
+    parser.add_argument("--clock-padding", type=int,
+                        help="時鐘偵測前後擴展幀數；預設由影片 FPS 推導一秒的幀數")
     parser.add_argument("--output-prefix", type=Path, required=True)
-    return parser.parse_args()
+    return parser.parse_args(argv)
 
 
 def main() -> int:
@@ -404,6 +467,13 @@ def main() -> int:
         result = compare(
             arguments.json,
             arguments.raw_id,
+            clock_roi=tuple(arguments.clock_roi),
+            clock_bgr_min=tuple(arguments.clock_bgr_min),
+            clock_bgr_max=tuple(arguments.clock_bgr_max),
+            clock_cyan_contrast=arguments.clock_cyan_contrast,
+            clock_gap_range=(tuple(arguments.clock_gap_range)
+                             if arguments.clock_gap_range is not None else None),
+            clock_padding=arguments.clock_padding,
             meter_per_pixel=arguments.meter_per_pixel,
             max_hist=arguments.max_hist,
             max_speed=arguments.max_speed,

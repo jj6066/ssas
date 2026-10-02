@@ -1,5 +1,1328 @@
 # AI-SSAS Codex handoff
 
+## Daily record — 2026-10-02 (Site DELETE calibration Artifact order repaired)
+
+### Status
+
+The user reported frontend DELETE 500 for 「嘉義市世賢路一段」 and directed
+repairing the calibration/Artifact deletion order with a populated test Site.
+Confirmed the actual FK failure in the deployed API log and applied migration
+051. Calibration datasets and their grid cells are now deleted before any
+Run/Project deletion can cascade to their source Artifacts. A real local API
+test with this dependency returned 204/empty in 0.014696 s, then 404 and list
+absence; all seeded child rows were removed. No DELETE was sent to the original
+嘉義 Site by the agent. It still exists after the interrupted turn resumed.
+
+### Previous-day carry-over
+
+Migration 050 corrected four UUID-to-text review-task comparisons, and an
+empty API fixture plus a populated UUID/review/carlist database test passed.
+Those fixtures omitted calibration datasets referencing source Artifacts, so
+they did not cover this subsequently reported failure. The username-only CLI
+runs in earth as the normal user without login, sudo or a production auth
+bypass. Earlier inspection had two original Sites; this turn's actual database
+baseline contains only the 嘉義 Site. Do not repeat the older two-Site state as
+current or attribute the intervening Site removal to this agent's tests.
+The user's no-Trash/restore/no-retry policy and rejection of a new deletion
+queue/Worker remain in force, but those separately identified implementation
+issues were not part of the narrowly approved UUID repair. Existing authorized
+analysis/hardcoding work and unrelated source changes remain preserved.
+
+### Today's objective
+
+Repair the confirmed source-Artifact dependency order and verify it through
+both the normal local API request flow and committed PostgreSQL fixtures,
+including other-Site isolation.
+
+### Completed work
+
+- API service log at 20:07:24 identifies
+  `aerialdata_dataset_source_artifact_id_fkey`: an Artifact was still referenced
+  by a calibration dataset during `DELETE FROM core.project`. Project deletion
+  cascades to its Artifacts; the old function cleared the dataset afterward.
+- Moved the existing Site-scoped dataset DELETE before Run/Project deletion in
+  migration 045 and added migration 051 for the installed database. Dataset
+  ownership remains Calibration -> Camera -> Site. Grid cells cascade from
+  their dataset. No FK, column type, schema or permission was loosened.
+- Applied migration 051 with BEGIN / CREATE FUNCTION / COMMIT. The installed
+  function retains postgres ownership, SECURITY DEFINER and ssas_api EXECUTE.
+  No service restart or frontend/API payload/status change was needed.
+- Added `--with-calibration` to the existing API test program, only with
+  `--create-site`. The new test helper commits Calibration, Project, Run,
+  source Artifact, dataset and one grid cell for the API-created random Site.
+  It creates no media files or worker Jobs and verifies every seeded row is
+  absent after the normal name-selection/detail/DELETE/postcondition flow.
+- Extended the PostgreSQL regression with both Run-owned and Project-only
+  source Artifacts, referencing datasets and grid cells. It verifies full
+  target cleanup, the other Site's intact dependency chain and original Site
+  preservation before deleting the separate isolation fixture once.
+- Updated tests/README.md and this notebook. Resumed after the user interruption
+  without reapplying the migration, rerunning deletion or restarting services.
+
+### Code/data/service changes
+
+Updated migration 045's dataset DELETE placement; added
+`migrations/051_fix_site_delete_calibration_artifact_order.sql` and
+`tests/api_site_calibration_fixture.py`. Updated `tests/api_delete_site.py`,
+its offline tests, `tests/site_delete_review_uuid.sql` and tests/README.md.
+Migration 050 remains the recorded UUID-only repair. The existing activation
+script replays corrected migration 045, so future activation retains both fixes.
+Production API/analysis/authentication source, workers, service/deployment
+configuration, frontend and shared database data were not changed. Three new
+fixture Sites were actually deleted; no existing Site or media was selected.
+
+### Verification evidence
+
+- Focused offline API runtime/program/deletion tests: 40 passed in 0.28 s.
+  Added coverage of fixture targeting, post-DELETE verification, failed DELETE
+  without retry or fixture verification, and rejection of fixture seeding for
+  an existing target.
+- Actual command using `--create-site --with-calibration`: POST 201, list/detail
+  200, DELETE 204/empty in 0.014696 s, detail 404, list absence and
+  `calibration_fixture_removed=true`; exit code 0. Normal-user execution,
+  no login/Cookie/sudo inside the test program and no DELETE retry.
+- Actual PostgreSQL regression: PASS for UUID review cleanup, calibration/
+  source-Artifact cleanup, carlist cascade, other-Site isolation and fixture
+  cleanup. Fixtures were committed before deletion; no test rollback was used.
+- Installed function checks confirm the dataset DELETE precedes both Run and
+  Project deletion and owner/security/execute permissions remain unchanged.
+- Live Site baseline/final state: original 嘉義 Site remains with one Project.
+  User reported its case and HLS directories still present after the failure;
+  this repair/test turn did not move or delete either original directory.
+- `git diff --check` passed. Existing Starlette/httpx deprecation warning was
+  not suppressed or treated as the FK failure.
+
+### Known issues and risks
+
+The 15 ms measurement is for a small committed fixture, not a large Site/media
+deletion. TestClient verifies real route/database behavior with local test
+identity, not Nginx or the production login flow. Physical media deletion was
+not exercised because fixtures create no files. Existing Trash/restore,
+filesystem isolation and calibration worker cancellation defects remain
+outside this repair; do not claim permanent media removal is now implemented.
+
+### Next ordered tasks
+
+1. The user can repeat the intended frontend DELETE for 嘉義 against the
+   corrected installed function. Record the actual outcome without claiming
+   that the agent already deleted the original Site.
+2. Reuse `api_delete_site.py --user <account> --create-site --with-calibration`
+   and the populated SQL regression for future Site deletion changes.
+3. Address the separately requested media deletion policy in its explicitly
+   directed scope, preserving other-Site isolation and without adding a queue,
+   Worker, retry or recovery mechanism.
+
+### Restrictions for the next session
+
+No new hardcoded case/account/ID defaults, secret output, frontend/Base44 work,
+unrequested auth/schema/service changes or retries/test rollback. Do not delete
+the original 嘉義 Site solely to diagnose or benchmark. Preserve unrelated
+working changes. Both UUID and dataset-before-cascade fixes are now deployed;
+fixtures must retain the actual source-Artifact FK so this dependency stays
+covered.
+
+## Daily record — 2026-10-02 (Site DELETE UUID repair deployed)
+
+### Status
+
+The user explicitly directed modifying the diagnosed deletion function after
+confirming the repair scope. Removed the four incorrect UUID-to-text casts in
+Site-owned review-task cleanup and deployed migration 050 successfully. The
+existing frontend-style CLI deleted a newly created Site: 204/empty in 0.013170 s,
+then detail 404 and list absence. A populated database regression also passed
+as `ssas_api`. Both original Sites remain; no agent DELETE was sent to songshan13.
+
+### Previous-day carry-over
+
+The user ran the username/name CLI against songshan13: list and detail returned
+200, but DELETE returned 500 in 0.006332 s. Diagnosis confirmed
+`review.review_task.object_id` is uuid while installed migration 045 compared
+it to text, producing SQLSTATE 42883. Site/media remained present. The local
+test runtime runs as ordinary eric in earth, uses existing API configuration
+without sudo/login/Cookie, and had 37 passing offline checks. Backend deletion
+still uses recoverable Trash/restore, which the user rejects; the separate
+deletion queue/Worker proposal was also rejected. Authorized analysis
+hardcoding removal passed 416 tests; songshan13's existing result/media and
+unrelated working changes remain preserved, with raw ID 3 exit geometry still
+unresolved.
+
+### Today's objective
+
+Apply only the specifically directed UUID comparison correction, preserve
+the function/API contract, and verify real database deletion with disposable
+fixtures rather than claiming mocked HTTP tests prove cleanup.
+
+### Completed work
+
+- Corrected the four review-task comparisons in migration 045 for repeat
+  deployment/fresh installation; the existing activation script replays 045.
+  Added migration 050 with the same corrected function for existing databases.
+  Other cleanup statements/order and the function signature are unchanged.
+- Applied migration 050 to ssas as the existing postgres database administrator:
+  BEGIN / CREATE FUNCTION / COMMIT. No API/worker/service restart was needed.
+  PostgreSQL row data was not deleted by the migration itself.
+- Executed `tests/api_delete_site.py --user <existing-account> --create-site`
+  as ordinary eric. The tool created a random-name/ID Site, selected it from
+  the API list, read detail, deleted it and checked detail/list disappearance.
+  No login, sudo inside the test program, retry or test rollback was used.
+- Added an explicitly runnable PostgreSQL regression under tests/: two random
+  Sites with Camera, Calibration, Project, Run, carlist, Conflict Event and
+  Run/Event review tasks. Fixtures are committed before deletion. The actual
+  function is called under SET ROLE ssas_api, with owned-row removal, other-Site
+  isolation, original-Site preservation and final fixture cleanup assertions.
+- Updated tests/README.md with the database regression's invocation and scope.
+
+### Code/data/service changes
+
+- Changed only the four casts in `migrations/045_permanent_site_deletion.sql`.
+- Added `migrations/050_fix_site_delete_review_uuid.sql` and
+  `tests/site_delete_review_uuid.sql`; updated tests/README.md and this notebook.
+- Installed database function body corrected. Owner postgres, SECURITY DEFINER
+  and existing ssas_api execute permission remain unchanged; no schema/column
+  type or database grants changed. Backend API/authentication/analysis source,
+  test CLI arguments, frontend, worker/service and deployment configuration
+  were not changed.
+- One API-created fixture Site and two SQL-created fixture Sites were really
+  deleted. No existing Site, media directory or production result was selected
+  for deletion. Only normal audit evidence of the API fixture's creation and
+  deletion remains; no recoverable fixture copy or auth session was created.
+
+### Verification evidence
+
+- Existing focused offline tests: 37 passed in 0.27 s.
+- Actual local CLI: POST 201, list 200, detail 200, DELETE 204/empty in
+  0.013170 s, detail 404, list 200 without the deleted ID; exit code 0.
+- Populated SQL regression passed: each deletion reported one Run, one Project,
+  one conflict Event and zero Artifacts. Target carlist and both review tasks
+  were absent; the separate Site's complete fixture chain remained before its
+  own single cleanup deletion. Original Site rows remained identical.
+- SQL regression initialization initially referenced nonexistent
+  core.project.camera_id. That is a test-fixture mistake: Project ownership
+  uses calibration_id in the installed schema. Corrected the fixture INSERT;
+  its first setup failed before COMMIT or any DELETE and left no persistent
+  fixtures. The corrected run committed then deleted its fixtures successfully;
+  no failed DELETE was retried.
+- Installed metadata: owner postgres, SECURITY DEFINER true, ssas_api EXECUTE
+  true, incorrect Site-to-text cast absent. Final Site count is two, matching
+  the original baseline. `git diff --check` passed.
+
+### Known issues and risks
+
+The measured 13 ms is for an empty API-created fixture, not songshan13's large
+data/media deletion. The populated SQL regression exercises the function and
+selected dependencies, not every analysis table or physical media removal.
+Existing Trash/restore, filesystem isolation and calibration worker cancellation
+defects are outside this narrowly approved cast repair and remain unresolved.
+Starlette's existing httpx TestClient deprecation warning remains unrelated.
+
+### Next ordered tasks
+
+1. The original username/name CLI can now use the repaired installed function;
+   record the user's subsequent selected-Site result without claiming it has
+   already been deleted by this repair.
+2. Keep the separately requested permanent media-deletion policy visible:
+   remove Trash/restore only within the appropriate specifically directed
+   implementation scope, without inventing a queue/Worker or retry mechanism.
+3. Use the same per-API test-program convention for further requested APIs;
+   retain the populated UUID/database regression for future deletion changes.
+
+### Restrictions for the next session
+
+No hardcoded target/account/ID in programs, no secret output, no frontend or
+Base44 work, and no unrequested schema/auth/worker/service changes. No retry
+or test rollback to mask deletion errors. Preserve unrelated work and valuable
+Sites/media unless explicitly selected for deletion. The UUID repair is deployed;
+do not reintroduce text casts or conflate fixture timing with large-Site timing.
+
+## Daily record — 2026-10-02 (live Site DELETE 500 diagnosis)
+
+### Status
+
+The user executed the username/name CLI against the existing road Site. Name
+selection and detail returned 200; DELETE returned 500 in 0.006332 s. The Site
+was not deleted. Read-only inspection found a definite SQL type error in the
+installed `core.delete_site_owned_data(uuid)` function: review-task object IDs
+are UUIDs, but the function casts the compared Site/Project/Run/Event IDs to
+text. The original predicate fails planning with SQLSTATE 42883,
+`operator does not exist: uuid = text`; UUID comparisons pass planning.
+No backend repair has been deployed. The backend change-control rule requires
+specific direction before changing the installed deletion function.
+
+### Previous-day carry-over
+
+The username-only test runtime now runs as the normal development user in
+earth, discovers the same-user API's database configuration, and performs Site
+name list selection, detail, DELETE and disappearance checks without login,
+sudo, retries or test rollback. Its 37 offline checks passed, and an actual
+read-only GET found the entered name. Those checks did not execute the installed
+database deletion function. Existing backend deletion still moves owned case
+and HLS directories to Trash and restores them on failure; the user rejects
+that behavior, automatic retries and an additional deletion queue/Worker.
+Analysis hardcoding cleanup passed 416 tests. songshan13's previous current Run
+had 485 valid vehicles / 63,591 observations, refreshed media, and unresolved
+raw ID 3 exit geometry; existing unrelated changes and backups are preserved.
+
+### Today's objective
+
+Diagnose the user's actual 500 without resending DELETE on the valuable Site,
+identify a concrete repair, and distinguish SQL validation from a successful
+end-to-end deletion.
+
+### Completed work
+
+- Confirmed the named Site still exists. Its original case and HLS directories
+  exist, and neither exact casename/Site-ID Trash destination exists. No DELETE
+  or media move was performed by the agent during this diagnosis.
+- Inspected the installed function's owner (postgres), SECURITY DEFINER flag,
+  API execute permission, and live review-task column type. The installed
+  function contains the same incorrect text cast as migration 045.
+- With the database transaction explicitly read-only, EXPLAIN without ANALYZE
+  accepted the Site lock query and three initial job/Run cancellation queries.
+  A SELECT using the function's review-cleanup predicate reproduced the type
+  error; no UPDATE/DELETE statement was executed.
+- EXPLAIN accepted the proposed complete UUID predicate covering Site,
+  Projects, Runs and conflict Events after removing all four text casts.
+- Verified every referenced table exists. The API role lacks reporting schema
+  USAGE, but the installed deletion function runs as postgres; that discovery
+  is not a reason to broaden API-role permissions.
+
+### Code/data/service changes
+
+Only this notebook was updated. A task-specific temporary read-only diagnostic
+script was used outside the sandbox as ordinary eric; it neither prints
+connection settings nor writes data. No canonical backend/test program,
+database function/schema/permissions, worker, service or frontend was changed.
+
+### Verification evidence
+
+- User's actual CLI: Site-list 200, Site-detail 200, DELETE 500; exact name
+  resolved to the existing songshan13 Site. This supersedes prior statements
+  that no manual live deletion attempt had been made.
+- Live `review.review_task.object_id` type: uuid.
+- Original predicate: UndefinedFunction / SQLSTATE 42883 /
+  `operator does not exist: uuid = text`.
+- Corrected UUID predicate: valid SQL plan. This verifies the proposed type
+  correction, not subsequent foreign-key cleanup or successful API deletion.
+- No production DELETE, fixture creation, retry or automatic restore was
+  executed during this diagnosis. No packages were changed; the Starlette
+  deprecation warning does not explain the SQL failure.
+
+### Known issues and risks
+
+The database deletion function remains broken; rerunning the same CLI cannot
+fix it. The existing Trash/restore behavior, filesystem isolation defects and
+calibration worker cancellation issue are still unresolved. Other dependency
+errors may appear after the confirmed type error is corrected; offline mocked
+HTTP tests cannot prove database cleanup works. Do not claim the 6 ms failure
+is a completed deletion or that UUID planning alone proves permanent cleanup.
+
+### Next ordered tasks
+
+1. Obtain specific direction for the concrete database-function repair:
+   compare `object_id=p_site_id`, and use UUID `id` values (without `::text`)
+   in the Project/Run/Event arrays. Record the deployed correction in a new
+   migration rather than silently editing only an already-installed file.
+   This affects Site-owned review-task cleanup; no API payload/status contract,
+   authentication change, service restart or wider database grants are needed.
+2. After direction, validate using a newly created fixture and representative
+   child dependencies: DELETE 204/empty, detail 404, list absence, owned-row
+   removal and other-Site isolation. Do not use rollback/retry to mask failure.
+3. Address the separately identified Trash/restore mismatch within the user's
+   explicit permanent-deletion direction; do not invent a queue or recovery
+   mechanism. Do not resend DELETE on songshan13 solely to diagnose the error.
+
+### Restrictions for the next session
+
+Follow the explicit backend change-control rule and the existing username-only,
+normal-user local test convention. No hardcoded target, secret output, frontend
+edits, Base44, unrequested permission expansion, retries or test rollback.
+Preserve unrelated work and data. Existing valuable Site deletion has failed;
+do not report success until an actual completed deletion is verified.
+
+## Daily record — 2026-10-02 (username-only local API test identity)
+
+### Status
+
+The user explicitly corrected the test-program design: pass username without
+login because this is a local test program, not deployment code. Site DELETE
+now uses the local FastAPI TestClient and an identity override confined to that
+test process. It resolves an existing account from username, then performs the
+same name-list-selection/detail/DELETE/postcondition flow. No login/password,
+Cookie or auth session is needed; production authentication is unchanged.
+No Site deletion or other production data mutation was executed in this turn.
+The subsequent execution-instructions check found TestClient's default
+`testclient` peer name would be invalid for the backend's nullable audit inet
+column. The local test runtime now passes `client=None`, accurately representing
+the lack of a network peer and allowing audit writes to use NULL without a
+hardcoded address. Offline tests confirm this request context. Supplied runnable
+instructions initially loaded the installed API environment in a sudo shell;
+the agent did not execute those deletion instructions. The user rejected that
+design and unnecessary protection steps. Those sudo instructions are superseded.
+The preferred command is now `python api_delete_site.py --user <account>
+--sitename <name>` from tests/ with the earth Python environment. No login,
+sudo or manual environment sourcing is needed. Missing explicit test DSN is
+resolved from the running same-user local API process without printing/copying
+credentials or changing configuration/file permissions. A real read-only lookup
+as UID 1000 succeeded and found the supplied road name; no DELETE was sent.
+
+### Previous-day carry-over
+
+songshan13's current Run remains `qa_required`, with 485 verified vehicles /
+63,591 observations, corrected directions, refreshed valid-only MP4/HLS and
+18 images. Raw ID 3's near-exit calibration and traffic entry/exit geometry
+remain unresolved; existing media rollback files are preserved. Authorized
+analysis hardcoding removal passed 416 tests and recorded the user's rule that
+new hardcoding needs approval. The DELETE review confirmed permanent owned-row
+database cleanup but recoverable case/HLS Trash, plus partial restore, sibling
+symlink and calibration cancellation defects. The user rejects Trash/restore,
+automatic retries and a separate deletion queue/Worker. Prior TEMP-only SQL
+benchmarks were 71.653 ms direct and 82.929 ms cascading at songshan13's row
+counts, not full API timings. Initial API test tools required login; subsequent
+name input implemented the full Site-list selection flow and passed 24 focused
+checks. This entry supersedes the earlier login-required test invocation.
+
+### Today's objective
+
+Accept username as the test identity without credentials or login, retain real
+API request/role behavior, and keep the identity override entirely in tests.
+Support the user's exact `--user` / `--sitename` CLI and normal-user execution
+without privileged configuration loading or additional protection workflows.
+Preserve Site name input, error reporting, measured request durations and the
+no-retry/no-test-rollback policy.
+
+### Completed work
+
+- Added `tests/api_test_runtime.py`: loads the canonical backend in a separate
+  local test process, looks up username by existing account email or exact
+  display_name with parameterized SELECT, requires one active account, and
+  overrides only `current_user` for the local app. Original dependency overrides
+  are restored on success, lookup failure or test failure.
+- Actual Site membership and owner/admin checks remain route/database checks;
+  the helper does not fabricate an admin identity, create accounts, issue tokens,
+  create auth sessions or add a username header accepted by deployment.
+- `tests/api_client.py` can wrap TestClient as its HTTP client without closing
+  a client owned by the enclosing test context. Existing network support remains
+  available as a helper; Site DELETE's default execution is now in-process.
+- `api_delete_site.py` requires `--user` and the existing name/ID/create
+  choice. Removed email/password/session login, auth/me, logout and timeout CLI
+  requirements. Optional request origin comes from backend configuration by
+  default; no server port is opened or remote request made. Reports include
+  `mode=local_test_client`, username, selected name/ID and request durations.
+- Preferred name option is `--sitename`; `--username` / `--site-name` remain
+  compatible aliases. No account or case value is a runtime default.
+- The runtime prefers explicitly configured `SSAS_DATABASE_DSN`; otherwise it
+  queries the canonical API service's MainPID and reads only database/public
+  origin settings from that process's environment using normal OS access.
+  It invokes no sudo, changes no permissions, and writes no secret file. Both
+  caller and API service are eric on this host; normal-user access was verified.
+  Missing/stopped/unreadable service settings are reported as setup errors.
+  If signing secrets are omitted, initialization
+  uses random ephemeral values only in the test app, restoring its environment
+  afterward. No production secret/configuration file is rewritten.
+- The in-process TestClient explicitly has no network peer, avoiding the invalid
+  `testclient` hostname in audit inet writes. No fabricated client IP was added.
+- Replaced the former sudo/sourcing command in tests/README.md with the direct
+  normal-user Python command and the preferred CLI names. Read-only lookup found
+  one active application
+  account with no display_name, so its email is the usable username. No credential
+  or session was read/printed; a sudo metadata command required a password, while
+  the existing postgres peer-read command succeeded. Do not infer unrestricted
+  passwordless sudo from that peer-read permission.
+- Updated tests/README.md and AGENTS.md with the username-only test convention.
+
+### Code/data/service changes
+
+- Added `tests/api_test_runtime.py` and `tests/test_api_test_runtime.py`;
+  updated shared client, Site DELETE program and its regression tests.
+- Updated AGENTS.md, tests/README.md and this continuous notebook. No changes
+  to backend API source/authentication, schemas, services, deployment or frontend.
+- Offline validation fixtures used fake account pools/in-memory apps or mock
+  HTTP responses. An additional normal-user live read-only GET used the existing
+  API database settings. No database user/session/Site or media data was changed.
+  Existing unrelated authorized changes and production backups remain preserved.
+
+### Verification evidence
+
+- Focused test-program/runtime/existing deletion tests: 35 passed in 0.26 s.
+  Verified parameterized username lookup, missing/ambiguous/inactive account
+  rejection, no Cookie/login in CLI requests, default configured origin,
+  permission-denial response propagation, full name-selection/deletion flow,
+  and identity restoration on success/failure. Outside the override, the test
+  app's protected route returned 401 again.
+- `api_delete_site.py --help` passed: username required, no email/password/
+  session options, base URL optional. `git diff --check` passed.
+- Sandbox AnyIO cross-thread TestClient startup stalled. Stopped that test
+  process and a bounded diagnostic run; re-ran the same offline fixtures outside
+  the sandbox successfully. No real database connection was used in that rerun.
+- Existing Starlette emitted a deprecation warning for its httpx TestClient
+  integration. Tests passed without suppressing it or installing/replacing
+  runtime packages. This is not a new API failure.
+- After the no-peer/audit correction, the same 35 focused tests passed in 0.26 s;
+  the local request-client fixture returns NULL instead of the non-IP default.
+  Production account inspection was SELECT-only. No real DELETE was timed or run.
+- Read-only Site name lookup confirmed the entered example exactly matches the
+  deployed name 「臺北市松山路一段」 (songshan13); the other Site is
+  「嘉義市世賢路一段」. These are observed data, not test-program defaults. Only
+  execution instructions were supplied; the agent did not delete either Site.
+- After normal-user configuration discovery and the new CLI aliases: 37 focused
+  tests passed in 0.28 s. Added runtime setting selection/filtering and environment
+  restoration coverage; the Chinese-name CLI success test uses --user/--sitename.
+- Actual in-process read-only test from tests/ as eric: UID 1000, one GET Site
+  list request, HTTP 200, supplied road name found. No sudo, login, Cookie,
+  environment sourcing or DELETE. Installed service metadata confirms User=eric.
+- Default `/usr/bin/python` lacks FastAPI; use the existing earth Python
+  environment (activate it once) for the literal `python` command. Do not install
+  another runtime or make the program silently change the interpreter.
+
+### Known issues and risks
+
+- This tool exercises local FastAPI routes with test identity, not Nginx or
+  production login/session validation. Its request timing excludes network and
+  Nginx overhead. It is not evidence that deployment accepts only username.
+- Automatic settings discovery needs the local API running under a user whose
+  process environment is accessible to the caller. This was verified on this
+  host; an explicitly configured SSAS_DATABASE_DSN remains available for other
+  test environments. No privileged-read fallback or credential storage was added.
+- Manual execution uses the configured database and normal media operations:
+  DELETE really performs the existing backend deletion, not a test rollback.
+  No manual live run has been made; an explicitly selected/created test Site
+  and existing account are still needed for that run.
+- Site name matching still uses the current API-default latest 200 visible
+  Sites and rejects partial/ambiguous names. API disappearance checks do not
+  prove every child row or file was physically removed. Existing Trash and
+  filesystem/calibration defects remain unresolved; this tool does not fix them.
+
+### Next ordered tasks
+
+1. In earth's Python environment, invoke from tests/
+   `api_delete_site.py --user <existing-account> --sitename <name>`
+   or `--create-site`; record actual local request results/duration without
+   retrying, restoring or inventing a fixed target. The named road remains an
+   input example, not a direction to execute deletion of a valuable Site.
+2. Reuse the local username runtime and one explicitly runnable program for
+   each additional API the user directs to test.
+3. Keep any subsequent backend deletion repair within explicit direction:
+   real deletion, no new queue/Worker, no Trash/restore or automatic retries,
+   safe Site isolation and authoritative directory configuration.
+
+### Restrictions for the next session
+
+Username identity bypass must remain in the independently invoked local test
+process; never add it to deployed auth, HTTP headers, workers or services.
+Do not reintroduce sudo, manual privileged sourcing or additional approval/
+protection/backup workflows for the local test command.
+Automatic pytest remains offline. No hardcoded account/case/ID/database path
+or credentials; no secret logging. Preserve valuable Sites/media/backups unless
+explicitly selected by the user for deletion. Canonical backend-only local SSAS;
+no frontend changes, Base44 or unrequested service/schema/backend behavior work.
+
+## Daily record — 2026-10-02 (frontend-style Site DELETE test program)
+
+### Status
+
+The user explicitly directed writing a Site DELETE test program under the test
+directory, with one frontend-style request program for every API tested in
+future work. Added an explicitly invoked HTTP program and reusable client in
+`tests/`. Deployment origin, credentials and target Site are supplied at runtime;
+there is no fixed case, Site UUID, database connection or data-directory default.
+The program performs real API deletion when invoked with valid credentials,
+without rollback, restore, automatic retry or Site recreation. No authenticated
+live deletion was executed in this implementation turn.
+The user's follow-up explicitly requires entering a Site name (example:
+「臺北市松山路一段」) and following the whole frontend flow rather than requiring
+prior knowledge of a UUID. `--site-name` now fetches the authenticated Site list,
+selects its unique exact visible name, reads its returned ID, verifies detail
+name/ID, deletes and checks disappearance. The example is runtime input/test
+fixture data, not a case-specific program default or a live deletion instruction.
+
+### Previous-day carry-over
+
+The prior carried work keeps songshan13's current Run in `qa_required`, with
+485 verified vehicles / 63,591 observations, corrected directions, refreshed
+valid-only MP4/HLS and 18 images. Raw ID 3's near-exit calibration concern and
+traffic entry/exit geometry remain unresolved. Existing media rollback files
+are preserved. Authorized analysis hardcoding removal passed 416 tests and
+added the user's requirement for explicit approval of new hardcoding.
+The subsequent DELETE review confirmed the deployed Site endpoint permanently
+removes owned database rows but still moves case/HLS files to recoverable Trash;
+Project DELETE remains archive-only. Partial filesystem restore, sibling-symlink
+acceptance and calibration cancellation defects remain unresolved. The user
+rejects Trash/restore, automatic retries and the proposed separate deletion
+queue/Worker. A SQL benchmark on disposable TEMP copies measured 71.653 ms for
+direct deletion and 82.929 ms for parent cascades at songshan13's 192,541 carlist
+and 520,815 aerialdata rows; these are not full production API timings.
+
+### Today's objective
+
+Implement a runnable HTTP Site DELETE test matching the frontend request
+contract, including input by Site name and API-list selection before deletion,
+record request duration and validate the API-visible deletion result.
+Establish the requested per-API test-program convention without changing the
+backend deletion behavior, schema, workers, services or frontend.
+
+### Completed work
+
+- `tests/api_client.py` shares actual HTTP requests, session Cookie handling,
+  same-origin mutation headers, status checks and per-request duration logging.
+  Request bodies, server payloads, cookies and credentials are not printed.
+- `tests/api_delete_site.py` requires an explicit deployment origin and one of
+  `--site-name`, `--site-id` or `--create-site`. Name input resolves a unique
+  exact match from the API Site list, excluding archived Sites like the frontend.
+  No match, partial-only matches and duplicate names stop before DELETE; duplicate
+  candidates are reported with visible selection fields. Names are not normalized
+  into aliases or used for direct database lookups.
+- `--create-site` POSTs a uniquely named disposable Site, then selects its returned
+  name through the same list flow and checks the selected ID equals the created
+  ID. A separate `created_site_id` stays in the report if selection fails.
+  The explicit-ID mode remains available without a fixed UUID default.
+- Login uses the existing email/password API or a supplied runtime session.
+  Passwords are entered through getpass or injected via runtime environment,
+  never command-line values. Only sessions created by the program are logged
+  out; an externally supplied browser session is not revoked.
+- The test checks authenticated access, list name selection, the target detail/ID
+  and unchanged selected name before deletion,
+  DELETE `204` with empty body, subsequent detail `404`, and absence from an
+  authenticated Site list. It reports HTTP durations and exits 0/1 for pass/fail;
+  invalid arguments exit 2. Failures are not retried, restored or polled away.
+- `tests/README.md` documents disposable/existing Site invocation, credentials,
+  report format and the API-only verification scope. `AGENTS.md` records the
+  user's per-API runnable-program convention and separation from pytest.
+
+### Code/data/service changes
+
+- Added `tests/api_client.py`, `tests/api_delete_site.py`,
+  `tests/test_api_delete_site_program.py` and `tests/README.md`.
+- Updated `AGENTS.md` and this continuous notebook. No runtime API source,
+  PostgreSQL schema/data, migration, installed service or frontend changes.
+  The existing backend Trash/transaction behavior remains as deployed.
+- No live Site was created/deleted and no production rollback was performed.
+  Prior unrelated authorized source/test changes remain untouched.
+
+### Verification evidence
+
+- Initial focused pytest: 17 passed in 0.23 s; after the name-flow correction,
+  24 passed in 0.24 s (21 test-program checks and 3 existing Site-deletion tests).
+  HTTP transport fixtures cover Cookie/Origin,
+  actual method/path/body contract, API-returned target IDs, CLI success/failure,
+  missing target rejection, secret-free output, one-attempt errors/timeouts and
+  false `204` success when detail/list postconditions fail.
+- Added successful Chinese-name CLI flow with full request order and another
+  partially matching Site left untouched; no DELETE on missing, partial-only,
+  duplicate, archived, renamed or blank name. Disposable creation also exercises
+  list selection before deletion.
+- `python tests/api_delete_site.py --help` passed and documents required origin/
+  target arguments. `git diff --check` passed.
+- Live CLI connection check through local Nginx used a randomly generated
+  invalid session and a fresh nonexistent UUID. GET `/api/auth/me` returned
+  `401` in 0.003131 s; the program emitted failure JSON and exited 1 before
+  making any DELETE or other mutation. This verifies connectivity/auth failure
+  handling, not successful live deletion.
+
+### Known issues and risks
+
+- Successful authenticated deletion remains unmeasured against the running
+  backend; an API login/session and an explicitly selected or newly API-created
+  disposable target are needed for that run. Do not confuse mock transport
+  coverage with a successful deployed deletion.
+- Name selection uses the current API list defaults, equivalent to the frontend's
+  latest 200 visible Sites. An older Site outside that returned list fails as
+  not found; no automatic expanded search or direct database fallback was added.
+  Exact full-name selection avoids silently choosing among partial search hits.
+- API detail/list disappearance does not prove every PostgreSQL child or
+  physical file was permanently removed. The existing backend Trash behavior
+  and earlier filesystem/cancellation defects are not repaired by this tool.
+- `--create-site` creates an empty Site/camera and does not populate carlist,
+  projects, results or media. A realistic child-data deletion test needs an
+  explicitly populated disposable target. If creation succeeds but deletion
+  fails, its returned ID stays in the report; no hidden cleanup retry occurs.
+
+### Next ordered tasks
+
+1. Invoke the new program with an authorized API login/session and explicit
+   origin, using `--create-site` or an explicitly selected Site via `--site-name`.
+   Record real DELETE duration and any backend failure without restoring data.
+2. Use the same client/convention for each additional API the user directs to
+   test; provide one explicitly runnable program per API operation.
+3. Follow the prior real-deletion policy when separately implementing backend
+   changes: no new deletion queue/Worker, Trash/restore or automatic retries.
+   Preserve Site isolation and authoritative directory configuration.
+
+### Restrictions for the next session
+
+Do not choose songshan13 or another valuable existing Site as a test target.
+The live program must be invoked explicitly; automatic pytest must remain
+offline and must never start live deletion. No new hardcoding without approval;
+no credentials in commands, source, reports or notes. Preserve prior data and
+backups. Backend-only canonical SSAS; no frontend modification/rebuild, Base44
+or unrequested service/schema/API behavior changes.
+
+## Daily record — 2026-10-02 (read-only DELETE API review)
+
+### Status
+
+The user requested inspecting DELETE APIs. Inspected the canonical source,
+running OpenAPI, installed service restrictions and deployed PostgreSQL
+function without deleting or archiving any production object. Site DELETE is
+now deployed as permanent database deletion plus recoverable case/HLS Trash;
+Project DELETE remains archival. Confirmed two filesystem defects with isolated
+temporary-directory fault reproduction and a calibration-cancellation defect
+with mocked database state. No API/Worker implementation was made in this review.
+The user's follow-up now defines the desired Site policy: no rollback, no
+recoverable Trash or restore mechanism; deletion must really delete. They first
+asked for the complete inventory beyond carlist, so this step enumerated the
+existing scope without deleting a Site or changing runtime behavior. Preserve
+that explicit policy for the subsequent implementation; do not assume it permits
+deleting any particular production Site without a target instruction.
+The subsequent response-time discussion requests fast `204` and rejects
+retry-based design. The latest direction explicitly rejects the proposed new
+deletion queue/Worker and asks how long a few SQL commands actually take. That
+proposal is withdrawn: do not add a task table, Worker or service from this
+discussion. Measured direct DELETE and parent-cascade DELETE on session-local
+TEMP copies at songshan13's actual row counts, without mutating production data
+or using a production rollback test. Current DELETE remains synchronous; no
+API implementation or service activation has occurred.
+
+### Previous-day carry-over
+
+songshan13's current Run remains `qa_required`, with Job attempt 7 succeeded,
+485 verified vehicles / 63,591 observations, corrected directions and valid-only
+tracking/aerial MP4/HLS plus 18 published images. Original raw ID 3 now displays
+flag 1; its physical near-exit calibration concern and missing traffic entry/
+exit geometry remain unresolved. Media rollback files are preserved at the
+Run's `media-rollback/20261002T063033Z/`. The user subsequently directed removing
+case/input hardcoding and requires approval for any new hardcoding; analysis
+tools were repaired, the rule added to `AGENTS.md`, and 416 tests passed.
+The older September 30 deletion note said activation was pending; the live
+evidence below supersedes that deployment-status statement, without claiming
+a successful destructive production smoke test.
+
+### Today's objective
+
+Check the DELETE routes' actual deployment, access checks, deletion scope,
+filesystem handling and Worker cancellation, then measure SQL deletion on
+disposable TEMP copies after the user rejected adding a deletion queue/Worker.
+
+### Completed work
+
+- Live OpenAPI exposes `DELETE /api/sites/{site_id}` as `delete_site` and
+  `DELETE /api/projects/{project_id}` as `archive_project`. API service is
+  active from canonical `/var/www/ssas/backend`, started 09:41:05 CST today.
+- PostgreSQL contains `core.delete_site_owned_data(uuid)` with the migration
+  045 cleanup body and `ssas_api` execute permission. Three supporting deletion
+  indexes are present. API's installed write allowances include the case-data
+  and HLS roots. Permanent Site deletion is loaded, not merely drafted.
+- Both routes require a valid current session, workspace membership and
+  owner/admin role. Source returns 404 for an inaccessible/missing object and
+  403 for insufficient role. Mutating requests have the existing origin check.
+- Site deletion cancels relevant queue records, moves exact case/HLS folders,
+  deletes child-first in a transaction and writes `site.deleted` audit evidence.
+  Project deletion cancels its analysis Jobs/Runs, sets `status='archived'`
+  and retains database results/media, with `project.archived` audit evidence.
+- Confirmed filesystem rollback defect: if the second root move fails,
+  `_move_site_directories_to_trash` raises before returning its local `moved`
+  list. The caller's list remains empty, so its exception handler restores
+  nothing. In a disposable reproduction, the first case directory remained in
+  Trash while the HLS directory stayed in place. The same path occurs if the
+  second Trash destination already exists.
+- Confirmed Site-isolation defect: `_site_directory` resolves the supplied
+  child before checking its parent. A link from the selected case to a sibling
+  case passes that check and returns the sibling directory. The move would
+  affect another case's directory. A disposable symlink reproduction confirmed
+  the wrong sibling is accepted; no production symlink was followed or moved.
+- Calibration `_heartbeat` does not check UPDATE rowcount. A cancelled/deleted
+  Job updating zero rows returns normally; `_heartbeat_loop` does not stop
+  computation. Publication checks the Job lease later, after creating the
+  staged-image directory. Analysis Worker cancellation does detect rowcount
+  zero and terminates its running subprocess; the calibration path differs.
+- Site DELETE still has hardcoded `/home/eric/data` / `trans` fallback settings
+  and a fixed HLS root. The fallback should be replaced by validated authoritative
+  directory configuration during an explicitly directed backend repair.
+- Follow-up inventory checked the actual deployed FK graph: besides carlist,
+  owned Site/Camera/Calibration/Project/Video/Run rows, legacy tracking chains,
+  jobs/stages, kinematics, all traffic/safety results and geometry, aerialdata,
+  artifacts/manifests, reporting and relevant review records are in the direct
+  or cascade deletion scope. Shared account/workspace/system configuration and
+  metric definitions are outside that scope. Audit evidence is retained as
+  logs, not a recoverable Site copy. Most children cascade, but physical-track
+  and video-time RESTRICT relationships require child-first cleanup.
+- Read-only latency review found songshan13 has 3 Projects, 8 Runs and
+  192,541 carlist rows across those Runs, with approximately 25 GB of case data
+  and 9.4 GB of HLS. This is an inventory, not a measured DELETE duration; the
+  user's three-minute example is not a benchmark result. Installed Nginx has
+  a 3600-second API proxy read timeout; the frontend request helper has no
+  explicit AbortController timeout.
+- Checked existing durable queues: analysis Jobs are linked to a Run and only
+  execute full analysis; calibration Jobs execute calibration. Neither can
+  retain a Site deletion task after the Site/Run is removed. A separate queue/
+  Worker was proposed and explicitly rejected by the user. Do not implement it.
+- SQL benchmark used only session-local TEMP copies of the selected case's
+  carlist/aerialdata, matching the existing column layouts and indexes, plus
+  TEMP Run/dataset parents with ON DELETE CASCADE relationships. Direct bulk
+  deletion and parent-cascade deletion both left zero scoped TEMP rows.
+
+### Code/data/service changes
+
+- Only this notebook entry and a disposable `/tmp` benchmark script were
+  changed for the review. No API, Worker, migration,
+  installed service configuration, authentication, schema or production data
+  modification; no DELETE request against production, requeue or restart.
+- Reproduction fixtures used self-cleaning `TemporaryDirectory` and mocked
+  connections. SQL benchmark tables expired with their PostgreSQL session; the
+  agent-created benchmark script was removed after recording the results.
+  Preserve all prior authorized uncommitted source/test changes.
+
+### Verification evidence
+
+- Focused existing Site-deletion/analysis-Worker tests: 7 passed. They cover
+  happy-path move/restore, traversal rejection and cleanup SQL, but not the
+  reproduced partial-move failure or sibling-symlink cases.
+- Partial-move reproduction: caller retained 0 moved entries, first case path
+  absent, one recoverable Trash directory present, HLS path unchanged.
+- Symlink reproduction: selected-case lookup resolved to another direct-child
+  case rather than rejecting the link.
+- Calibration heartbeat mock: cursor rowcount 0, no cancellation exception.
+- Current `tracking.carlist.run_id` has an ON DELETE CASCADE Run foreign key.
+  Installed cleanup covers restrictive physical/analysis dependencies and
+  retains audit evidence; no destructive transaction was run to verify it.
+- Production has no duplicate global casenames and no current case name that
+  fails the deletion helper's lowercase-name pattern. Both analysis and
+  calibration active/queued Job counts are zero at review time.
+- One source-video Artifact is stored below `videos/` instead of the case's
+  `trans/` directory. The database record is in the cleanup scope, but that
+  source file is outside the current exact-directory Trash move. Treat source
+  retention as an explicit deletion-scope question, not permission to move it.
+- SQL benchmark: 192,541 carlist rows deleted in 26.087 ms; 520,815 aerialdata
+  rows in 45.566 ms; combined 71.653 ms. After refilling only the TEMP tables,
+  deleting 8 TEMP Run parents cascaded to all carlist rows in 37.355 ms, and
+  deleting 1 TEMP dataset parent cascaded to all aerialdata rows in 45.574 ms;
+  combined 82.929 ms. All remaining TEMP counts were zero in both cases.
+- Production counts after the benchmark remained exactly 192,541 carlist and
+  520,815 aerialdata rows for songshan13. No production DELETE or rollback was
+  executed. Benchmark parameters supplied the user-selected case explicitly;
+  no per-case runtime default was added.
+- These are warm-cache TEMP-table SQL measurements, not full production Site
+  deletion latency. TEMP writes omit production WAL/fsync costs and this fixture
+  does not reproduce the entire Site FK graph, custom triggers, lock contention,
+  HTTP handling or filesystem cleanup. Do not promise a 0.083-second production
+  API response from this benchmark. The three-minute figure was not measured.
+- `git diff --check` passed. Production inspection used SELECT, service metadata
+  or GET OpenAPI; mutations were restricted to session-local TEMP benchmark data.
+
+### Known issues and risks
+
+- Existing happy-path tests do not establish safe deletion under failure.
+  Partial filesystem rollback and sibling-directory symlink acceptance need
+  repair before relying on the endpoint for important Site data.
+- Calibration cancellation can leave computation running until late lease
+  validation; source and stage-directory handling need a cancellation test.
+- Site and Project DELETE intentionally have different current semantics.
+  Changing Project from archive to permanent deletion is a separate behavior
+  change requiring explicit direction.
+- Trash is retained without automatic expiration. Source files outside the
+  case/HLS directories are not moved by the current Site handler.
+- No complete production Site deletion has been timed. The SQL-only TEMP
+  benchmark does not measure filesystem deletion or the entire deployed cleanup
+  function. Authorization to inspect and benchmark does not select a production
+  Site to delete. Never claim successful removal merely after receiving a command.
+- The user rejected adding a separate deletion queue/Worker. Keep the next change
+  focused on their direct SQL deletion policy; do not reintroduce that rejected
+  design or automatic retries/restore copies. Tests cannot guarantee that every
+  possible environmental failure is impossible.
+
+### Next ordered tasks
+
+1. Report the measured SQL timing with its TEMP-table limits. Do not add the
+   rejected queue/Worker. Any next implementation must follow the user's real
+   deletion policy without recoverable Trash/restore copies or automatic retries;
+   the earlier filesystem-rollback repair proposal is superseded. Reject symlinks
+   or aliases that would delete a different case. Obtain specific direction for
+   backend changes not already explicitly within the authorized scope.
+2. Validate directory configuration without hardcoded case/data fallbacks;
+   make missing configuration fail before any move or database deletion.
+3. Repair calibration cancellation so losing a Job lease stops work before
+   filesystem publication. Affected code is the Site API and calibration
+   Worker; add fault, Site-isolation and cancellation coverage, then run health
+   checks before any separately authorized service activation.
+4. After fixes, use an explicitly disposable Site for the deployment smoke
+   test, verifying 204, 403/404, database cleanup and actual disappearance of
+   owned files without Trash or restore copies, matching the user's policy.
+   Never use songshan13 or another valuable Site for that test.
+
+### Restrictions for the next session
+
+The follow-up directs the Site deletion policy but does not select a production
+Site to delete. Do not execute production deletion from this timing/scope
+discussion. Do not add a deletion queue/Worker or rollback/Trash/restore behavior
+against the user's explicit instruction. Project/source-file scope changes require
+their own direction. No new hardcoding without approval. Preserve unrelated
+production data and backups; backend-only canonical SSAS, no frontend rebuilds
+or Base44, and no credentials in commands, code or notes.
+
+## Daily record — 2026-10-02 (authorized case hardcoding removal)
+
+### Status
+
+The user directed removing the identified hardcoded values and requires their
+explicit approval before introducing hardcoding in future work. This restriction
+is now recorded in `AGENTS.md`. The analysis tools no longer silently choose
+songshan13, songshan12 or ShixianRoadSection. Case identity and storage roots
+come from database/configuration or explicit arguments; media sampling and
+clock extraction no longer assume songshan13's frame numbers or clock layout.
+Current published media and calculation data are unchanged by this source-only
+repair. Full backend/analysis validation: 416 passed.
+
+### Previous-day carry-over
+
+The songshan13 Run `10000000-0000-0000-0000-000000000029` remains `qa_required`,
+with Job attempt 7 succeeded, 485 valid merged vehicles / 63,591 observations,
+60,681 valid derivatives and four candidate events. Direction was repaired:
+0 = upward / decreasing Y (223 vehicles), 1 = downward / increasing Y
+(262 vehicles), and rejected rows remain NULL. The quarter-road check applies
+to complete merged flags between LT–RT and LB–RB; the stored 75.57 m span gives
+18.8925 m for a quarter. Current stored trajectories pass, but physical
+calibration and the near-exit concern for original raw ID 3 still require QA.
+The verified-only tracking/aerial MP4/HLS and 18 images were published with
+stable artifact identities, an additional succeeded render stage (22 total),
+and production backups at the Run's `media-rollback/20261002T063033Z/`.
+Tracking media now uses final flags (original raw ID 3 is flag 1). Actual
+traffic entry/exit geometry is missing; travel-time/space-mean-speed results
+remain NULL. Frontend work remains prohibited outside earlier narrow exceptions.
+
+### Today's objective
+
+Remove identified case-specific runtime defaults and fixed media inspection
+inputs, preserve the working songshan13 publication, and persist the user's
+hardcoding approval requirement for future sessions.
+
+### Completed work
+
+- `sumo_road_section.py`: removed the songshan13 case-name default. Load
+  `site.casename` for the selected Run, with an explicit `--case-name` filename
+  override still supported and validated. Artifact storage-root calculations
+  now read `_systeminfo.root_path`; missing settings fail explicitly.
+- `replaytrajectory.py`: removed the fixed (-2, -2, 29.5, 77.5) GUI boundary
+  and `songshan13_ids` schema override. SUMO uses its network view and the
+  explicitly supplied `--gui-settings` file without overriding that file.
+- `verified_tracking_video.py`: removed six fixed snapshot-frame defaults.
+  Automatic images use the actual earliest/latest valid observation frames;
+  repeated `--snapshot-frame` arguments can explicitly select other frames.
+  Out-of-source frame selections are rejected before video processing.
+- `compare_speed_estimators.py`: clock ROI and BGR color bounds are required
+  inputs (`--clock-roi LEFT TOP WIDTH HEIGHT`, `--clock-bgr-min B G R`,
+  `--clock-bgr-max B G R`). Optional `--clock-cyan-contrast` preserves an
+  explicitly requested color contrast condition. Removed the fixed padding
+  and 3–6-frame clock-gap assumptions; padding is derived from video FPS or
+  `--clock-padding`, and gap bounds apply only with `--clock-gap-range MIN MAX`.
+  Published comparison JSON records the selected detection settings, including
+  effective padding. This diagnostic utility is outside the current main
+  traffic/safety calculation pipeline.
+- `full_analysis.py`: removed `/home/eric/data` / `trans` fallback values from
+  Run-context loading. Both `_systeminfo` directory settings are required.
+- Follow-up case audit found other silent legacy defaults. `detect.py` and
+  `track.py` now require the source video; tracking also requires either an
+  explicit SQLite database or an explicit `--data-root` for case-name lookup.
+  `drawroad.py` requires a video plus explicit database, or root and case.
+  `drawaerial.py` requires `--json`; `load_ini()` requires a configuration path.
+  Removed unused Shixian-specific constants from `geocord.py` and the
+  songshan-specific help example. These changes do not alter calibration math.
+- Added the explicit future-approval rule to the project's change-control
+  instructions. Never satisfy it by relocating a case literal into a shared
+  default or silently substituting another case when input is missing.
+
+### Code/data/service changes
+
+- Sources: `aerialdata/{sumo_road_section,replaytrajectory,
+  verified_tracking_video,compare_speed_estimators,full_analysis,geocord,
+  detect,track,drawroad,drawaerial}.py`; rules: `AGENTS.md`.
+- Regression coverage: updated media, full-analysis, SUMO, replay and clock
+  tests; added `tests/test_drawroad.py` for explicit-case resolution and rejecting
+  missing database/case settings before drawing.
+- No database writes, migrations, recalculation, requeue, media publication,
+  frontend changes, API contract/source changes or service configuration edits.
+  Preserve the earlier media/direction source edits and all production backups.
+- No service restart was needed: worker PID 79146 imports `full_analysis`
+  lazily inside `process_job`. Its start was 16:50:57 CST; the latest Job
+  started 11:06:16 and finished 11:12:58 CST, and no queued/running Jobs exist.
+  It has not processed a Job since starting, so its next import reads the new
+  canonical source. Other modified analysis tools execute as fresh processes.
+
+### Verification evidence
+
+- Full suite: 416 passed in 3.94 s; `git diff --check` passed.
+- `workers/analysis_healthcheck.py` passed with the earth runtime after all
+  source changes. New clock CLI, verified-video CLI and SUMO CLI help rendered
+  correctly.
+- Direct CLI checks: detection with no source, tracking without database/data
+  root, and aerial rendering without configuration all returned usage error 2,
+  before opening or changing case files.
+- Regression tests exercise another case's Site identity/storage root, a red
+  clock at a different screen location and with 2-frame transitions, retaining
+  explicit GUI settings, automatic/explicit snapshot selection, missing root
+  configuration, and explicit SQLite/case selection.
+- `_systeminfo.root_path` and `trans_directory` are populated in production.
+  Worker is active/running; the pre-existing `NeedDaemonReload=yes` remains
+  unchanged. No daemon-reload was issued.
+- A targeted search of all ten modified analysis sources found no songshan13,
+  songshan12, ShixianRoadSection or `/home/eric/data` runtime literals.
+
+### Known issues and risks
+
+- Legacy invocations relying on an omitted video, database/case or config file
+  must now provide the required inputs. Speed comparison also requires the
+  video's actual clock region/color; it no longer guesses another video's
+  layout. User-approved calculation rules, including the quarter threshold,
+  remain in force.
+- Explicit per-case configuration files, test fixtures, historical examples
+  and demo captions can still name a case; they are not implicit case selection
+  in the repaired analysis tools. This repair does not claim that every numeric
+  algorithm constant or deployment default across the entire repository has
+  been removed. Do not introduce new hardcoded values without approval.
+- Existing traffic-line geometry, physical coordinate QA and candidate-event
+  QA remain unresolved. Previously published snapshot images remain available;
+  a future render uses data-derived endpoints unless frames are explicitly set.
+
+### Next ordered tasks
+
+1. Continue songshan13 visual review using final flags, beginning with flag 1
+   near the intended exit; align the LT–RT / LB–RB calibration bounds and
+   actual traffic entrance/exit geometry before proposing recalculation.
+2. When running a legacy inspection tool, supply explicit video/database/config
+   inputs and actual clock settings rather than restoring a silent default.
+3. Apply the user's hardcoding approval rule to subsequent implementation and
+   document any proposed exception before adding the value.
+
+### Restrictions for the next session
+
+Obtain explicit user approval before adding hardcoding. Use authoritative data
+or explicit configuration for site identity, paths, geometry, video regions and
+frame choices. Preserve published media, raw anchors, merged IDs, calibration,
+current-state calculation results and rollback backups. Backend-only local SSAS;
+no frontend edits/rebuilds or Base44. No new geometry/system change without
+specific user direction, and never store or disclose credentials.
+
+## Daily record — 2026-10-02 (authorized songshan13 media redraw)
+
+### Status
+
+The user explicitly requested regenerating the video and images using the
+verified vehicle IDs after the visual validity audit. The songshan13 tracking
+and aerial MP4/HLS videos and 18 images are now published from the current
+`tracking.carlist` observations with `flag >= 0`. Tracking labels use the merged
+verified `flag`, matching the vehicle list. The current 485 vehicles / 63,591
+valid observations were preserved; no validity or calculation result was
+changed by this media repair. The Run remains `qa_required`.
+
+### Previous-day carry-over
+
+The songshan13 carlist-only Run completed 21 stages before this repair, with
+485 vehicles, 63,591 physical observations, 60,681 valid derivatives and four
+candidate events. Job attempt 7 succeeded. Direction was subsequently repaired
+for all valid observations: 0 = up / decreasing calibrated Y (223 vehicles,
+46,172 rows), 1 = down / increasing Y (262 vehicles, 17,419 rows). Rejected
+rows remain NULL. The user's quarter-road rule applies to complete merged
+flags between LT–RT and LB–RB, with strictly below one quarter invalid. The
+stored grid span is 75.57 m and its quarter is 18.8925 m; all current flags
+pass using stored coordinates, whose physical calibration is still subject
+to visual QA. The old tracking video used raw IDs before verification, so it
+displayed already rejected tracks. Actual traffic entrance/exit geometry and
+travel-time plausibility remain unresolved. The earlier narrowly authorized
+calibration-navigation frontend exception does not authorize further frontend
+changes.
+
+### Today's objective
+
+Regenerate songshan13 tracking/aerial video and images using final valid merged
+IDs, publish them at the current media paths with recoverable backups, and
+ensure future full analyses render tracking media after verification.
+
+### Completed work
+
+- Added a renderer that reads valid carlist rows, labels each observation with
+  its final `flag`, preserves the raw ID for audit lineage, and excludes rejected
+  observations. It uses measured bounding boxes; 162 generated observations
+  without boxes receive a point and ID instead of an invented box. The original
+  source video is unchanged.
+- The former raw IDs 2, 5, 6, 7, 8, 9 and 93 are absent from the valid render.
+  Raw ID 3 now displays verified ID 1; raw ID 4 displays verified ID 2. Numeric
+  verified IDs such as 2 or 6 can denote other accepted vehicles, so they must
+  not be compared directly with the old raw labels.
+- Regenerated both full-length MP4s, both HLS streams, 12 existing report images
+  and six tracking snapshots (frames 0, 2, 180, 205, 650 and 7000). Existing
+  report calculation inputs were retained; fresh trajectory samples use the
+  same 63,591 valid rows. DOCX/PDF documents were not regenerated in this media
+  task.
+- Published at the existing paths and kept existing artifact identities and
+  compatibility version 1. Registered six new snapshot artifacts, refreshed
+  the manifest, and recorded the succeeded `verified_tracking_video` stage.
+  There are now 22 succeeded stages for the current Run.
+- Added the post-verification render to the normal/resumed analysis path so
+  later tracking MP4/HLS assets use valid flags. Restarted the idle analysis
+  worker after health verification to activate its updated imported code.
+
+### Code/data/service changes
+
+- New source: `aerialdata/verified_tracking_video.py`. Updated
+  `aerialdata/full_analysis.py` for the render stage and current artifact
+  metadata replacement, plus `workers/analysis_healthcheck.py` for the required
+  renderer. Tests are in `tests/test_verified_tracking_video.py` and
+  `tests/test_full_analysis.py`. Preserve the prior direction repair in
+  `aerialdata/verify.py` and `tests/test_verify.py`.
+- Run: `10000000-0000-0000-0000-000000000029`; Project:
+  `10000000-0000-0000-0000-000000000024`; Site:
+  `10000000-0000-0000-0000-000000000001`. Current Job
+  `10000000-0000-0000-0000-000000000030` remains succeeded at attempt 7.
+- Updated 23 artifact records: two MP4s, two HLS playlists, 12 existing images,
+  six snapshots and the existing manifest. MP4s are under
+  `/home/eric/data/trans/songshan13/projects/runs/10000000-0000-0000-0000-000000000029/videos/`;
+  images are under that Run's `report/figures/`. The tracking audit is retained
+  as `videos/tracking-summary.json`.
+- HLS remains under
+  `/var/lib/nginx/hls/songshan13/10000000-0000-0000-0000-000000000029/`, with
+  `tracking/index.m3u8` and `aerial/index.m3u8`. No URL or frontend change.
+- Old media, images and manifest are preserved under the Run's
+  `media-rollback/20261002T063033Z/`, including a publication plan mapping the
+  backup paths. Preserve this production rollback directory. File publication
+  checked prior artifact hashes and carlist state, used a database transaction,
+  and restored files on publication failure.
+- `ssas-analysis-worker.service` restarted successfully with PID 79146 using
+  the canonical worker and earth runtime. No active Jobs preceded the restart.
+  No API, Nginx, frontend, schema, calibration, traffic/safety result, service
+  configuration or vehicle flag change; no analysis requeue. No secrets were
+  written to source, task files or this notebook.
+
+### Verification evidence
+
+- Full backend/analysis suite: 405 passed. `workers/analysis_healthcheck.py`,
+  `git diff --check` and the published manifest validator passed.
+- Both MP4s contain 13,443 frames at 3.75 fps, duration 3,584.8 s. Tracking is
+  1920 × 1080; aerial replay is 912 × 2520. Both HLS playlists have 359 segments
+  and a VOD end marker with matching total duration.
+- Both HLS URLs returned HTTP 200 through Nginx and the served playlists matched
+  disk. Decoded and visually checked the actual served tracking first frame;
+  its valid vehicle labels are 1 and 2, with rejected roadside/person IDs absent.
+  Also inspected frame 650 and the regenerated trajectory image.
+- All 23 published artifact checksums and byte sizes matched PostgreSQL.
+  Existing media artifact IDs remain stable, with one current artifact each.
+  The valid render audit contains flags 1–485 and 510 accepted raw fragment IDs.
+- Before/after fingerprint of all 95,701 carlist rows (including flags,
+  directions and coordinates) is identical:
+  `6c59cd6194851986fd498f307e2b1202`. Run/Job states are unchanged.
+- Worker is active/running, NRestarts 0, and its command uses
+  `/var/www/ssas/workers/full_analysis_worker.py`, canonical analysis source
+  and `/home/eric/anaconda3/envs/earth/bin/python`.
+
+### Known issues and risks
+
+- This resolves misleading raw-ID media, not the physical accuracy of the
+  calibrated coordinates. The original ID 3 / current flag 1 near-exit concern
+  still needs visual review of the intended study boundaries.
+- No traffic geometry-version or detection-line rows are configured. Current
+  complete-trip/travel-time/space-mean-speed results remain unavailable (NULL;
+  frontend formatting displays zero). Media regeneration does not repair them.
+- systemd reports the pre-existing `NeedDaemonReload=yes` for the worker unit.
+  No unit/configuration file was changed here and no daemon-reload was issued,
+  to avoid activating unrelated pending changes. The restarted worker uses the
+  currently loaded canonical configuration and is healthy. Inspect the pending
+  unit differences before any separately authorized service-config activation.
+- Existing documents can contain their prior embedded pictures; this task
+  updated the standalone images and media. Other cases were not backfilled.
+
+### Next ordered tasks
+
+1. Review the new songshan13 media with the user using verified flags. Begin
+   with current ID 1 (formerly raw ID 3) and the LT–RT / LB–RB calibration
+   boundaries, keeping raw-fragment and merged-vehicle identities distinct.
+2. Establish the actual study entrance/exit lines and traffic segment length;
+   report concrete coordinates and verification before any separately directed
+   geometry or travel-time recalculation change.
+3. Continue the current result-plausibility and safety/calibration QA. Do not
+   treat this media publication or the stored-coordinate coverage audit as
+   approval of physical calibration or candidate safety events.
+
+### Restrictions for the next session
+
+Use only the canonical local SSAS stack. Preserve current raw detection anchors,
+merged IDs, calibration, database results and production rollback files. No
+frontend source/public/dist edits or rebuilds; no Base44. Obtain explicit
+direction for any newly proposed backend-system or geometry change outside the
+authorized media/direction repair. Keep calculations as transactional current
+state with compatibility version 1, and never store or disclose credentials.
+
+## Daily record — 2026-10-02 (authorized carlist direction repair)
+
+### Status
+
+The user explicitly requested filling the missing direction field after the
+songshan13 result audit and authorized autonomous operation. The current
+songshan13 valid observations now persist `direction=0` for upward travel
+(decreasing calibrated Y), `direction=1` for downward travel (increasing Y).
+All 485 verified vehicles / 63,591 valid observations are populated and checked.
+The verify publisher is corrected for future Runs. Invalid/unverified or
+indeterminate trajectories retain NULL; do not equate NULL with upward/0.
+The user subsequently confirmed that the quarter-road coverage rule is applied
+to whole merged vehicle IDs (`flag`), never individual raw fragments. A fresh
+read-only audit of all 485 flags / 63,591 observations found zero additional
+tracks below the LT–RT / LB–RB quarter threshold using the stored Y coordinates.
+
+### Previous-day carry-over
+
+The songshan13 carlist-only Run completed 21 stages, with 485 vehicles,
+63,591 physical observations, 60,681 valid derivatives and four candidate
+events. Job attempt 7 succeeded; the Run remains `qa_required`. MP4/HLS,
+report assets, thumbnails and existing trajectory/conflict/traffic APIs were
+verified. The separately authorized Site calibration navigation exception was
+deployed and tested; all other frontend work remains prohibited. Human
+calibration/event QA and traffic travel-time plausibility remain unresolved.
+
+### Today's objective
+
+Repair the omitted carlist direction publication and backfill the existing
+songshan13 verified tracks, using their complete calibrated Y trajectory.
+Retain existing vehicle identities, tracking inputs, motion and safety results.
+
+### Completed work
+
+- Diagnosed the omission: `tracking.carlist.direction` is integer but neither
+  the accepted-row UPDATE nor generated-observation INSERT published it.
+  All 95,701 songshan13 observations previously had NULL direction.
+- Defined the integer encoding: 0 = up / legacy `u`, 1 = down / legacy `d`.
+  This matches the existing traffic direction geometry: LB–RB toward LT–RT
+  decreases Y. No geographic north/south assumption is involved.
+- Classify each complete verified vehicle by its chronological first/last
+  finite calibrated Y, then write the same value for all its merged fragments
+  and interpolated samples. Zero displacement or insufficient positions stays
+  NULL. Rejected trajectories retain NULL when flags are reset.
+- Previewed the scoped data repair in a transaction and rolled it back.
+  Submitted the same checked repair in a second transaction, then independently
+  compared the persisted values with the repaired Python classifier.
+- Continued read-only result diagnosis: video labels use raw tracker IDs,
+  while the vehicle list uses renumbered verified IDs. Video ID 3 is verified
+  vehicle 1; video ID 6 is rejected (`flag=-1`). Do not confuse them with
+  V0003 / V0006.
+
+### Code/data/service changes
+
+- Source: `aerialdata/verify.py`; regression tests: `tests/test_verify.py`.
+- Data: only `tracking.carlist.direction` for Run
+  `10000000-0000-0000-0000-000000000029`, 63,591 observations.
+  223 upward vehicles / 46,172 observations now have 0; 262 downward vehicles
+  / 17,419 observations now have 1. The other 32,110 rejected observations
+  retain NULL.
+- No schema, API contract, frontend, calibration, media, traffic/safety result,
+  Job state, worker configuration or service change. No analysis was requeued.
+  The worker launches `verify.py` as a new subprocess, so future execution reads
+  the canonical corrected source without a worker restart.
+- No credentials were stored in code, task files or this notebook. Used the
+  existing local PostgreSQL peer connection for the data repair.
+
+### Verification evidence
+
+- Focused verify, traffic-analysis and carlist API tests: 46 passed, including
+  three new regression tests for whole-track direction, unknown motion, and
+  the UPDATE / inserted interpolation publication paths.
+- `workers/analysis_healthcheck.py` passed with the earth runtime.
+- Both data-repair transactions checked that all 95,701 rows' fields other
+  than direction have exactly the same ordered JSON-derived fingerprint.
+  The repair rolls back on count, state, direction or fingerprint mismatch.
+- Fresh read-only verification checked all 485 vehicles / 63,591 observations:
+  zero direction mismatches, zero missing valid directions, one direction per
+  vehicle. Original video ID 3 has direction 0 on all 206 rows; ID 6 remains
+  rejected and NULL on its 6,729 rows.
+- `git diff --check` passed. Run remains `qa_required`, Job remains succeeded.
+
+### Known issues and risks
+
+- Filling direction does not supply the missing traffic entry/exit geometry.
+  Read-only inspection found no `analysis.traffic_geometry_version` or
+  `analysis.traffic_detection_line` rows. The current traffic publication has
+  no complete entry/exit trips and NULL travel-time/space-mean-speed statistics;
+  existing frontend numeric formatting displays NULL as zero.
+- Retracted the earlier claim that zero valid vehicles travel less than 1/4
+  or 1/5 of the study section. That audit used the entire 75.6 m calibration
+  extent and complete observed trajectories without clipping to the actual
+  study entrance/exit. Video ID 3 already starts near the exit signal; its
+  23.31 m observed Y displacement includes travel beyond that exit into the
+  intersection and cannot establish study-section coverage.
+- The exact study entrance/exit stop lines and section length must be aligned
+  with the user's intended traffic segment before recomputing those counts.
+  No exit geometry, coverage threshold or acceptance policy was changed here.
+- Later clarification: the user explicitly defines this trajectory-coverage
+  check by LT–RT / LB–RB, with direction 0 upward and direction 1 downward;
+  progress strictly below one quarter is invalid (`flag=-1`). Traffic complete-
+  trip stop-line geometry remains separate. Read-only coverage audit using the
+  actual grid endpoint span, `(2520-1)*0.03 = 75.57 m`, gives a quarter of
+  18.8925 m. All 223 upward and 262 downward verified vehicles pass; minimum
+  ordered detected/merged endpoint progress is 23.31 m up and 20.61 m down.
+  Existing verification already filters the merged vehicle chain by a quarter
+  (using robust endpoint medians); its smallest accepted median progress is
+  18.9 m. No flags or calculation results were changed by this audit.
+- ID unit resolved by explicit user clarification: use the complete merged
+  vehicle ID (`flag`) to calculate distance and decide invalidity. Among all
+  1,542 raw video IDs, 1,031 have endpoint
+  Y progress below the quarter. Of the 510 raw IDs supplying currently valid
+  rows, 26 short fragments remain within 21 merged verified vehicles (1,390
+  valid observations). Those whole verified vehicles pass. Raw-fragment length
+  does not independently invalidate a fragment or its merged vehicle under the
+  user's rule; do not describe 26 fragments as 26 invalid cars.
+- Final whole-flag audit includes all valid observations, including merged and
+  interpolated samples: 485 vehicles / 63,591 rows, zero direction conflicts,
+  zero below-quarter vehicles, 485 retained, minimum first/last directed Y
+  progress 20.61 m. Per-vehicle metadata and valid flags both count 485. No
+  `flag` update or downstream recalculation is needed for these persisted
+  coordinates. This is not independent approval of their physical accuracy;
+  the user's ID 3 signal/calibration-boundary concern still needs visual QA.
+- The user supplied additional visual counterexamples: original video IDs
+  2, 5, 7, 8, 6, 9 and 93. Read-only exact ID/mapping checks show all seven
+  already have `flag=-1` and rejected identity mappings with
+  `insufficient_road_coverage` (some additionally `not_motor_vehicle` or too
+  few observations). Their chronological first/last observed Y differences
+  are respectively 2.19, 3.09, 0.96, 17.28, 0.27, 6.96 and 0.06 m; all below
+  18.8925 m. These examples are correctly excluded from the 485 valid vehicles.
+  Numeric verified flags 2/5/6/7/8/9/93 identify different accepted vehicles.
+- Confirmed misleading media lineage: `track_oc.py` calls
+  `draw_tracking_frame`/`writer.write` before final alias resolution and verify;
+  its labels are raw stable IDs and it cannot filter the later `flag=-1` rows.
+  `full_analysis.py` runs tracking -> verify -> aerial_replay, and does not
+  rerender the existing tracking MP4/HLS after verification. The displayed
+  tracking video therefore includes rejected IDs and is not a valid-only video.
+  No media or source correction was authorized/made in this diagnostic turn.
+- The current repair is scoped to songshan13. Earlier Runs in other cases were
+  not backfilled or recalculated. Frontend typecheck baseline remains unchanged.
+
+### Next ordered tasks
+
+1. Continue the user's result-plausibility review of songshan13. Align the
+   actual entrance and exit stop lines with the signal locations, distinguishing
+   them from image-calibration bounds; report concrete coordinates/verification
+   before any separate geometry or traffic recalculation change.
+2. The LT–RT / LB–RB quarter check is complete for the current stored values:
+   485 merged flags pass, with no additional invalidation. Keep this established
+   whole-flag unit, strict `<1/4` rejection, `flag=-1`, and 0/1 direction encoding.
+   Next verify calibration and Y-coordinate physical plausibility for the
+   user's original-video ID 3 concern; preserve the raw-ID-to-flag mapping.
+   If separately directed, repair the backend tracking-video publication to
+   render after verification from valid `flag>=0` rows with the final vehicle
+   labels; update the corresponding MP4/HLS together and verify all seven
+   rejected examples are absent and displayed accepted IDs match carlist.
+   Keep the actual-stop-line travel-time audit distinct. Original video ID 6
+   is already rejected; keep it excluded from the valid-vehicle population.
+3. Address complete-trip travel-time and space-mean-speed calculation under a
+   separately directed scope. Do not claim the direction repair resolves it.
+4. Retain human calibration/candidate-event QA on the existing completed Run.
+
+### Restrictions for the next session
+
+- Backend-only remains in force; the prior frontend exception was only for
+  restoring Site calibration navigation. Do not edit/build frontend assets.
+- Use only `/var/www/ssas` and the local SSAS stack; Base44 remains prohibited.
+- The direction repair is complete. The user subsequently directed the
+  LT–RT / LB–RB quarter-coverage rule and confirmed the whole merged `flag` unit.
+  No new signal stop-line definition, calibration publication or requeue is
+  authorized by this clarification alone.
+- Retain the existing 485 identities and raw anchors; safety pose, clocks and
+  current traffic/safety publications were not changed or approved by this task.
+- Never store or print credentials provided in the conversation.
+
 ## Daily record — 2026-10-02 (authorized Site calibration entry restored; session close)
 
 ### Status

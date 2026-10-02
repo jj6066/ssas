@@ -38,6 +38,7 @@ REQUIRED_FILES = (
     "geocord.py",
     "track.py",
     "track_oc.py",
+    "verified_tracking_video.py",
     "kinematics.py",
     "verify.py",
     "replaytrajectory.py",

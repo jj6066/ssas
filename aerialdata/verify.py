@@ -19,7 +19,7 @@ import json
 import math
 import os
 import sys
-from typing import Sequence
+from typing import Iterable, Sequence
 from uuid import UUID
 
 import numpy as np
@@ -35,6 +35,8 @@ ALIGNED_PREDICTION_ALLOWANCE_METERS = 0.5
 ALIGNED_VELOCITY_COSINE = 0.95
 IMAGE_PREDICTION_MAX_ERROR_HEIGHTS = 0.60
 IMAGE_DIRECT_MAX_DISTANCE_HEIGHTS = 1.50
+CARLIST_DIRECTION_UP = 0
+CARLIST_DIRECTION_DOWN = 1
 
 
 @dataclass
@@ -988,6 +990,38 @@ def _geographic_position(row: tuple[object, ...]) -> str | None:
     return f"SRID=4326;POINT({longitude:.15g} {latitude:.15g})"
 
 
+def vehicle_direction_codes(
+    samples: Iterable[tuple[int, int, float | None]],
+) -> dict[int, int | None]:
+    """Classify whole verified tracks: 0 = decreasing Y, 1 = increasing Y.
+
+    Samples contain (verified vehicle ID, frame, calibrated Y in metres).
+    Every fragment and interpolated observation shares its vehicle's direction.
+    Missing positions or zero net Y displacement leave direction unknown.
+    """
+    directions: dict[int, int | None] = {}
+    endpoints: dict[int, tuple[tuple[int, float], tuple[int, float]]] = {}
+    for vehicle_id, frame, y in samples:
+        if vehicle_id < 0:
+            continue
+        directions.setdefault(vehicle_id, None)
+        if y is None or not math.isfinite(y):
+            continue
+        point = (frame, y)
+        first, last = endpoints.get(vehicle_id, (point, point))
+        endpoints[vehicle_id] = (
+            point if frame < first[0] else first,
+            point if frame > last[0] else last,
+        )
+    for vehicle_id, (first, last) in endpoints.items():
+        delta_y = last[1] - first[1]
+        if not math.isclose(delta_y, 0.0, abs_tol=1e-9):
+            directions[vehicle_id] = (
+                CARLIST_DIRECTION_UP if delta_y < 0 else CARLIST_DIRECTION_DOWN
+            )
+    return directions
+
+
 def write_postgres_verified_tables(
     dsn: str,
     context: PostgresVerifyContext,
@@ -1006,6 +1040,10 @@ def write_postgres_verified_tables(
         (int(mapping[0]), int(mapping[1])): mapping for mapping in mappings
     }
     segment_counts = Counter(int(mapping[0]) for mapping in mappings)
+    directions = vehicle_direction_codes(
+        (int(row[16]), int(row[0]), float(row[10]) * context.grid_meters)
+        for row in rows
+    )
     with _connect_postgres(dsn, password) as connection:
         with connection.cursor() as cursor:
             cursor.execute(
@@ -1050,7 +1088,7 @@ def write_postgres_verified_tables(
                         )
                     )
             cursor.execute(
-                "UPDATE tracking.carlist SET flag=-1 WHERE run_id=%s",
+                "UPDATE tracking.carlist SET flag=-1,direction=NULL WHERE run_id=%s",
                 (context.run_id,),
             )
             for row in rows:
@@ -1064,11 +1102,11 @@ def write_postgres_verified_tables(
                 cursor.execute(
                     """
                     UPDATE tracking.carlist
-                    SET flag=%s,source_kind=%s,classid=%s,
+                    SET flag=%s,direction=%s,source_kind=%s,classid=%s,
                         bottom_center_x_m=%s,bottom_center_y_m=%s
                     WHERE run_id=%s AND raw_track_id=%s AND frameid=%s
                     """,
-                    (int(row[16]), source_kind, int(row[1]),
+                    (int(row[16]), directions[int(row[16])], source_kind, int(row[1]),
                      float(row[9]) * context.grid_meters,
                      float(row[10]) * context.grid_meters,
                      context.run_id, int(source[2]), int(row[0])),
@@ -1079,13 +1117,13 @@ def write_postgres_verified_tables(
                         INSERT INTO tracking.carlist
                           (run_id,frameid,image_time_seconds,classid,confidence,
                            bottom_center_x_px,bottom_center_y_px,bottom_center_x_m,bottom_center_y_m,
-                           latitude,longitude,raw_track_id,flag,source_kind)
-                        VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
+                           latitude,longitude,raw_track_id,flag,direction,source_kind)
+                        VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
                         """,
                         (context.run_id,int(row[0]),int(row[0]) / context.fps,int(row[1]),float(row[6]),
                          float(row[7]),float(row[8]),float(row[9]) * context.grid_meters,
                          float(row[10]) * context.grid_meters,float(row[11]),float(row[12]),
-                         int(source[2]),int(row[16]),source_kind),
+                         int(source[2]),int(row[16]),directions[int(row[16])],source_kind),
                     )
             with cursor.copy(
                 """

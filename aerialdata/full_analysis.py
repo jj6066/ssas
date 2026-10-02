@@ -204,8 +204,12 @@ def load_pipeline_context(
         """
     ).fetchall()
     system = {item["config_key"]: item["value"] for item in config_rows}
-    data_root = Path(system.get("root_path") or "/home/eric/data").resolve()
-    trans = Path(system.get("trans_directory") or "trans")
+    missing_paths = [key for key in ("root_path", "trans_directory")
+                     if not system.get(key) or not system[key].strip()]
+    if missing_paths:
+        raise ValueError(f"_systeminfo 缺少資料目錄設定: {', '.join(missing_paths)}")
+    data_root = Path(system["root_path"]).resolve()
+    trans = Path(system["trans_directory"])
     casename = str(row["casename"]).strip()
     if not casename or Path(casename).name != casename:
         raise ValueError(f"site.casename 無效: {casename!r}")
@@ -705,6 +709,55 @@ class Pipeline:
     def verify_tracks(self) -> None:
         if not self.stage_complete("verify"):
             self.python_command("verify.py", "--run-id", str(self.run_id))
+        self.verified_tracking_video()
+
+    def verified_tracking_video(self) -> None:
+        """Replace the tracking preview with final, valid carlist vehicle IDs."""
+        with self.managed_stage("verified_tracking_video", 3) as summary:
+            if summary.get("already_complete"):
+                return
+            figures = self.report_directory / "figures"
+            audit_path = self.tracking_video.with_name("tracking-summary.json")
+            self.python_command(
+                "verified_tracking_video.py", "--run-id", str(self.run_id),
+                "--source", self.context.source_video,
+                "--output", self.tracking_video,
+                "--fps", str(self.context.fps),
+                "--frame-count", str(self.context.frame_count),
+                "--snapshots", figures, "--summary", audit_path, "--force",
+            )
+            audit = json.loads(audit_path.read_text(encoding="utf-8"))
+            playlist = (self.hls_root / self.context.casename / str(self.run_id)
+                        / "tracking" / "index.m3u8")
+            self.python_command("video_hls.py", "--input", self.tracking_video,
+                                "--output", playlist, "--force")
+            metadata = {
+                "coordinate_source": "tracking.carlist", "id_source": "flag",
+                "valid_only": True, "vehicle_count": len(audit["vehicle_ids"]),
+                "observations": audit["observations"],
+                "fps": self.context.fps, "frame_count": audit["frames"],
+            }
+            with _connect(self.dsn, self.password) as connection:
+                with connection.transaction():
+                    self._register_artifact(
+                        connection, self.tracking_video, "tracking_overlay_video",
+                        "track_oc", metadata=metadata, replace_current=True,
+                    )
+                    self._register_artifact(
+                        connection, playlist, "tracking_overlay_hls", "track_oc",
+                        metadata={**metadata, "path_url": "/hls/"+
+                                  playlist.relative_to(self.hls_root).as_posix()},
+                        replace_current=True,
+                    )
+                    for image in audit["snapshots"]:
+                        self._register_artifact(
+                            connection, figures / image["name"],
+                            "analysis_report_figure", "track_oc",
+                            metadata={**metadata, "frame_number": image["frame"],
+                                      "vehicle_ids": image["vehicle_ids"]},
+                            replace_current=True,
+                        )
+            summary.update(metadata)
 
     def _confirmed_time_basis_id(self) -> UUID:
         with _connect(self.dsn, self.password) as connection:
@@ -1244,6 +1297,7 @@ class Pipeline:
         stage: str,
         *,
         metadata: dict[str, Any] | None = None,
+        replace_current: bool = False,
     ) -> UUID:
         path = path.resolve()
         if not path.is_file():
@@ -1262,6 +1316,23 @@ class Pipeline:
                 hasher.update(chunk)
         digest = hasher.hexdigest()
         mime_type = mimetypes.guess_type(path.name)[0] or "application/octet-stream"
+        if replace_current:
+            current = connection.execute(
+                """SELECT id FROM storage.artifact
+                   WHERE run_id=%s AND artifact_type=%s AND storage_key=%s
+                     AND available ORDER BY version DESC,created_at DESC
+                   LIMIT 1 FOR UPDATE""", (self.run_id, artifact_type, key),
+            ).fetchone()
+            if current:
+                connection.execute(
+                    """UPDATE storage.artifact
+                       SET checksum_sha256=%s,size_bytes=%s,mime_type=%s,
+                           metadata=metadata || %s,updated_at=now()
+                       WHERE id=%s""",
+                    (digest, path.stat().st_size, mime_type,
+                     Jsonb(metadata or {}), current["id"]),
+                )
+                return current["id"]
         inserted = connection.execute(
             """
             INSERT INTO storage.artifact (
@@ -1639,7 +1710,7 @@ class Pipeline:
         model_checksum = hashlib.sha256(model_path.read_bytes()).hexdigest()
         stage_definitions = (
             ("geocord", 1, ()),
-            ("track_oc", 2, ("track_oc",)),
+            ("track_oc", 2, ("track_oc", "verified_tracking_video")),
             ("verify", 3, ("verify",)),
             ("aerial_replay", 4, ("aerial_replay",)),
             ("kinematics", 5, ("physical_time", "physical_kinematics", "traffic_analysis")),

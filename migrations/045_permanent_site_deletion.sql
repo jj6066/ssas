@@ -54,10 +54,10 @@ BEGIN
 
     -- Review tasks are polymorphic, so remove only Site-owned object IDs.
     DELETE FROM review.review_task
-    WHERE object_id=p_site_id::text
-       OR object_id=ANY(ARRAY(SELECT id::text FROM core.project WHERE site_id=p_site_id))
-       OR object_id=ANY(ARRAY(SELECT id::text FROM core.processing_run WHERE project_id=ANY(project_ids)))
-       OR object_id=ANY(ARRAY(SELECT id::text FROM analysis.conflict_event WHERE run_id=ANY(run_ids)));
+    WHERE object_id=p_site_id
+       OR object_id=ANY(ARRAY(SELECT id FROM core.project WHERE site_id=p_site_id))
+       OR object_id=ANY(ARRAY(SELECT id FROM core.processing_run WHERE project_id=ANY(project_ids)))
+       OR object_id=ANY(ARRAY(SELECT id FROM analysis.conflict_event WHERE run_id=ANY(run_ids)));
 
     -- First stop all queue records. A caller has already locked the Site.
     DELETE FROM core.calibration_job WHERE site_id=p_site_id;
@@ -66,6 +66,16 @@ BEGIN
     -- directly reference Site Artifacts, so remove these before Runs/Artifacts.
     DELETE FROM reporting.long_term_report WHERE site_id=p_site_id;
     DELETE FROM reporting.site_analysis_period WHERE site_id=p_site_id;
+
+    -- A calibration dataset can reference a Project/Run Artifact. Remove the
+    -- dataset (and its grid cells) before any parent deletion cascades to that
+    -- Artifact, including deletion of a Run or Project.
+    DELETE FROM core.aerialdata_dataset
+    WHERE calibration_id IN (
+        SELECT calibration.id FROM core.calibration_version AS calibration
+        JOIN core.camera AS camera ON camera.id=calibration.camera_id
+        WHERE camera.site_id=p_site_id
+    );
 
     -- Explicitly remove the restrictive physical-trajectory dependency chain.
     DELETE FROM analysis.conflict_zone_observation WHERE run_id=ANY(run_ids);
@@ -117,12 +127,6 @@ BEGIN
     DELETE FROM core.project WHERE site_id=p_site_id;
     GET DIAGNOSTICS deleted_projects = ROW_COUNT;
 
-    DELETE FROM core.aerialdata_dataset
-    WHERE calibration_id IN (
-        SELECT calibration.id FROM core.calibration_version AS calibration
-        JOIN core.camera AS camera ON camera.id=calibration.camera_id
-        WHERE camera.site_id=p_site_id
-    );
     DELETE FROM storage.artifact WHERE id=ANY(artifact_ids);
     GET DIAGNOSTICS deleted_artifacts = ROW_COUNT;
     DELETE FROM core.camera WHERE site_id=p_site_id;

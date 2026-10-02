@@ -12,11 +12,6 @@ from typing import Sequence
 from geocord import RoadTransformation, draw_aerialmap
 
 
-DEFAULT_ROOT_PATH = Path("/home/eric/data/trans")
-DEFAULT_CASE_NAME = "ShixianRoadSection"
-DEFAULT_VIDEO = Path("/home/eric/data/videos/ShixianRoadSection.mp4")
-
-
 def draw_road(
     database: Path,
     video: Path,
@@ -43,10 +38,10 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description="只使用既有 aerialdata 產生 aerialmap.jpg；完整流程請用 geocord.py"
     )
-    parser.add_argument("-r", "--root-path", type=Path, default=DEFAULT_ROOT_PATH)
-    parser.add_argument("-c", "--case-name", default=DEFAULT_CASE_NAME)
+    parser.add_argument("-r", "--root-path", type=Path)
+    parser.add_argument("-c", "--case-name")
     parser.add_argument("--database", type=Path)
-    parser.add_argument("--video", type=Path, default=DEFAULT_VIDEO)
+    parser.add_argument("--video", type=Path, required=True)
     parser.add_argument("--output", type=Path)
     parser.add_argument("--table", default="aerialdata")
     parser.add_argument("--jpeg-quality", type=int, default=95, choices=range(1, 101))
@@ -54,13 +49,18 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    arguments = build_parser().parse_args(argv)
-    case_directory = arguments.root_path.expanduser() / arguments.case_name
-    database = (
-        arguments.database.expanduser()
-        if arguments.database is not None
-        else case_directory / f"{arguments.case_name}.db"
-    )
+    parser = build_parser()
+    arguments = parser.parse_args(argv)
+    if arguments.database is not None:
+        database = arguments.database.expanduser()
+    else:
+        if arguments.root_path is None or not arguments.case_name:
+            parser.error("必須指定 --database，或同時指定 --root-path 與 --case-name")
+        if (Path(arguments.case_name).name != arguments.case_name
+                or arguments.case_name in {".", ".."}):
+            parser.error("case-name 必須是單一案例目錄名稱")
+        case_directory = arguments.root_path.expanduser() / arguments.case_name
+        database = case_directory / f"{arguments.case_name}.db"
     output = (
         arguments.output.expanduser()
         if arguments.output is not None

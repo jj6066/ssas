@@ -31,12 +31,6 @@ from typing import Iterator, Sequence
 EARTH_RADIUS_METERS = 6_378_137.0
 WGS84_FLATTENING = 1.0 / 298.257223563
 DEFAULT_GRID_CENTIMETERS = 3
-DEFAULT_CONFIG = Path(__file__).with_name("ini.json")
-DEFAULT_DATA_DIR = Path("/home/eric/data/trans/ShixianRoadSection")
-DEFAULT_DATABASE = DEFAULT_DATA_DIR / "ShixianRoadSection.db"
-DEFAULT_VIDEO = Path("/home/eric/data/videos/ShixianRoadSection.mp4")
-DEFAULT_ROOT_PATH = DEFAULT_DATA_DIR.parent
-DEFAULT_CASE_NAME = DEFAULT_DATA_DIR.name
 
 Point = tuple[float, float]
 Matrix3 = list[list[float]]
@@ -85,7 +79,7 @@ class GeoConfig:
         return self.root_path / "videos" / f"{self.casename}.mp4"
 
 
-def load_ini(path: str | Path = DEFAULT_CONFIG) -> GeoConfig:
+def load_ini(path: str | Path) -> GeoConfig:
     """Load and validate one fixed-camera road configuration."""
     config_path = Path(path).expanduser()
     try:
@@ -1561,7 +1555,7 @@ def _build_parser() -> argparse.ArgumentParser:
         "--stable-from-frame",
         type=int,
         default=1,
-        help="從此幀開始套用相機 registration；songshan13 為 1",
+        help="從此幀開始套用相機 registration",
     )
     parser.add_argument("--aerial-video-max-frames", type=int)
     parser.add_argument("--aerial-video-codec", default="mp4v")

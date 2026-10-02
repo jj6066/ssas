@@ -51,6 +51,8 @@ class RunContext:
     grid_meters: float
     calibration_grid_width: int
     calibration_grid_height: int
+    casename: str
+    data_root: Path
 
 
 @dataclass(frozen=True)
@@ -166,7 +168,7 @@ def load_source(
                    site.road_type, video.fps, video.frame_count,
                    calibration.grid_meters, calibration.aerial_grid_width,
                    calibration.aerial_grid_height,
-                   run.status,
+                   run.status, site.casename,
                    (
                        SELECT stage.status
                        FROM core.run_stage AS stage
@@ -197,6 +199,7 @@ def load_source(
             grid_width,
             grid_height,
             run_status,
+            casename,
             verify_status,
         ) = row
         if run_status != "processing":
@@ -207,10 +210,19 @@ def load_source(
             raise ValueError(
                 f"目前程式只處理 road_section，site.road_type={site_context!r}"
             )
+        if not casename or Path(casename).name != casename or casename in {".", ".."}:
+            raise ValueError(f"site.casename 無效: {casename!r}")
         if not fps or float(fps) <= 0 or not frame_count or int(frame_count) <= 0:
             raise ValueError("影片 FPS 或 frame_count 無效")
         if not grid_meters or float(grid_meters) <= 0:
             raise ValueError("calibration.grid_meters 無效")
+        root_row = connection.execute(
+            """SELECT config_value #>> '{}' FROM public._systeminfo
+               WHERE config_key='root_path'"""
+        ).fetchone()
+        if not root_row or not root_row[0] or not str(root_row[0]).strip():
+            raise ValueError("_systeminfo 缺少 root_path 設定")
+        data_root = Path(root_row[0]).expanduser().resolve()
 
         records = connection.execute(
             """
@@ -257,6 +269,8 @@ def load_source(
             grid_meters=float(grid_meters),
             calibration_grid_width=int(grid_width or 0),
             calibration_grid_height=int(grid_height or 0),
+            casename=str(casename),
+            data_root=data_root,
         ),
         samples,
     )
@@ -1069,7 +1083,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--network", type=Path, required=True)
     parser.add_argument("--gui-settings", type=Path, required=True)
     parser.add_argument("--output-dir", type=Path, required=True)
-    parser.add_argument("--case-name", default="songshan13")
+    parser.add_argument("--case-name", help="輸出檔名前綴；預設讀取 Run 所屬 Site 的 casename")
     parser.add_argument("--down-edge", default="down")
     parser.add_argument("--up-edge", default="up")
     parser.add_argument("--direction-threshold", type=float, default=1.0)
@@ -1109,6 +1123,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         context, source_samples = load_source(
             arguments.postgres_dsn, arguments.run_id, password=password
         )
+        case_name = arguments.case_name if arguments.case_name is not None else context.casename
+        if not case_name or Path(case_name).name != case_name or case_name in {".", ".."}:
+            raise ValueError(f"case-name 無效: {case_name!r}")
         bounds = network_bounds(arguments.network)
         network_height_m = bounds[3] - bounds[1]
         if abs(bounds[1]) > 1e-6:
@@ -1172,7 +1189,6 @@ def main(argv: Sequence[str] | None = None) -> int:
             f".{arguments.output_dir.name}.partial-{uuid4().hex}"
         )
         staging.mkdir()
-        case_name = arguments.case_name
         network_output = staging / f"{case_name}.net.xml"
         gui_output = staging / f"{case_name}.gui.xml"
         trajectory_output = staging / f"{case_name}.fcd.xml"
@@ -1300,7 +1316,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             },
         }
         write_json(summary_output, summary)
-        pre_manifest = artifact_rows(staging, Path("/home/eric/data"))
+        pre_manifest = artifact_rows(staging, context.data_root)
         manifest = {
             "schema_version": "sumo-road-section-run/v1",
             "run_id": str(context.run_id),
@@ -1319,7 +1335,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         os.replace(staging, arguments.output_dir)
         staging = None
 
-        artifacts = artifact_rows(arguments.output_dir, Path("/home/eric/data"))
+        artifacts = artifact_rows(arguments.output_dir, context.data_root)
         finish_analysis(
             arguments.postgres_dsn,
             context,
@@ -1359,7 +1375,7 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     print(f"完成 SUMO run: {sumo_run_id}")
     print(f"輸出目錄: {arguments.output_dir}")
-    print(f"SUMO 設定: {arguments.output_dir / (arguments.case_name + '.replay.sumocfg')}")
+    print(f"SUMO 設定: {arguments.output_dir / (case_name + '.replay.sumocfg')}")
     print(f"kinematics={len(kinematics)}，safety={len(safety)}")
     return 0
 

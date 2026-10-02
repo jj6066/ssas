@@ -386,13 +386,6 @@ def replay(
     added_count = 0
     removed_count = 0
     try:
-        if gui:
-            try:
-                traci.gui.setBoundary("View #0", -2.0, -2.0, 29.5, 77.5)
-                traci.gui.setSchema("View #0", "songshan13_ids")
-            except traci.TraCIException:
-                pass
-
         for step_index, timestep in enumerate(timesteps):
             states = {state.vehicle_id: state for state in timestep.vehicles}
             target_ids = set(states)

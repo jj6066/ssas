@@ -1,6 +1,9 @@
 import math
 from pathlib import Path
 import xml.etree.ElementTree as ET
+from types import SimpleNamespace
+from unittest.mock import MagicMock, patch
+from uuid import uuid4
 
 from sumo_road_section import (
     numeric_vehicle_id,
@@ -8,7 +11,30 @@ from sumo_road_section import (
     write_replay_script,
     write_sumocfg,
     write_vtypes,
+    load_source,
+    build_parser,
 )
+
+
+def test_sumo_case_name_comes_from_run_site_instead_of_a_default():
+    run_id = uuid4()
+    context_row = (uuid4(),uuid4(),uuid4(),"road_section",8.0,32,0.05,
+                   600,1400,"processing","another_section","succeeded")
+    sample_row = (1,0,2,3.0,7.0,"detected",1.0)
+    connection = MagicMock()
+    connection.execute.side_effect = [SimpleNamespace(fetchone=lambda: context_row),
+                                     SimpleNamespace(fetchone=lambda: ("/another/data",)),
+                                     SimpleNamespace(fetchall=lambda: [sample_row])]
+    database = MagicMock()
+    database.__enter__.return_value = connection
+    with patch("sumo_road_section.connect_postgres",return_value=database):
+        context, samples = load_source("test",run_id,password=None)
+    assert context.casename == "another_section"
+    assert context.data_root == Path("/another/data")
+    assert samples[0].vehicle_id == 1
+    args = build_parser().parse_args(["--run-id",str(run_id),"--network","net.xml",
+                                     "--gui-settings","gui.xml","--output-dir","out"])
+    assert args.case_name is None
 
 
 def test_road_following_metrics_match_sumo_ssm_formulas():

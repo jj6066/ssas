@@ -21,8 +21,6 @@ os.environ.setdefault("YOLO_CONFIG_DIR", "/tmp/ultralytics-config")
 from ultralytics import YOLO  # noqa: E402
 
 
-DEFAULT_VIDEO = Path("/home/eric/data/videos/songshan12.mp4")
-DEFAULT_DATA_ROOT = Path("/home/eric/data/trans")
 DEFAULT_MODEL = "yolo26m.pt"
 DEFAULT_TRACKER = str(Path(__file__).with_name("road_bytetrack.yaml"))
 COCO_CLASS_NAMES = {
@@ -46,9 +44,9 @@ def default_output_path(video: Path) -> Path:
     return video.with_name(f"{video.stem}2{video.suffix}")
 
 
-def default_database_path(video: Path) -> Path:
+def default_database_path(video: Path, data_root: Path) -> Path:
     case_name = video.stem
-    return DEFAULT_DATA_ROOT / case_name / f"{case_name}.db"
+    return data_root / case_name / f"{case_name}.db"
 
 
 def load_road_mask(database: Path, width: int, height: int) -> tuple[np.ndarray, int]:
@@ -327,13 +325,16 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description="以 YOLO26m 追蹤影片中的 person、car、motorcycle"
     )
-    parser.add_argument("video", nargs="?", type=Path, default=DEFAULT_VIDEO)
+    parser.add_argument("video", type=Path, help="本次要追蹤的來源影片，必須明確指定")
     parser.add_argument("--output", type=Path, help="預設為輸入檔名後加 2")
-    parser.add_argument(
+    database_source = parser.add_mutually_exclusive_group(required=True)
+    database_source.add_argument(
         "--database",
         type=Path,
-        help="路段 SQLite；預設依影片名稱從 /home/eric/data/trans 自動尋找",
+        help="本次路段的 SQLite 資料庫",
     )
+    database_source.add_argument("--data-root", type=Path,
+                                 help="明確指定案例資料根目錄，依來源影片名稱尋找 SQLite")
     parser.add_argument("--model", default=DEFAULT_MODEL)
     parser.add_argument("--tracker", default=DEFAULT_TRACKER)
     parser.add_argument("--conf", type=float, default=0.25)
@@ -361,7 +362,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     database = (
         arguments.database.expanduser()
         if arguments.database is not None
-        else default_database_path(video)
+        else default_database_path(video, arguments.data_root.expanduser())
     )
     device = arguments.device or ("0" if torch.cuda.is_available() else "cpu")
 
