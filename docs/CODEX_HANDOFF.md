@@ -1,5 +1,870 @@
 # AI-SSAS Codex handoff
 
+## Daily record — 2026-10-04（ai-system1 校正 Worker 部署）
+
+### Status
+
+`ai-system1`（118.163.207.42）的 `ssas-calibration-worker.service` 已安裝、enabled 且 active/running。初次啟動使用 API DSN 時，Worker 因資料庫角色無法使用 `core` schema 而失敗。依使用者指定，已為此服務單獨設定 PostgreSQL `postgres` DSN，密碼存於 root-only 環境檔；重啟後服務穩定運行，最近日誌沒有錯誤。登入 API 502 已透過 earth Conda runtime 修復。儀表板 `/api/sites` 曾因 `ssas_api` 缺少 core/storage/iam 權限而 500；依使用者同意，migration 004、005 和 `iam.workspace_member` SELECT grant 已套用。以 API 的 `ssas_api` DSN 執行相同 site-summary SQL 成功。地點校正與 project-results 500 經日誌確認分別缺少 `core.calibration_job` 與 `core.analysis_job` 的 SELECT；依使用者明確同意，已授予 `ssas_api` 這兩表的 SELECT，並以該角色成功執行兩表讀取查詢。尚待使用者重新載入頁面確認端到端請求。
+
+### Previous-day carry-over
+
+遠端 `/var/www/ssas` 已有校正 Worker 程式、服務範本及 earth Conda 執行環境；缺少的是 systemd unit。遠端 API 與 analysis Worker 使用既有環境檔，本次未讀取或輸出其中的秘密。服務範本執行時需填入 runtime user/group/home，並使用既有 `eric` 帳號及 `/home/eric` 路徑。
+
+### Today's objective
+
+在 `ai-system1` 安裝並啟用校正 Worker，確認 systemd 能載入服務及 Worker 能讀取其工作佇列。
+
+### Completed work
+
+- 透過 SSH 登入 `ai-system1`，確認目標主機、程式路徑、Conda Python 與服務範本存在。
+- 將範本中的 runtime placeholders 渲染為遠端 `eric` 帳號及 `/home/eric`，並通過 `systemd-analyze verify`。
+- 安裝 `/etc/systemd/system/ssas-calibration-worker.service`，執行 `daemon-reload`，並 enable。
+- 曾啟動 Worker；API DSN 回報 `permission denied for schema core`。依使用者指定的 DB 身份建立 `/etc/ssas/ssas-calibration-worker.env`，權限為 `0600 root:root`，並加上 systemd drop-in 引用該環境檔；使用此 DSN 重啟後 Worker active/running。
+- 登入 502 的原因是 API 每次啟動都 SIGSEGV。API venv Python 匯入 `_ctypes` 時報 `undefined symbol: _PyErr_SetLocaleString`，而 earth Python 可成功匯入相同 API 模組。經使用者明確同意，在遠端新增 `/etc/systemd/system/ssas-api.service.d/10-earth-runtime.conf`，只覆寫 API ExecStart 為 earth Python 的 `-m uvicorn`，重啟 API。
+
+### Code/data/service changes
+
+只在遠端 `ai-system1` 安裝 calibration Worker systemd unit、enable，新增此服務專用的 root-only PostgreSQL DSN 環境檔與 systemd drop-in；另依使用者明確同意，新增 API earth-runtime systemd drop-in 並重啟 API。依使用者同意，套用 migration 004、005、授予 `iam.workspace_member` SELECT，並授予 `ssas_api` 對 `core.calibration_job`、`core.analysis_job` 的 SELECT；沒有修改這兩表資料或授予寫入權限。未修改應用程式碼、analysis Worker 或 frontend。遠端 repository 原有未追蹤 `package-lock.json` 保留未動。秘密值不記入筆記。
+
+### Verification evidence
+
+遠端 `systemd-analyze verify ssas-api.service` 通過，只有與本次 unit 無關的 AnyDesk `/var/run` 路徑警告。Calibration Worker 顯示 active/running、enabled，執行 earth Conda Python；其 DSN 檔確認為 `0600 root:root`，最近日誌無資料庫權限錯誤。API 顯示 active/running、`ExecMainStatus=0`；`GET http://127.0.0.1:8000/api/health` 回 200，`GET /api/auth/providers` 回 200；以本機 Nginx HTTPS 轉發的 `/api/health` 也回 200。API 新日誌顯示兩個 Uvicorn worker startup complete。未用真實帳號密碼執行登入 POST。
+
+### Known issues and risks
+
+Worker 目前使用使用者指定的 PostgreSQL `postgres` 帳號；啟動後未觀察到新的 calibration job claim，因此本次只驗證服務和資料庫輪詢啟動，尚未端到端處理實際校正工作。API venv 的 `_ctypes` 符號錯誤已透過 earth runtime drop-in 修復；API health、auth providers 均回 200，使用者已成功登入。依使用者先後同意，已執行 `004_sites_api.sql` 和 `005_calibration_reference_upload.sql`，並授予 `ssas_api` 對 `iam.workspace_member` 的 SELECT。確認 core、storage、iam site-summary 權限為 true；以 API 設定中的 `ssas_api` DSN 執行 `SITE_SUMMARY_SQL` 成功（測試 UUID 無 membership，回傳 0 rows，重點為 SQL 和所有 relation ACL 通過）。對 `core.calibration_job`、`core.analysis_job` 僅授予 SELECT 後，`has_table_privilege` 顯示兩者 SELECT=true；以 `ssas_api` 執行兩表 `SELECT count(*)` 均成功。沒有授予 INSERT/UPDATE，也沒有修改表資料。Migration 006 含非冪等 CREATE TABLE，因此沒有重跑整份 migration；只執行使用者核准的精確 GRANT。頁面端到端確認待使用者重新載入。
+
+### Next ordered tasks
+
+1. 請使用者重新載入地點校正與 project-results 頁面確認 500 是否排除；若仍失敗，讀取新 API 日誌定位下一個缺少的 relation 權限或錯誤。
+2. 後續觀察 `ssas-calibration-worker.service` 正常輪詢；有使用者提交的 calibration job 時，核對 claim/heartbeat 與輸出發布。
+
+### Restrictions for the next session
+
+遠端 Worker 與 API 目前皆 enabled 且 active。Worker 專用密碼環境檔保持 `0600 root:root`，不得讀出或記錄密碼。API earth-runtime 使用 systemd drop-in `/etc/systemd/system/ssas-api.service.d/10-earth-runtime.conf`。Migration 004/005 與 `iam.workspace_member`、`core.calibration_job`、`core.analysis_job` SELECT grants 已依使用者明確同意套用；後兩表不得因此擴大為寫入權限。不要重啟 API 或 analysis Worker 來處理 calibration Worker。
+
+## Daily record — 2026-10-04（通用運行空間平均速度開始實作）
+
+### Status
+
+使用者澄清目標是通用「運行空間平均速度」算法，不是世賢路專案修補，
+並明確授權開始修改。已新增可配置的純計算核心，且交通分析讀取母體
+改成已合併 `flag > 0`。依使用者最新澄清，手動重算工具也更新 current
+Traffic 結果的有效交通量、同母體有效軌跡旅行時間與可用時的平均延誤；
+前端來源只改相關標籤/欄位。尚未實際套用資料庫或部署。完整入口到出口
+旅行時間與首末有效物理觀測跨度分開；延誤需 Run 明確自由流速度。
+
+### Previous-day carry-over
+
+先前留下的設計筆記把本次算法綁定世賢路案例，並記錄完整入口/出口速度
+因無完整穿越而缺值、參數及人工影片核對尚未完成。本次依使用者澄清，將
+算法範圍改為可由各 Run 明確配置的通用功能；世賢路與松山路只用於唯讀
+盤點，沒有沿用舊 Run ID 當程式預設。`docs/traffic-running-space-mean-speed-algorithm.md`
+已補上目前實作與未完成項。原有未提交交接內容和未追蹤算法文件均予保留。
+
+### Today's objective
+
+完成通用運行空間平均速度手動重算流程，依有效軌跡母體計算交通量與時間指標。
+不修改 `track_oc.py`、`verify.py` 或無關分析程式；前端只改使用者要求的
+交通指標呈現來源，不建置、不部署。
+
+### Completed work
+
+- 新增 `aerialdata/running_space_mean_speed.py`：要求呼叫端提供六項參數，
+  對物理時間上的 XY 位置作局部線性速度估計，分段處理大觀測間隔，以停走
+  確認狀態機區分 RUN/STOP/UNKNOWN，依方向 Y 淨推進至少四分之一整段路長
+  篩選軌跡，並按 RUN XY 路程總和 / RUN 秒數總和計算 km/h。
+- `aerialdata/traffic_analysis.py` 讀取母體條件由 `flag>=0` 改為 `flag>0`。
+- 新增 `tests/test_running_space_mean_speed.py`，涵蓋參數缺漏、兩車 pooled
+  速度 24 km/h、斜向路徑 10 m、四分之一邊界及長間隔列未知。
+- 新增手動執行的 `tests/recalculate_running_space_mean_speed.py`：以 `--user`、
+  `--sitename`、`--projectname` 動態選取該 Project 最新 Run，無須輸入 Run ID。
+  四項停走預設為 0.8 m/s、3.0 s、1.5 m/s、2.0 s；W 預設為有效物理取樣
+  間隔中位數的 3 倍，G 為 1.5 倍。預設只預覽；`--apply` 才更新該 Run 的
+  traffic current v1 整體速度摘要及逐車運行速度欄位。
+- 將算法專題文件改為通用 Site/影片/Run 範圍並更新實作狀態。
+- 修正手動重算 CLI 將 `--user`、`--sitename`、`--projectname` 錯讀為不同
+  Namespace 屬性的錯誤；三個參數現在正確傳入資料庫選取函式。
+- 使用者執行 `--apply` 時，預設資料庫角色因缺少 UPDATE 權限而停止，未寫入。
+  migration 034 已明確顯示 `ssas_api` 原本只獲 `analysis.traffic_analysis_run`
+  的 SELECT 權限，本次未撤銷任何權限。程式的授權檢查已收窄至實際更新的
+  車輛摘要 4 欄及 Traffic 結果 2 欄；唯讀查詢確認這 6 欄目前都沒有 UPDATE。
+- 依使用者澄清，人工重算的資料庫連線應以 PostgreSQL `postgres` 維護帳號執行，
+  不是沿用 `ssas_api`。程式現在重用 API 的 host/database 設定，但預設切換為
+  `postgres`；密碼由 `.pgpass`、`PGPASSWORD` 或互動隱藏提示提供，不保存於程式。
+- 使用者確認 direction=0 入口 LB-RB、出口 LT-RT，且 YOLO 不必恰好在兩線偵測；
+  合併軌跡方向性 Y 進度至少達路長 1/4 即為有效交通量。旅行時間及平均延誤
+  使用同一合格軌跡母體。延誤從 Run 已存自由流速度或明確 CLI 參數計算；未設定則 NULL。
+- 重算工具 `--apply` 原位更新 current `version=1` Traffic 結果及逐車摘要，不新增版本。
+  前端來源只將交通量標成「有效交通量」並呈現相同母體的時間指標；未改 `frontend/dist`，
+  未 build/deploy。
+
+### Code/data/service changes
+
+修改/新增僅限 `aerialdata/running_space_mean_speed.py`、
+`aerialdata/traffic_analysis.py`、`tests/test_running_space_mean_speed.py`、
+`tests/recalculate_running_space_mean_speed.py`、`tests/README.md`、
+`docs/traffic-running-space-mean-speed-algorithm.md`、
+`frontend/src/components/sites/project/TrafficAnalysis.jsx` 和本交接筆記。
+`track_oc.py`、`verify.py`、`full_analysis.py`、API、schema、`frontend/dist`、資料庫結果、
+服務及部署均未更動。未使用或保存對話提供的密碼。
+
+### Verification evidence
+
+執行：
+`/home/eric/anaconda3/envs/earth/bin/python -m pytest -q tests/test_running_space_mean_speed.py tests/test_traffic_analysis.py`
+結果 18 passed。唯讀檢查目前兩個 `qa_required` Run 的 `processing_run.parameters`
+沒有新算法參數；現有交通幾何的停走設定也未提供本算法完整六參數。舊結果
+仍是既有 methodology v2，不能當作新算法輸出。新增重算程式通過 `py_compile`
+及 `--help`，並用使用者提供的松山路參數執行唯讀預覽：匹配來源檔
+`songshan13.mp4` / Project `songshan13-564d4060`，current Run
+`8cc812a5-b91a-44d1-96b0-aa9d340e07c8`，457 輛合併車，444 輛符合資格，13 輛
+排除； pooled 運行空間平均速度 22.7681356 km/h，使用取樣間隔中位數
+0.2666865 秒、平滑窗 0.8000595 秒、最大觀測間隔 0.4000298 秒。預覽只讀，
+首次預覽未寫 PostgreSQL。手動 CLI 首次回報 `AttributeError`；定位為
+argparse 參數屬性名稱不一致並已修正。唯讀預覽通過，聚焦測試 18 passed。
+之後使用者嘗試 `--apply`，在任何 UPDATE 前因當時連線角色為 `ssas_api` 而停止；
+確認沒有寫入。新增有效時間/延誤的唯讀預覽曾以松山路 current Run 得到 444 條
+有效軌跡、平均首末觀測跨度 26.7035 秒、P85 81.2194 秒；自由流速度為 NULL，
+故延誤不可用。前一版運行速度預覽為 22.7681 km/h。這些預覽均未寫資料庫。
+目前程式改以 `postgres` 預設連線，尚未用該維護連線重跑套用；若沒有 `.pgpass`
+或 `PGPASSWORD`，會於執行時隱藏提示密碼。完成本次程式修改後再執行手動 CLI
+預覽，連線階段回報本機 API 資料庫設定不可讀；沒有發出 SQL 寫入，也沒有更新
+資料庫。不可改用 sudo 或手動讀取/載入 service secrets 繞過限制。
+
+### Known issues and risks
+
+- 新模組尚未接入 `build_analysis` 或分析 Worker；手動重算工具不更新 traffic
+  interval summary，因此分時交通量仍沿用既有值。
+- 六項參數的每 Run 儲存/傳入來源尚未完成；不得採用歷史候選值或新增預設。
+- 目前松山路 Run 的 `free_flow_speed_kmh` 為 NULL，因此其平均延誤尚無法計算；
+  不得恢復前端曾寫死的 50 km/h / 55 m。
+- 新模組雖有解析測試，尚需核實品質欄位與實際影片中的停車、爬行、換道、
+  起步及中斷片段。需要補齊分時/分方向彙總、pipeline audit 和可執行 API test。
+- `flag>0` 改動影響現有 traffic 其他彙總母體，須在後續聚焦回歸中確認。
+- 套用使用 `postgres` 維護帳號；驗證帳號連線前不要把密碼放入命令、原始碼、
+  交接筆記或輸出。程式會優先使用 `.pgpass` / `PGPASSWORD`，否則互動提示輸入。
+
+### Next ordered tasks
+
+1. 檢視新計算核心的未知間隔、重複時間與品質失敗處理，補上解析測試。
+2. 確認通用參數應存於 Run 的哪個既有可配置載體；若需新增 API 行為，維持
+   backend-only 並新增符合 `tests/api_client.py` / `api_test_runtime.py` 規定的
+   可執行 HTTP test 程式。
+3. 用 `--user`、`--sitename`、`--projectname` 執行目前版本預覽，核對目標 Run、
+   有效交通量、旅行時間與自由流基準；使用者已授權 `--apply`，再以 `postgres`
+   維護連線原位更新 current 結果並讀回核對。
+4. 若需正式分方向/分時結果，先補 interval 計算與一致性檢查，再接 Pipeline.audit；
+   不跑追蹤、verify、kinematics 或安全分析。
+5. 以人工核對片段確認參數適配，完成後記錄實際結果、參數、測試與限制。
+
+### Restrictions for the next session
+
+不修改 `track_oc.py`、`verify.py`、前端其他區域或與分析無關的程式；不得建置
+或部署前端。不得硬編碼 Site、
+Run、影片、ID、校正比例或新停走參數。保留 `flag > 0`、既有合併身份、物理時間
+及原始錨點。未完成實資料 QA 與回寫前檢查，不重算/發布。絕不把密碼寫進
+命令、程式、筆記或輸出。
+
+## Daily record — 2026-10-02 (速度指標比較與定義澄清；本對話筆記)
+
+### Status
+
+使用者要求「做筆記」。本次只記錄討論，不代表同意更換主要指標、實作、重算或部署。
+本對話先建議每車等權平均，經使用者引用 Gemini 比較 SMS/TMS 後，修正為：
+若評估指定路段的通行效率與壅塞，包含停等的空間平均旅行速度較符合目的。
+這是本對話的建議，並未取代下方另一份已記錄的「有效觀測軌跡運行速度」待審算法；
+下一次實作前須明確區分完整路段旅行速度與部分觀測軌跡運行速度。
+
+### Previous-day carry-over
+
+先前完成產品型錄與 120 秒示範影片；本站刪除問題的 UUID 與校正來源 Artifact
+依賴順序已由既有紀錄記載修復。世賢路目前速度 0、急加速 938、急減速 0 的
+合理性問題仍待處理。既有診斷指出速度母體因無完整參考線通行而為空，NULL 被
+前端轉成 0；加速度量值被當成有正負號的縱向加速度，且衍生量異常值仍被納入。
+下方已有觀測軌跡、連續性、平滑與停等狀態機的算法提案，尚非已完成實作。
+
+### Today's objective
+
+釐清「平均車速」「空間平均速度」「平均運行速度」的物理意義，以及先前回答的修正。
+
+### Completed work
+
+1. 空間平均旅行速度：在明確路段、方向與分析期間內，以相同通行母體的總行駛距離
+   除以總旅行時間；包含停等。對相同長度的完整通行，等於路段長度除以平均旅行時間。
+2. 平均運行速度：扣除停等，描述移動期間速度。不能僅因英文 SMS 就推論必須扣停等。
+   如採下方觀測軌跡算法，RUN 距離與 RUN 時間必須配對；不能把未知間隔當停車或運行。
+3. 每車等權平均：先算每車有效觀測距離／對應時間，再取算術平均。
+   這不自動等於定點量測通過車輛瞬時速度的 TMS，先前回答應避免混稱。
+4. Gemini 的相同 1 公里、50 與 100 km/h 例子：算術平均 75 km/h；
+   空間平均 2/(1/50+1/100)=66.67 km/h，計算正確。
+   合理性來自符合路段旅行時間，而非數字較低就較科學。
+5. 本對話建議：若目的為路段整體通行效率，主要呈現「路段平均旅行速度
+   （空間平均，含停等）」，輔助呈現「平均運行速度（不含停等）」。使用者尚未
+   指示採納或實作；另一筆記保留運行速度名稱與部分軌跡算法的討論須一併核對。
+6. q=k*v 須使用一致空間、時間與母體的流量、密度及速度；不能將扣除停等的
+   運行速度直接代入包含停等車輛的整體密度，或混用不同方向／路段的觀測母體。
+
+### Code/data/service changes
+
+只新增本筆記。未修改前後端、資料庫、設定、服務、分析結果、型錄或影片。
+
+### Verification evidence
+
+本次討論查閱 FHWA 官方資料：
+- https://www.fhwa.dot.gov/ohim/tvtw/natmec/00020.pdf
+- https://www.fhwa.dot.gov/ohim/handbook/chap1.pdf
+手冊區分包含停等的旅行速度與排除停止延滯的運行速度；無停等時兩者相同。
+本筆記未執行程式測試、重算或新增現場量測。
+
+### Known issues and risks
+
+「平均車速」未附定義容易混淆每車等權、定點時間平均與距離／時間加權。
+部分觀測軌跡統計不能直接宣稱是完整指定路段的旅行速度。無效／遺失時間不是停等。
+目前顯示 0 的缺值問題與指標選擇是不同問題；無有效母體應回傳缺值與原因，
+真正有效觀測到零位移且時間為正，才可按所選定義判定為實測零速度。
+938／0 的加減速問題仍未修復。
+
+### Next ordered tasks
+
+1. 續作時核對本比較筆記與下方觀測軌跡算法，確認使用者最終要呈現的主要指標、
+   母體、路段／方向範圍，以及是否包含停等；不可把助手建議當作使用者批准。
+2. 取得相應實作指示後，按已確認定義處理計算、缺值與結果說明。
+3. 加減速正負號與異常值處理另依使用者明確指示進行。
+
+### Restrictions for the next session
+
+保留目前停止實作／先討論的狀態。本次「做筆記」只授權文件紀錄。
+遵守既有 backend-only、前端修改須特定新指示、禁止未批准硬編碼與
+現行結果交易式替換規則；不得據此自行改門檻、重算、改服務或發布。
+
+
+## Daily record — 2026-10-02（工作日結束：運行速度算法、回歸檢查與明日交接）
+
+### Status
+
+依使用者後續指示，完整算法已獨立整理至
+[運行空間平均速度算法與驗證規格](traffic-running-space-mean-speed-algorithm.md)。
+**後續算法修訂以該文件為入口；下方詳記保留為當時的歷史快照，不另行維護第二套算法。**
+本次只新增專題文件與交接連結，計算程式、資料與服務均未改動。
+
+**今天只完成筆記；使用者指示「明天再做」。停止計算程式修改、重算與部署，
+不設定自動執行。明日恢復本次世賢路運行速度修正時，以本節為接手入口。**
+
+本節整併今天多輪算法討論，取代先前置頂的英文算法草稿。更下方的歷史記錄
+用於查證，不得用舊候選參數或舊結論覆蓋本節的狀態。筆記不是驗證證據：
+下一次工作必須先把規則轉成獨立可核對的測試，再修改程式。
+
+同一本筆記另新增「速度指標比較與定義澄清；本對話筆記」一節，記錄另一段
+討論建議含停等的旅行速度作主要指標，但該節也註明使用者尚未指示採納。
+保留該節原文；不得將它的未採納建議當成本次「保留運行空間平均速度」
+決定已被撤銷。本次仍須區分運行速度與旅行速度，恢復時核對使用者當前
+指示，不能只憑頁頂位置選擇算法。
+
+
+目前沒有完成運行速度修正、停走狀態機、回歸檢查或新的 traffic API 測試程式。
+今天只修改 docs/CODEX_HANDOFF.md。先前試寫的校正邊界 helper 已全部撤回，
+計算 source 沒有保留那段未完成的修改。今天未寫入計算結果、修改 schema、
+改動服務、前臺或影片資料。
+
+**使用者已明確決定：**
+
+| 項目 | 決定 |
+|---|---|
+| 後續車輛識別 | 使用已合併的 flag；運行計算母體為 flag > 0 |
+| YOLO ID | 不再用於分車、重新合併或觸發停走狀態切換 |
+| direction=0 | 入口 LBE–RBE，出口 LTE–RTE；Y 遞減 |
+| direction=1 | 入口 LTE–RTE，出口 LBE–RBE；Y 遞增 |
+| 有效軌跡規則 | 合併後的縱向 Y 推進小於整段路長 1/4，為 flag=-1 |
+| 部分軌跡 | 可能偵測時已在入口內、消失時還沒到出口；不能因此排除 |
+| 主指標名稱 | 保留「運行空間平均速度」 |
+| 影片差異 | 格距、實際觀測間隔、影像誤差與參數不能用單一影片數值代替 |
+| 硬編碼 | 新增硬編碼需使用者同意；地點、影片、ID、尺度與選定影格不作共用預設 |
+| 今日範圍 | 詳細整理筆記，明日再恢復工作 |
+
+**仍屬提案、不是已驗證或已部署的部分：**
+使用平滑 XY 路徑計算換車道距離；同一停走狀態機；未知時間的處理；
+行駛區間距離與時間相配的主公式；平滑算法選擇；最終六項參數；
+人工核對資料與回歸阻擋條件。實作時不得把助手的提案誤寫為使用者已核定數值。
+
+### Previous-day carry-over
+
+前一段開發處理 Site DELETE：migration 050 修正 UUID/text 比較，
+migration 051 修正校正 dataset 仍引用 Project/Run Artifact 的刪除順序。
+40 項聚焦測試與含校正依賴的實際 API/SQL 測試通過。這些測試完成不代表
+交通分析結果合理；本次不重做刪除、不新增還原或重試機制。
+
+本日查閱「嘉義市世賢路一段」的 ShixianRoadSection.mp4，發現：
+198 個有效合併車輛被完整入口/出口穿越條件全部排除，運行速度在資料庫是
+NULL，前臺將 NULL 轉成 0；另有急加速 938、急減速 0，原因涉及加速度
+幅值被當作帶正負號的縱向加速度，以及 outlier 仍標 derivative_valid。
+使用者要求先處理運行速度，後來停止實作改為討論；今天結束時只整理筆記。
+
+使用者指出原先曾約 21 km/h、現在顯示 0，認為反覆修改造成退步。
+已確認目前 0 的資料/顯示鏈，但尚未確認使用者所指 21 對應的影片、
+Run、來源與公式。歷史筆記有不同資料的 21.62 km/h 每車算術平均，
+也有約 20.0758 km/h 運行空間平均；不能直接當同一個結果比較。
+先追溯來源，不能以「重新算到 21」作驗收目標。
+
+### Today's objective
+
+形成明日可執行的交接：固定決策與未定事項、列出精確修改範圍、
+把算法分解為可驗證步驟、記錄數據證據與實際缺口，
+安排先建立參考答案、再修改、最後回寫與 API 核對的次序。
+
+### Completed work
+
+**一、目前確認的錯誤鏈**
+
+1. traffic_analysis.load_samples 讀取合併 flag 的 physical-time 觀測。
+2. build_analysis 卻把完整 entry->exit 穿越當作速度計算的必要條件。
+3. 此 Site 沒有 observation-window entry/exit 設定；即使使用校正邊界，
+   現有觀測也沒有同時抵達兩端的完整軌跡。
+4. reference_distance、travel_time 為 NULL，全部被記為
+   incomplete_reference_traversal；速度母體為零，彙總速度為 NULL。
+5. 前臺 TrafficAnalysis.jsx 的 Number(null) 轉成 0，顯示 0 km/h。
+6. full_analysis.Pipeline.audit 主要檢查階段完成、安全指標方法及檔案，
+   沒有攔住交通計算母體清空；所以 stage succeeded 不代表速度合理。
+
+因此先修正「部分有效軌跡的計算母體與距離/時間」，不是先調門檻企圖
+把速度調回 21。前臺 NULL 顯示也是已確認問題，但屬另外的前臺修改範圍。
+
+**二、算法輸入、方向與有效性**
+
+- 先經現有驗證/合併取得 flag；本次運行計算只使用 flag > 0。
+  不重跑 YOLO、不以 raw_track_id 分車、不自行重寫合併結果。
+- 使用每筆 physical_time_seconds、校正後 bottom_center_x_m/y_m、
+  persisted direction，以及同一 flag 的觀測/插補/品質來源。
+  原始 bottom_center 保留；平滑位置是計算衍生資料，不改原始 lineage。
+- 道路入口出口使用上表。direction=0 的有序 Y 推進是
+  startY-endY；direction=1 是 endY-startY。可信首末位置的取法沿用
+  現有驗證政策，不另外用逐幀 abs(deltaY) 把抖動累加成覆蓋距離。
+- Y 推進 < L/4 為無效；等於 L/4 可通過。X 變換車道不代替 Y 覆蓋。
+  此次讀取已算好的 flag；不能因速度樣本品質差就順便重新賦值 flag。
+- 校正程式 geocord 將上邊映成 y=0，下邊映成 (height-1)*grid_meters。
+  現有 verify 的路長卻使用 height*grid_meters，差一格。
+  這是明確記錄的共享規則差異，不在本次偷偷修改 verify 或重新篩車。
+- 缺少實際入口/出口穿越時間時，完整道路旅行時間仍未知。
+  實際觀測跨度不是完整入口到出口時間，不能把兩者放在同名欄位而不說明。
+  不推算首次偵測之前或最後偵測之後的路程/時間。
+
+**三、每支影片的參數與品質核對**
+
+下表只是歷史比較組，不是全站/全影片的設定：
+
+| 參數符號 | 意義 | 使用者原始候選 | 助手放寬提案 | 現在狀態 |
+|---|---|---:|---:|---|
+| v_stop | 停止速度上限 | 0.3 m/s | 0.8 m/s | 最終值未核定 |
+| tau_stop | 停止確認持續時間 | 1 s | 2 s | 最終值未核定 |
+| v_resume | 起步速度下限 | 0.5 m/s | 1.5 m/s | 最終值未核定 |
+| tau_resume | 起步確認持續時間 | 0.5 s | 1 s | 最終值未核定 |
+| W | 平滑時間窗 | 0.5 s | 1 s | 方法/最終值未核定 |
+| G | 相鄰可信觀測容許間隔 | 0.2 s | 此影片暫保留 0.2 s | 不可當各影片固定值 |
+
+參數基本約束是 v_stop < v_resume，持續時間、時間窗與 G 為正值；
+時間單位為物理秒，速度單位 m/s。最後顯示 km/h 才乘 3.6。
+
+每支影片先讀自己的 calibration、physical time basis 和當次觀測時間。
+量測正常有效 dt 的分布及可信靜止/爬行片段的平滑後速度，才評估參數。
+格距只代表座標解析度，不代表實際定位誤差；FPS 也不代替真實有效 dt。
+
+特別的退步風險：
+- 0.03 m、18 FPS 只屬目前已查的世賢路例子；一格原始幀間變動約
+  0.54 m/s 是量綱示例，不是各影片的誤差上限或門檻推導。
+- 歷史 songshan13 筆記記載 3.75 FPS。名義幀間隔約 0.267 s；
+  如果把 G=0.2 s 寫死，可能連正常相鄰觀測也全部當成中斷，再次造成
+  沒有可計算區間。仍要讀物理時間戳，不能只用名義 FPS 作最後判斷。
+- G 不適應正常採樣時，先報告配置不適用，不能輸出一份「成功但全部
+  未知」的結果，也不能悄悄自動加大 G 而跨越實際遮擋。
+- 速度門檻提高會把部分爬行納入停滯；確認時間延長會漏掉短停止；
+  平滑窗加長會改變邊界時刻；G 變大是允許更多區間內估算。
+  四種作用須分開驗證，不能一口氣調大後宣稱全部更正確。
+- 維持相同交通指標的物理意義；記錄每支影片的配置與定義。
+  不單憑影像噪聲無限制提高「停止」門檻。
+
+如何傳入/保存每影片參數尚需查核。現有 CLI、Run/job metadata、結果 parameters
+與 API 的 current observation-window 參數必須一致。既有 window 是
+Site/Calibration 範圍，不等於每影片設定。若現有載體不足，需要先報告
+新增 API/schema 的具體需求，不能在這五個程式之外默默擴大範圍。
+
+**四、連續觀測區間**
+
+每個 flag 按物理時間及影格來源排序，要求有限座標與嚴格遞增的時間。
+缺值、互相衝突的重複資料、品質失敗或不可靠跳點，記錄原因。
+
+- 相鄰可信觀測的 dt > G：在最後可信時間結束舊片段，間隙標未知；
+  下一筆可信觀測建立新片段。
+- 相鄰 dt <= G：在已核定的短間隔近似條件下，使用同一區間的線性插值；
+  不能跨品質失敗或缺值繼續積分。
+- 已有插補點仍須保留來源。插補不能把原本超過 G 的缺資料間隙掩飾
+  為連續的實測。這是同一 flag 內的品質核對，不用 YOLO ID 重分車。
+- 不可靠區間不自動計入 STOP 或 RUN；未知距離是不知道，不是已知零。
+- 未知原因分開記錄：真正缺資料、座標/估速品質失敗、或初始停走狀態
+  尚未能確認，不能全部籠統稱為遮擋。
+
+**五、平滑與停走狀態機提案**
+
+平滑 W 用秒，不固定成七點或某個 FPS 的樣本數。提案是：
+在同一連續片段、[t-W/2,t+W/2] 內，對 X(t)、Y(t) 做局部線性擬合，
+使用擬合位置與斜率 vx、vy，速度大小 v=sqrt(vx^2+vy^2)。
+這尚未人工驗證，也不是已同意改寫共享 physical_kinematics 的算法。
+邊界只用可觀測資料，標記截短窗；不能在缺資料外補觀測或平移時間戳。
+不同平滑方法需與參考片段比較後選定，不在 source 中默換。
+
+每個連續片段使用同一個 FSM 產生狀態及全部停走統計：
+
+| 已確認狀態 | 候選條件 | 確認結果 |
+|---|---|---|
+| RUN | v <= v_stop 持續 tau_stop | STOP，回溯到低速候選起點 |
+| STOP | v >= v_resume 持續 tau_resume | RUN，停止終點回溯到起步候選起點 |
+| RUN/STOP | v_stop < v < v_resume | 維持原已確認狀態 |
+| RUN/STOP | 候選條件中斷、未達持續時間 | 取消候選，維持原狀態 |
+
+- 持續時間使用 t_now-t_candidate_start，不使用樣本數乘固定幀間隔。
+- 候選須持續滿足自身門檻；中間帶會取消候選，但不推翻已確認狀態。
+- 成功確認後回填候選區間；停止不是從「確認時刻」才開始。
+- 短暫低速未確認時仍維持 RUN；短暫起步未確認時仍維持 STOP。
+  這是停走狀態的操作定義，不宣称 STOP 的每一時刻物理速度完全為零。
+- 擬採初始 UNKNOWN：達停止/起步確認後，回填對應候選起點。
+  中間帶初始狀態尚無歷史，維持未定，不偷偷假設已停或已走。
+  此初始政策也要測試：長時間爬行可能無法确認，須明列原因/覆蓋率。
+- 片段結束或中斷時，未確認候選不得補足持續時間；已有狀態按上述
+  原則保留到最後有效觀測，下一片段重置候選與狀態。
+- 停止起點回溯到真正低速候選起點，只有第一筆就是該候選時才回溯
+  到第一筆。首次觀測已停的確認事件，標記停止起點不完整。
+- 已確認 STOP 到影片結束/消失，只計到最後有效時間，標記終點不完整。
+  起點/終點不完整只限縮可觀測時間，不加上看不到的部分。
+- 每個已確認 STOP 片段記一次，完整/不完整片段數分開報告。
+  中斷兩側的兩個停止片段不能宣稱是兩次真實開始停車，也不能自動合併。
+- stop-go 只計同一連續片段內已確認 STOP->RUN；停止後沒有確認起步，
+  不計 stop-go。事件數、停止秒數、運行秒數不得再各自用不同算法算。
+- 單憑速度或持續時長，不判斷紅燈、壅塞、路邊停車等原因。
+  現行 300 s 長停留自動視為非交通並排除的規則與這一點有衝突，
+  明日要報告並處理定義，不能無說明地照搬或偷偷刪除。
+
+**六、XY 路程與時間配對**
+
+先完成 FSM 的回填，再切分時間區間；不在每分鐘開始時重置狀態。
+
+在可信、連續片段內，平滑相鄰位置的路徑增量為：
+delta_d = hypot(x[k+1]-x[k], y[k+1]-y[k])。
+逐段累加才能保留斜向換車道與曲線路程。整條軌跡首末直線距離會漏掉
+中間行駛；Y 淨推進也不能直接代替這個距離。
+
+需要分割狀態/分時邊界時，只在可信短間隔內對位置與時間線性分割。
+停止抖動不是實際路程；不得新設未核定的距離死區，把所有低速移動抹掉。
+
+對每個 flag 定義：
+- T_span：首次到末次可定位觀測的物理時間跨度。
+- T_run：最終分類 RUN 的區間時間。
+- T_stop：最終分類 STOP 的區間時間。
+- T_unknown：上述跨度內無法使用/無法確認的時間。
+- D_run：與 T_run 完全相同區間的可信 XY 路程。
+- D_stop：STOP 區間內清理後的可信移動路程，獨立保存供爬行/品質核對。
+- D_known：D_run+D_stop；未知區間沒有估計路程。
+
+必須成立 T_span=T_run+T_stop+T_unknown（以浮點計算容差檢查）。
+不能直接 T_run=T_span-T_stop，否則未知又被當成行駛。
+D_run 也不能包括 T_unknown 的跨段直線或停止抖動。
+
+**七、擬採公式與口徑變更須說明**
+
+擬採主公式（km/h）：
+V_running = 3.6 * sum(D_run_i) / sum(T_run_i)。
+
+這是有效觀測軌跡的行駛期間聚合速度。名稱按使用者要求保留，
+说明需指出只代表可用的 RUN 區間；不是每車速度算術平均，也不是完整
+道路入口到出口速度。此公式與原来的整段 reference_distance/running_time
+不完全同一口徑；明日要先對照歷史來源與參考答案，不可以當作單純
+重構而靜默改定義。先前「總路程/運行時間」的 shorthand 已改為距離/
+時間取相同 RUN 區間，這是本日提案的明確化，尚未實作驗證。
+
+另可核對含停止的有效觀測旅行速度：
+V_observed_travel = 3.6 * sum(D_known_i) / sum(T_run_i+T_stop_i)。
+未知區間兩邊都排除，須附覆蓋率；不能標為已完整觀測的道路旅行速度。
+STOP 中若有可信低速爬行，D_stop 可以非零，所以兩個公式的分子不一定相同。
+
+全體、方向、車種與分時結果都先加總距離/時間再相除。
+跨時間桶時分配路程與秒數，不平均各桶平均速度。
+全體與各方向/各桶需使用同樣的資格和區間規則。
+
+沒有有效母體/分母為零 -> NULL，加 unavailable reason；
+不是「速度測得為零」。可信區間實際距離為零、分母為正的零速度，
+是另一種合法情況，不能一律攔住零。
+
+**八、明日預計修改範圍（今天都未修改）**
+
+| 程式 | 目的 |
+|---|---|
+| aerialdata/traffic_analysis.py | flag/部分軌跡母體、時間與 XY 距離、統一停走、未知區間、分組分時、回寫前驗證與必要讀回核對 |
+| aerialdata/full_analysis.py | 既有 Pipeline.audit 加入交通數值與母體稽核，不以階段完成替代合理性檢查 |
+| tests/test_traffic_analysis.py | 獨立解析答案及人工核對樣本的計算回歸 |
+| tests/test_full_analysis.py | 故意給錯誤交通結果，驗證流程會攔住 |
+| tests/api_traffic_analysis.py（新增，目前不存在） | username + 地點/專案選取的現有 API 請求與資料庫結果核對 |
+
+測試參考輸入/答案放 tests/ 下，為明確測試資料，不作 runtime 預設。
+配套更新 tests/README.md 和本筆記。不要提前建立無驗證的實作。
+
+目前預計沿用 backend/ssas_api/traffic_routes.py 的回傳格式。它現在以
+current observation-window 判定 stop_configuration，再與 result parameters 比較。
+若新參數來源不是 window，可能仍將停止顯示為未設定；實作前必須查清楚。
+發現需要 API/schema 調整就報告具體影響，取得該變更方向，不為了完成
+五檔計畫假裝 API 已相容，也不擅自擴大到前臺或共享 safety/kinematics。
+
+**九、將筆記變成能攔住退步的測試**
+
+先有獨立的輸入與預期答案，再讓新舊程式跑同一份資料。不得用受測程式
+產生自己的正確答案，不因測試失敗就同步改答案讓它通過。
+
+解析案例是測試值，不是實際 Site/影片的固定設定：
+
+| 案例 | 必須核對的答案/行為 |
+|---|---|
+| 100 m，運行 10 s，無停止 | 36 km/h |
+| 兩車各 100 m，運行 10/20 s | 聚合 24 km/h；不是算術平均 27 |
+| 兩車 100/50 m，運行 10/20 s | 聚合 18 km/h；不能套等距離調和平均 |
+| 局部路徑 (5,5)->(8,9)->(5,13) | 路徑長 10 m、Y 推進 8 m；不是首末距離 8 m |
+| 部分軌跡已達 L/4，未經兩端線 | 可納入觀測速度；完整道路旅行時間仍未知 |
+| Y 推進 L/4 以下、等於及以上 | 嚴格遵守 <1/4 無效，邊界不搞反 |
+| 10 s 低速開始、18 s 起步開始 | 確認後停止仍為 8 s，不用確認時刻相減 |
+| 低速/起步未達候選持續時間 | 不產生未確認的停止/起步轉換 |
+| 已停/已走時速度在中間帶 | 維持已確認狀態，不反覆切換 |
+| 首次已停、末次仍停 | 累計可觀測部分，標不完整，不補時段 |
+| dt>G 但表內填有插補 | 原始缺觀測段仍未知，不累加跨段路程 |
+| D_run=100 m、T_run=20 s、T_stop=8 s、未知4 s | 主速度18 km/h；T_span=32 s，未知不可當運行 |
+| 同一 flag 的不同 raw ID | 對停走狀態不產生身份切換效應 |
+| 跨分鐘的同一次停止 | 先全軌跡定狀態，再分桶；事件不重算 |
+| 無有效分母/合法零距離 | NULL 與真實 0 清楚區分 |
+| 不同校正/物理採樣頻率 | 依各自輸入與設定核對，不寫死 .03 m、18 FPS 或 G=.2 s |
+
+表中幾何、聚合與 FSM 的解析答案分別測試各層：幾何例的座標是已指定的
+可信位置；FSM 的 10/18 秒是已知候選起點，不是聲稱經任意平滑後都恰好
+在這兩秒轉換。端到端案例另核對平滑造成的位移/時刻偏差，不能把單層
+答案直接套入完整流程，也不能讓完整流程替自己生成預期答案。
+
+測試還要故意引入：全部 partial 被排除、m/s->km/h 忘乘 3.6、
+dt 用錯媒體時鐘、停走時間使用兩套算法、未知間隙算成行駛、
+或分時切割距離時間不一致。必須看到失敗，而不是只有正常例子通過。
+
+回歸基準保存資料來源/簽章、算法定义、影片參數、每 flag 的 D/T/資格/
+排除原因及總量。相同輸入/定義/參數應重現答案；任一項改變須列差異，
+不能把不同條件的 21 與新結果直接當作程式退步比較，也不能忽視真退步。
+
+真正回寫前，traffic_analysis 自己先验证母體、距離/時間與總量；
+不能只等最後 Pipeline.audit，因為目前它在 traffic 已保存之後才執行。
+已有可靠正距離、正運行時間的參考母體却得到 NULL/0，必須失敗。
+空母體也必須有可核對的原因，不能將除零變成成功的 0 km/h。
+
+沿用現有一次交易替換 current result、version=1；寫入後在同交易內核對
+儲存總量。失敗由既有交易保留之前的 current result，不建立新備份、
+歷史版本、重試或自製回存流程。
+
+### Code/data/service changes
+
+今天僅更新 docs/CODEX_HANDOFF.md 的最新交接節，整併前面草稿；
+其他來源、測試、API、schema、服務、前臺與影片檔均未修改。
+沒有執行 YOLO、重算交通結果、啟動 job 或進行部署。
+新的 tests/api_traffic_analysis.py 尚不存在，下面的操作計畫不能當已完成。
+
+### Verification evidence
+
+以下是本日先前的唯讀查詢證據，明日必須重新由名稱解析當前目標，
+不可把 ID 當固定值塞進程式：
+
+| 項目 | 已查資料 |
+|---|---|
+| Site | 嘉義市世賢路一段 |
+| 原始影片檔名 | ShixianRoadSection.mp4 |
+| casename | site-c12f14f7 |
+| Site ID | f5fd2b75-2ce3-4482-91db-d2a429e3c600 |
+| Project ID | dd8c071a-9841-4e74-b113-6aae058bdbd6 |
+| Current Run ID | 115bdb08-4b83-4e9d-9628-e9d47ad733a0 |
+| Calibration ID | fabb34f2-a98f-4c90-a874-b686d5ed7ea8 |
+| Physical kinematics ID | 6772f40a-40e2-4501-9934-0ad45fa65196 |
+| Current traffic result ID | ac26cf2d-8a75-4bae-b03f-788db4140a34 |
+| 道路型態 | road_section |
+| 影像/校正 | 18 FPS、778x2424、grid=0.03 m |
+| carlist | 55,576 筆；flag>0 共198車，direction=0 88車、direction=1 110車 |
+| derivative_valid | 44,829 筆 |
+| 速度母體 | complete=0、eligible=0；全部 incomplete_reference_traversal |
+| 資料庫速度 | running/travel mean 和 space_mean 為 NULL |
+| 校正邊界 | y=0..72.69 m；沒有任何有效 flag 同時觸及兩端 |
+| 有效相鄰觀測 | 45,819 對，median/p95 dt 約0.0555607 s |
+| derivative-valid 相鄰觀測 | 44,631 對，同樣 median/p95 |
+| dt>0.2 s | 兩個母體均3個間隔；最大約0.944532 s |
+| 加速度候選 | 938 急加速、0 急減速；儲存負加速度筆數0 |
+| 異常樣本 | 21,490 個有效加速度超過既有10 m/s²；最大約472.9015 |
+| 速度 outlier | 50 個有效樣本超過當次既有30 m/s 設定 |
+
+唯讀定位到的現有入口：
+- aerialdata/traffic_analysis.py：
+  load_samples、build_analysis、stop_metrics、interval_exposure、
+  running_time_seconds、aggregate_trip_speeds、save_analysis。
+- aerialdata/full_analysis.py：Pipeline.traffic、Pipeline.audit；
+  pipeline_audit 是 stage 名，沒有另一個 pipeline_audit.py 供修改。
+- aerialdata/verify.py：road_segment_y_motion_metrics、vehicle_direction_codes；
+  本次預計不改它們。
+- aerialdata/physical_kinematics.py：現為七點局部二次擬合；
+  公開共享量影響多個 consumer，不得以改 traffic 為理由一併替換。
+- backend/ssas_api/traffic_routes.py：get_traffic_analysis；
+  既有 stop_configuration 遮罩需要在參數設計時核對。
+- tests/api_client.py、tests/api_test_runtime.py：現有 username-only 測試共用入口。
+
+本次只查閱 source/既有紀錄與整理筆記，沒有聲稱新算法測試通過。
+文檔修改檢查以 git diff --check 完成；沒有為文檔執行分析/服務測試。
+
+### Known issues and risks
+
+1. 最終停走參數與平滑方法尚未核定；不同影片須先驗證適配性。
+2. 舊 21 km/h 的同片同 Run 來源還沒確認，不能當固定正確值；
+   歷史21.62與20.0758的不同口徑也不能混用。
+3. 擬採 XY/D_run 定義可能與歷史 reference-distance 公式不同，
+   改定義需明示；不要將有意變更誤當普通重構。
+4. 初始中間帶狀態、短候選、資料未知及截短平滑窗仍需人工/解析驗證；
+   不完善的處理可能再產生空母體或漏算起末時間。
+5. 已填的插補、flag>0、derivative_valid 都不等於每個速度樣本可信；
+   但不得因為部分品質失敗就把已合併車重新分割身份。
+6. 現有 threshold-based 停止秒數與 min-duration 事件不是同一個 FSM；
+   現有長停止自動非交通排除也與討論中的原因不可推定不一致。
+7. 前臺 NULL->0 確認存在，但禁止改前臺 source/public/dist；
+   不用回傳字符串或造出數值來繞過顯示問題。
+8. 加速度符號/outlier 是共享資料問題，另案處理，不能混入本次速度修正。
+9. 僅 flag>0 且已達1/4路長的母體會漏掉靜止/短軌跡/未偵測車；
+   結果不能稱所有道路使用者的壅塞程度。
+
+### Next ordered tasks
+
+**明日恢復後按順序執行，前一步未完成不能跳到回寫：**
+
+1. 讀本節、AGENTS.md，查看 git status；來源基線先前為 8b635f2，
+   明日自行確認當前 commit 和使用者的未提交變更，不覆蓋它們。
+   向使用者簡述已確定/未定項，不把「昨天有筆記」當來源已驗證。
+2. 唯讀從 Site 名稱與影片原檔名解析當前 Project/current Run/calibration。
+   核對追蹤、物理時鐘、旗標、參數、速度及排除原因；記錄 baseline。
+   若已換 Run/資料，先說明，不能使用上表舊 ID 當 fallback。
+3. 追溯使用者所說約21的來源；確認同影片、Run、樣本、時基、distance/
+   stop 定義。如證據不足，明說尚無可用基準，不自行假定正確或錯誤。
+4. 先建立 tests/ 的獨立解析參考案例與預期答案，至少讓「有效 partial
+   被完整穿越條件排光」的案例在舊行為下失敗。保存每 flag 的 D/T/
+   狀態明細，不只留總速度。
+5. 用明確選取的可信影片片段核對靜止、爬行、換車道、起步及中斷。
+   檢查正常 dt 與 G、校正誤差與 W/速度門檻；先完成實作定義與參數來源。
+   未定項可继续做不依賴它的測試/診斷，不能將助手候選值安裝成默認。
+6. 在指定範圍內先改 traffic_analysis，再改既有 audit 與其測試。
+   函數级检查與同輸入新舊對照同步進行；對照差異要能追到母體、D/T，
+   不能看到結果不對就同時改多層。
+7. 執行相關測試。例如從 /var/www/ssas 使用 earth Python：
+
+   ```bash
+   /home/eric/anaconda3/envs/earth/bin/python -m pytest -q tests/test_traffic_analysis.py tests/test_full_analysis.py tests/test_traffic_routes.py
+   ```
+
+   新增測試一併加入；此處是計畫，今天未執行。
+   不以修改預期值、關掉測試或重跑直到剛好通過處理失敗。
+8. 新建並驗證 tests/api_traffic_analysis.py，重用現有共用 client/runtime，
+   接受 --user、--sitename、專案/原檔名輸入，從現有 API 選取 current Run；
+   帳號不用登入/Cookie/sudo，不改部署認证、不寫固定 Site/Run/影片。
+   CLI 的新專案參數名尚待實作時固定並記錄，今天沒有可執行的新程式。
+9. 測試與人工QA通過、且使用者恢復指定實作範圍後，才在既有流程中
+   計算/回寫指定當前 Run。保留計算前的檢查、交易內讀回和 current v1。
+   長計算不塞 HTTP，若需 job 用原 durable queue；不新增 worker/queue。
+10. 回寫後使用 API 測試核對資料庫與介面，以及方向/分時加總。
+    如果既有報告引用舊交通結果，確認既有交通重算流程的 report/audit
+    更新方式，不讓新 API 和舊報告混用；不要因此重跑 YOLO/安全計算。
+11. 寫清楚更動、測試命令/結果、人工QA、母體、總距離/三種時間、
+    實際新速度與剩餘問題，再更新本筆記。
+    任一步未做就標未做；不能只寫「全部完成、合理」。
+    若需服務變更，先依既有規定跑 healthcheck 等必要检查，才進行服務操作。
+
+### Restrictions for the next session
+
+- 今天已停止實作；「明天再做」不是自動排程，沒有自行啟動工作。
+  明日使用者恢復後依此範圍承接，不反覆索取已授權例行步驟的確認。
+  新 backend/API/schema/service 範圍或未同意硬編碼仍須具體方向。
+- 本次運行速度修正的交接入口是本節，先區分 confirmed/proposal/evidence/unverified，
+  不憑記憶、不挑歷史段落中方便的數字當規則。
+- 先參考答案/適配檢查，再 source、再重算；不得跳過驗證重建結果。
+- 保留既有合併 flag、原始校正 anchor、物理時間與來源；
+  不改 YOLO、verify、共享 physical/safety consumer 來掩蓋速度問題。
+- Backend-only；不改 frontend/src、frontend/public、frontend/dist，
+  不 build 前臺。不使用 Base44 或舊開發樹。
+- 不新增回存、重試、結果版本歷史或刪除機制；延用 current v1 與既有交易。
+- 不把候選參數、此影片 .03/18、舊 UUID、21 km/h 写成共用 runtime default。
+- 不在命令、筆記、source 或輸出中放秘密；API 測試重用配置而不打印憑證。
+- 遵守 tests/ 可執行 API 程式規則，對下一個維護者交代實際完成程度。
+- 本節不能保證沒有 bug；有用之處是给下一次工作可核對的依據和失敗條件，
+  這些必須真正落成測試與回寫前檢查，才算完成防退步工作。
+
+## Daily record — 2026-10-02 (Shixian traffic result reasonableness diagnosis)
+
+### Status
+
+The user requested examining 「嘉義市世賢路一段」 / ShixianRoadSection.mp4:
+running space-mean speed displayed as 0 km/h, 938 hard-acceleration candidates,
+and zero hard-braking candidates. Read-only inspection confirmed missing
+entry/exit geometry, a magnitude-versus-signed acceleration publication bug,
+and physical outliers still counted as valid derivatives. No calculation,
+database result or frontend/source repair was performed in this diagnosis.
+
+Follow-up: the user specified direction=0 entry LBE–RBE / exit LTE–RTE and
+direction=1 the reverse, initially directing running space-mean-speed work.
+They then explicitly said 「先停止，討論」. All implementation/recalculation
+work is stopped. A just-added, unverified calibration-boundary helper was
+fully removed; traffic_analysis.py has no remaining diff. No result/database
+write, recalculation or service change occurred.
+
+Discussion remains active, not implementation authorization. The user retained
+running space-mean speed and explained that merged flag>0 trajectories are
+often partial because YOLO does not observe boundary crossings. Proposed
+correction: retain Y-progress quarter-road validity, distinguish longitudinal
+progress from actual calibrated XY path distance for lane changes, and compute
+distance/time on matching valid observed intervals. The user supplied candidate
+stop rules for assessment: stop <=0.3 m/s for 1 s; resume >=0.5 m/s for 0.5 s;
+0.5 s speed smoothing; valid-observation gap <=0.2 s; confirmed transition
+times backdated to candidate starts, with hysteresis and censored track ends.
+These are proposed validation settings, not implemented defaults or a claim
+of validated accuracy. Unknown gaps must not silently become running time in
+first-to-last duration minus stopped-time arithmetic. Ordinary travel space-
+mean speed includes stops; running speed excludes them and must be named
+clearly. No frontend-scope exception was granted.
+
+### Previous-day carry-over
+
+Site deletion UUID and calibration-dataset/source-Artifact ordering fixes were
+deployed through migrations 050/051, with 40 focused checks and committed
+calibration fixtures passing real deletion verification. The user then broadened
+the quality concern to the whole SSAS process: local checks were insufficient,
+and complete reference cases and upstream/downstream regression evidence are
+needed. Existing no-hardcoding, backend-only, no-Base44 and single-current-result
+rules remain. The earlier Site IDs/Run counts in deletion notes are historical:
+the current inspected Site is a later record, and the current committed source
+baseline was 8b635f2 (`1002 update`) with a clean worktree before this notebook
+update. Do not silently reuse old case UUIDs or assumed directory names.
+
+### Today's objective
+
+Trace the three suspicious displayed values from the current Project/Run through
+persisted observations, kinematics publication, traffic summaries and display
+conversion, separating measured facts from proposed repair scope.
+
+### Completed work
+
+- Resolved the supplied Site/project through PostgreSQL and original video
+  Artifact metadata. Current Site is f5fd2b75-2ce3-4482-91db-d2a429e3c600,
+  casename site-c12f14f7; Project dd8c071a-9841-4e74-b113-6aae058bdbd6;
+  current Run 115bdb08-4b83-4e9d-9628-e9d47ad733a0. Original filename is
+  ShixianRoadSection.mp4. These are observed identifiers, never runtime defaults.
+- Current traffic result ac26cf2d-8a75-4bae-b03f-788db4140a34 is succeeded/v1;
+  its source physical kinematics is 6772f40a-40e2-4501-9934-0ad45fa65196.
+  Processing Run is qa_required. All listed pipeline stages, including audit,
+  are marked succeeded; that stage state does not establish result plausibility.
+- Traffic geometry has no row for this Site. Calibration exists and is active
+  with 778 x 2424 grid / 0.03 m grid spacing; road_type is road_section.
+  Calibration presence and traffic entry/exit configuration are different facts.
+- All 198 vehicle summaries have NULL travel time and reference distance,
+  no entry/exit line IDs, eligibility false and incomplete_reference_traversal.
+  Running/travel space-mean summaries are NULL/count 0, with availability false.
+- Read frontend source only: TrafficAnalysis.jsx's kmh/number helpers call
+  Number(null), producing 0 and displaying 0 km/h for the missing result.
+  No frontend source/dist change was made; that display repair requires an
+  explicit exception to the current frontend restriction.
+- Physical calculation computes both magnitude and signed longitudinal
+  acceleration, but its carlist UPDATE persists sample.acceleration_mps2
+  (the magnitude). traffic_analysis.load_samples aliases that same scalar as
+  longitudinal_acceleration_mps2. Thus the negative sign is lost before event
+  detection. Vehicle-summary and conflict API consumers also interpret that
+  scalar as longitudinal, so this is an upstream shared-data semantic issue.
+- Outlier flags are appended during physical calculation without changing
+  derivative_valid. The traffic loader uses that flag for acceleration_valid,
+  allowing values beyond the configured physical bounds into candidate events.
+- Follow-up inspected geocord's actual corner mapping: top y=0, bottom
+  y=(height-1)*grid, so this calibration's exact border is 72.69 m, not
+  height*grid=72.72 m. Valid tracks comprise 88 direction=0 and 110 direction=1;
+  none spans both exact boundaries. Direction=0 endpoints range 23.16–72.63 m
+  at the beginning and 0.03–44.01 m at the end; direction=1 endpoints range
+  0–48.81 m at the beginning and 29.52–72.69 m at the end. Tracker discards
+  detections outside the calibrated mask; invalid carlist rows are also inside.
+  Do not interpret absent exact line crossings as proof these vehicles never
+  traversed the real road. A quarter-length-valid observed trajectory and a
+  fully observed boundary-to-boundary trip remain different populations.
+
+### Code/data/service changes
+
+Only this continuous notebook was updated. Inspected PostgreSQL with SELECT and
+source files read-only; no new API request test, recalculation, worker Job,
+deployment, source/auth/schema/service/frontend change or production data write.
+
+### Verification evidence
+
+- Run carlist: 55,576 observations; 198 verified vehicle flags; 44,829 valid
+  derivative observations; negative stored acceleration count zero.
+- Stored acceleration range: approximately 8.09e-15 to 472.901524 m/s².
+  21,490 valid observations exceed the configured 10 m/s² magnitude limit;
+  50 valid observations exceed configured 30 m/s speed limit. These checks
+  describe the existing configuration, not proposed replacement thresholds.
+- Consecutive valid speed pairs with positive dt <= 0.75 s: 44,630;
+  decreasing 22,001; increasing 22,525. Decreasing sampled speed demonstrates
+  the stored positive-only acceleration cannot describe signed speed change;
+  it does not independently certify every noisy sample as real deceleration.
+- Persisted hard-acceleration events: 938 involving 197 distinct vehicles,
+  peak range 6.662141 to 472.901524 m/s²; hard-braking event rows: zero.
+  Event count is episode count, not the number of continuously accelerating
+  vehicles; zero hard-braking candidates does not by itself mean no deceleration.
+- Traffic speed population: complete trips 0, eligible trips 0, all 198 excluded.
+  Sample-exposure mean speed is 5.314764 m/s (~19.13 km/h), a diagnostic sample
+  average and not a substitute for the missing complete-trip space-mean speed.
+- Stop-rule assessment: video FPS=18, duration=600.055556 s. Positive-flag
+  adjacent observations: 45,819 pairs, median/p95 dt approximately 0.0555607 s;
+  derivative-valid pairs: 44,631, same median/p95. Both populations have three
+  dt>0.2 s gaps, maximum 0.944532 s. Thus the proposed 0.2 s continuity rule
+  does not reject normal sampling in this case. At grid=0.03 m, a one-grid
+  frame-to-frame coordinate shift corresponds to about 0.54 m/s; smoothing
+  and manually labeled stationary/crawling/start/occlusion QA remain essential.
+  Current stop_metrics/interval_exposure accumulate threshold-based stopped
+  seconds separately from minimum-duration episodes; they do not implement
+  the proposed single hysteresis state machine or unknown-gap accounting.
+
+### Known issues and risks
+
+Current traffic acceleration/braking counts cannot be interpreted as trustworthy
+driving behavior. Correcting only the sign cannot resolve the large valid
+outlier population. Missing entry/exit geometry prevents complete travel-time
+calculation; assigning an arbitrary road length or replacing the missing metric
+with a different average would hide the missing calculation population.
+Frontend null-to-zero conversion is a separately confirmed presentation bug.
+Do not infer that every other safety metric is wrong; assess the consumers of
+the shared acceleration scalar before changing its semantics or republishing.
+
+### Next ordered tasks
+
+1. Report concrete backend repair scope and obtain specific direction: define
+   canonical signed longitudinal acceleration, fix publication/readers, and
+   establish which existing outlier/continuity evidence disqualifies a sample
+   from acceleration/braking event detection. Do not tune thresholds for counts.
+2. Resolve travel-time entry/exit geometry using approved authoritative
+   calibration/window rules, preserving direction=0 LB-RB -> LT-RT and
+   direction=1 LT-RT -> LB-RB. Valid quarter-length trajectories and complete
+   reference traversals are separate populations; do not fabricate crossings.
+3. Before deployment, add analytic constant-speed/acceleration/deceleration and
+   stop/outlier tests through publication/read-back/event detection, plus
+   complete/incomplete journeys. Recalculate the specifically directed current
+   Run and compare distributions and manually verifiable tracks.
+4. For NULL display, require explicit frontend-scope direction before changing
+   the converter; retain numeric/null API types rather than returning a string
+   or fabricated zero as a backend workaround.
+
+### Restrictions for the next session
+
+This turn authorized examination, not a new backend/frontend repair. Follow
+specific backend change-control and frontend prohibition. No hardcoded case
+defaults, invented travel geometry, silent threshold changes, secret output or
+unrequested recalculation. Preserve current results until an authorized,
+validated current-state replacement is published. All observations above refer
+to the explicitly resolved current Run, not historical Shixian/songshan data.
+The later running-speed instruction was interrupted by the user's explicit
+stop for discussion; do not resume edits or recalculation until directed.
+Discuss the speed population and observed-distance/time definition first.
+
 ## Daily record — 2026-10-02 (Site DELETE calibration Artifact order repaired)
 
 ### Status

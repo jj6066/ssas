@@ -4,6 +4,50 @@
 `api_client.py` 和 `api_test_runtime.py`。一般 `pytest` 只執行離線回歸
 測試，不會啟動這些程式或刪除資料庫中的 Site。
 
+## 只重算既有 Run 的運行空間平均速度
+
+`recalculate_running_space_mean_speed.py` 是獨立的資料重算程式，不由 pytest
+收集，也不啟動追蹤、verify、physical kinematics、安全分析、完整 traffic
+pipeline 或 worker job。它依 `--user` 的既有 workspace 權限、完整 `--sitename`
+與完整 `--projectname` 找到該 Project 最新 Processing Run 的 current traffic
+result；不要求使用者知道 Run ID。它僅讀取 `flag>0` 的已合併物理時間軌跡。
+
+六項參數的預設為：停止速度 `0.8 m/s`、停止確認 `3.0 s`、起步速度
+`1.5 m/s`、起步確認 `2.0 s`；這四項沿用 `traffic_analysis.py` 現有 CLI
+預設。平滑窗預設為該 Run 有效物理取樣間隔中位數的 `3` 倍，最大觀測間隔為
+`1.5` 倍；程式會在預覽輸出這次實際使用的秒數。六項都可由 CLI 覆寫。
+`road_length_m` 取該 Run 已保存的 `verify.aerial_height_meters`。程式先輸出
+預覽；只有加入 `--apply` 才在一個 PostgreSQL 交易中原位更新 current v1
+結果的有效交通量、有效軌跡旅行時間、可計算時的平均延誤與運行速度摘要，
+以及該 Run 逐車摘要中的對應數值、資格、排除原因與運行時間欄位。有效交通量
+及兩項時間指標使用相同的合格軌跡母體；旅行時間為首末有效物理觀測時間差，
+代表部分觀測跨度，不宣稱是完整入口至出口道路旅行時間。平均延誤只有在 Run
+已存自由流速度或明確提供 `--free-flow-speed-kmh` 時才計算，否則保留 NULL。
+它不重算或改動其他交通分析欄位、時間區間表、報告、安全結果、carlist/flag
+或其他 Run。套用前會檢查資料庫角色有這兩張交通結果表的 UPDATE
+權限；不授權角色、不變更服務或資料庫權限。
+
+先用預覽確認目標 Run 與逐車 D/T 後，若要寫入，使用相同參數並加 `--apply`：
+
+```bash
+cd /var/www/ssas
+/home/eric/anaconda3/envs/earth/bin/python tests/recalculate_running_space_mean_speed.py \
+  --user '<既有帳號 email 或唯一顯示名稱>' \
+  --sitename '<完整地點名稱>' \
+  --projectname '<完整 Project 名稱>'
+```
+
+如需覆寫參數，使用 `--stop-speed-mps`、`--minimum-stop-seconds`、
+`--resume-speed-mps`、`--minimum-resume-seconds`、`--smoothing-window-seconds`、
+`--maximum-observation-gap-seconds`。如要計算平均延誤，再提供
+`--free-flow-speed-kmh <Run 適用的自由流速度>`。需明確更新 PostgreSQL 時，
+在同一命令尾端加 `--apply`。沒有設定
+`SSAS_DATABASE_DSN` 時，程式重用本機 API 的資料庫位址與資料庫名稱，並以
+`postgres` 維護帳號連線；密碼從 `.pgpass`/`PGPASSWORD` 取得，若都沒有則在
+執行時隱藏提示輸入。不要把密碼放在命令列、程式碼或筆記中。明確設定
+`SSAS_DATABASE_DSN` 時則使用該 DSN 指定的帳號。程式不會自動重試，也不會用
+額外回存步驟隱藏失敗。
+
 ## 執行 Site DELETE
 
 在專案的 earth Python 環境中，直接執行：

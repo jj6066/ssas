@@ -621,7 +621,7 @@ def load_samples(connection, context: dict) -> dict[int, list[Sample]]:
         JOIN tracking.physical_track_run AS physical_track
           ON physical_track.id=kinematics.physical_track_run_id
          AND physical_track.run_id=sample.run_id
-        WHERE sample.flag>=0 AND sample.physical_time_seconds IS NOT NULL
+        WHERE sample.flag>0 AND sample.physical_time_seconds IS NOT NULL
         ORDER BY sample.flag,sample.physical_time_seconds,sample.frameid
         """,
         (context["physical_kinematics_run_id"],),
