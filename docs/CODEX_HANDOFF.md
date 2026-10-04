@@ -1,5 +1,46 @@
 # AI-SSAS Codex handoff
 
+## Daily record — 2026-10-05（ai-system1 Google Maps 設定載入）
+
+### Status
+
+使用者同意在 ai-system1 使用伺服器既有 Google Maps key。檢查確認 key 已在 `/var/www/ssas/.env/pmo.json`，`www-data` 可透過 API 設定讀取函式取得非空值；該檔修改時間晚於 API 原程序啟動時間，因此沒有重寫或搬移秘密，只重啟 `ssas-api.service` 讓程序重新載入。服務 active，health endpoint 回 200。尚未取得登入態測試 `/api/config/maps` 的 HTTP 200；請使用者重新載入地圖頁面確認。復核後依使用者要求移除本機 Traffic 輸出與 current row 中的 methodology、speed-methodology、analysis schema 版本標記及方法名稱尾碼；保留資料表 current-row `version=1`，速度 22.7681 km/h 與逐車結果不變，未重新計算。重算程式與原分析輸出之後也不再寫入這些算法/參數版本標記。未修改 ai-system1 的分析資料。資料表沒有 updated_at，且 PostgreSQL `track_commit_timestamp=off`，不能確認最初寫入本機 current row 的時間或執行者。
+
+### Previous-day carry-over
+
+ai-system1 的 API 已使用 earth Conda runtime。使用者回報 Google Maps 顯示「API key 尚未設定」；API 設定支援 `SSAS_GOOGLE_MAPS_API_KEY` 或預設 `/var/www/ssas/.env/pmo.json` 的 `GOOGLE_MAPS_API_KEY`。伺服器已存在 key，但檔案比當時 API 程序更新，需在不輸出 key 的前提下確認讀取並重新載入。
+
+### Today's objective
+
+以伺服器既有 key 修復 Google Maps 設定未載入，避免輸出或複製 key，並驗證 API 服務恢復。
+
+### Completed work
+
+- 確認 API 使用 `/etc/ssas/ssas-api.env`，其中沒有直接 Maps key，也未覆寫 `SSAS_PMO_CONFIG`；程式預設讀取 `/var/www/ssas/.env/pmo.json`。
+- 僅檢查 key 是否存在，不輸出 key 值。該 JSON 設定檔存在且含非空 `GOOGLE_MAPS_API_KEY`；以 `www-data` 執行 API 設定解析函式也確認可讀到非空值。
+- 比對檔案與服務時間：設定檔更新於 2026-10-04 23:58 CST，API 舊程序則在 23:36 CST 啟動。未修改任何設定檔，只重啟 `ssas-api.service` 以載入既有設定。
+
+### Code/data/service changes
+
+只重啟 ai-system1 的 `ssas-api.service`；沒有改原始碼、key、環境檔、資料庫、前端或其他服務。任何筆記均未記錄秘密值。
+
+### Verification evidence
+
+重啟後 `ssas-api.service` 為 active/running；`GET http://127.0.0.1:8000/api/health` 回 `HTTP 200`、database `ssas`。API 設定解析函式在 `www-data` 身份下回報 key configured=true，沒有輸出 key。未以登入態呼叫 `/api/config/maps`，地圖前端結果待使用者重新載入確認。
+
+### Known issues and risks
+
+設定端點需要登入，當前沒有可用的登入態 HTTP session 供本次端到端測試。若重新載入後仍顯示未設定，應檢查實際前端請求所連 API 主機和該 API 的設定路徑；不得把 key 放入前端原始碼、建置產物或日誌。
+
+### Next ordered tasks
+
+1. 請使用者重新載入地圖頁面；確認錯誤提示消失及地圖載入。
+2. 若仍失敗，使用瀏覽器對應的 API host 與登入態檢查 `/api/config/maps` 回應狀態，再依日誌定位；勿輸出回應中的 key。
+
+### Restrictions for the next session
+
+Maps key 是秘密，不能輸出、複製到聊天/原始碼/交接筆記或前端。現有 key 位於伺服器安全設定；本次只重啟 API，未更改設定。後續地圖修正仍遵守 backend-only 規則，不改 `frontend/src` 或 `frontend/dist`，除非使用者另行明確解除限制。
+
 ## Daily record — 2026-10-04（ai-system1 校正 Worker 部署）
 
 ### Status
@@ -51,7 +92,8 @@ Worker 目前使用使用者指定的 PostgreSQL `postgres` 帳號；啟動後�
 並明確授權開始修改。已新增可配置的純計算核心，且交通分析讀取母體
 改成已合併 `flag > 0`。依使用者最新澄清，手動重算工具也更新 current
 Traffic 結果的有效交通量、同母體有效軌跡旅行時間與可用時的平均延誤；
-前端來源只改相關標籤/欄位。尚未實際套用資料庫或部署。完整入口到出口
+前端來源只改相關標籤/欄位。當時紀錄無法確認套用；2026-10-05 唯讀復核
+已在本機 current Traffic row 找到新算法結果，詳見本日復核註記。完整入口到出口
 旅行時間與首末有效物理觀測跨度分開；延誤需 Run 明確自由流速度。
 
 ### Previous-day carry-over
@@ -106,8 +148,9 @@ Traffic 結果的有效交通量、同母體有效軌跡旅行時間與可用時
 `tests/recalculate_running_space_mean_speed.py`、`tests/README.md`、
 `docs/traffic-running-space-mean-speed-algorithm.md`、
 `frontend/src/components/sites/project/TrafficAnalysis.jsx` 和本交接筆記。
-`track_oc.py`、`verify.py`、`full_analysis.py`、API、schema、`frontend/dist`、資料庫結果、
-服務及部署均未更動。未使用或保存對話提供的密碼。
+`track_oc.py`、`verify.py`、`full_analysis.py`、API、schema、`frontend/dist`、服務及部署均未更動。
+當時紀錄未嘗試資料庫套用，但 2026-10-05 唯讀審計已發現本機 Traffic 結果有新算法欄位與逐車值；
+故不能沿用原先「資料庫結果未更動」的結論。未使用或保存對話提供的密碼。
 
 ### Verification evidence
 
@@ -127,10 +170,16 @@ argparse 參數屬性名稱不一致並已修正。唯讀預覽通過，聚焦�
 確認沒有寫入。新增有效時間/延誤的唯讀預覽曾以松山路 current Run 得到 444 條
 有效軌跡、平均首末觀測跨度 26.7035 秒、P85 81.2194 秒；自由流速度為 NULL，
 故延誤不可用。前一版運行速度預覽為 22.7681 km/h。這些預覽均未寫資料庫。
-目前程式改以 `postgres` 預設連線，尚未用該維護連線重跑套用；若沒有 `.pgpass`
+目前程式改以 `postgres` 預設連線，當時筆記記載尚未用該維護連線重跑套用；若沒有 `.pgpass`
 或 `PGPASSWORD`，會於執行時隱藏提示密碼。完成本次程式修改後再執行手動 CLI
-預覽，連線階段回報本機 API 資料庫設定不可讀；沒有發出 SQL 寫入，也沒有更新
-資料庫。不可改用 sudo 或手動讀取/載入 service secrets 繞過限制。
+預覽，連線階段回報本機 API 資料庫設定不可讀；該次預覽本身沒有發出 SQL 寫入。
+2026-10-05 唯讀復核曾在本機 current Traffic row 查到 methodology v3、運行空間平均速度
+22.7681356 km/h、六項算法參數及 436 筆逐車 running_speed_mps；遠端 ai-system1 同一
+Run 當時仍是 methodology v2 且沒有該速度。此證明原先「本機資料庫沒有更新」的結論不成立；
+本機 row 無 updated_at，且 track_commit_timestamp 關閉，最初寫入時間及執行者無法確認。
+之後依使用者「不要算法版本」指示，只移除本機 current Traffic summary/parameters 中的算法版本
+標記，並把計算方法名稱改為不帶版本的描述；保留 `analysis.traffic_analysis_run.version=1`，
+22.7681356 km/h 及 436 筆逐車速度未重算、未變更。復核與清理均未觸及 ai-system1 分析資料。
 
 ### Known issues and risks
 

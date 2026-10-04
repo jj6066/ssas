@@ -245,7 +245,7 @@ def calculate_running_space_mean_speed(
     run_time = totals["time_run_seconds"]
     run_distance = totals["distance_run_m"]
     return {
-        "method": "pooled_running_path_distance_over_running_time_v1",
+        "method": "pooled_running_path_distance_over_running_time",
         "speed_kmh": 3.6 * run_distance / run_time if run_time > 0 else None,
         "unavailable_reason": None if run_time > 0 else "no_classified_running_time",
         "eligible_track_count": sum(row["eligible"] for row in track_rows),

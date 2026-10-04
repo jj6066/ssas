@@ -373,9 +373,9 @@ def recalculate(connection, args: argparse.Namespace) -> dict:
             if key not in {"travel_time_seconds", "travel_speed_mps", "delay_seconds"}
         }
         methodology = dict(summary.get("methodology") or {})
+        methodology.pop("version", None)
         methodology.update(
             {
-                "version": 3,
                 "primary_speed": calculation["method"],
                 "primary_formula": "3.6 * sum(D_run_m) / sum(T_run_seconds)",
                 "running_time_definition": "confirmed_run_intervals_with_physical_xy_path_distance",
@@ -407,6 +407,11 @@ def recalculate(connection, args: argparse.Namespace) -> dict:
         availability["effective_volume"] = effective_metrics["effective_trajectory_count"] > 0
         availability["travel_time"] = effective_metrics["travel_time_count"] > 0
         availability["delay"] = effective_metrics["delay_count"] > 0
+        stored_parameters = dict(analysis["analysis_parameters"] or {})
+        stored_parameters.pop("speed_methodology_version", None)
+        stored_parameters.pop("schema_version", None)
+        if args.free_flow_speed_kmh is not None:
+            stored_parameters["free_flow_speed_kmh"] = args.free_flow_speed_kmh
 
         if args.apply:
             with connection.cursor() as cursor:
@@ -421,10 +426,9 @@ def recalculate(connection, args: argparse.Namespace) -> dict:
                        AND has_column_privilege(current_user,'analysis.vehicle_operation_summary','delay_seconds','UPDATE')
                        AND has_column_privilege(current_user,'analysis.traffic_analysis_run','summary','UPDATE')
                        AND has_column_privilege(current_user,'analysis.traffic_analysis_run','availability','UPDATE')
-                       AND (NOT %s OR has_column_privilege(current_user,'analysis.traffic_analysis_run','parameters','UPDATE'))
+                       AND has_column_privilege(current_user,'analysis.traffic_analysis_run','parameters','UPDATE')
                            AS has_required_update_privileges
-                    """,
-                    (args.free_flow_speed_kmh is not None,),
+                    """
                 )
                 if not cursor.fetchone()["has_required_update_privileges"]:
                     raise PermissionError(
@@ -482,32 +486,17 @@ def recalculate(connection, args: argparse.Namespace) -> dict:
                     )
                     if cursor.rowcount != 1:
                         raise ValueError(f"current vehicle summary row mismatch for vehicle {track['vehicle_id']}")
-                if args.free_flow_speed_kmh is not None:
-                    cursor.execute(
-                        """
-                        UPDATE analysis.traffic_analysis_run
-                        SET summary=%s,availability=%s,
-                            parameters=coalesce(parameters,'{}'::jsonb) || %s::jsonb
-                        WHERE id=%s AND run_id=%s AND version=1 AND status='succeeded'
-                        """,
-                        (
-                            Jsonb(summary), Jsonb(availability),
-                            json.dumps({"free_flow_speed_kmh": args.free_flow_speed_kmh}),
-                            analysis["traffic_analysis_run_id"], analysis["run_id"],
-                        ),
-                    )
-                else:
-                    cursor.execute(
-                        """
-                        UPDATE analysis.traffic_analysis_run
-                        SET summary=%s,availability=%s
-                        WHERE id=%s AND run_id=%s AND version=1 AND status='succeeded'
-                        """,
-                        (
-                            Jsonb(summary), Jsonb(availability),
-                            analysis["traffic_analysis_run_id"], analysis["run_id"],
-                        ),
-                    )
+                cursor.execute(
+                    """
+                    UPDATE analysis.traffic_analysis_run
+                    SET summary=%s,availability=%s,parameters=%s
+                    WHERE id=%s AND run_id=%s AND version=1 AND status='succeeded'
+                    """,
+                    (
+                        Jsonb(summary), Jsonb(availability), Jsonb(stored_parameters),
+                        analysis["traffic_analysis_run_id"], analysis["run_id"],
+                    ),
+                )
                 if cursor.rowcount != 1:
                     raise ValueError("current traffic analysis row changed during recalculation")
         return {

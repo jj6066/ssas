@@ -1028,7 +1028,7 @@ def build_analysis(
     tgap_values: list[float],
     parameters: dict,
 ) -> dict:
-    """Build methodology-v2 traffic speed statistics.
+    """Build traffic speed statistics.
 
     The primary measure is a space-mean speed from eligible, complete
     entry-to-exit traversals. Signal and congestion stops remain included;
@@ -1347,7 +1347,6 @@ def build_analysis(
             "single_vehicle_selection": False,
         },
         "methodology": {
-            "version": 2,
             "time_basis": context.get("kinematics_time_basis", "physical_clock_anchors"),
             "coordinate_y_transform": context.get("traffic_y_transform", "native_aerial_y"),
             "primary_speed": "complete_reference_traversal_running_space_mean",
@@ -1832,8 +1831,6 @@ def default_parameters(arguments: argparse.Namespace) -> dict:
         "travel_time_modified_z_threshold": arguments.travel_time_outlier_threshold,
         "interval_seconds": list(INTERVAL_SECONDS),
         "database": "PostgreSQL",
-        "schema_version": 2,
-        "speed_methodology_version": 2,
     }
 
 
