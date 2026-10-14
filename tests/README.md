@@ -4,6 +4,22 @@
 `api_client.py` 和 `api_test_runtime.py`。一般 `pytest` 只執行離線回歸
 測試，不會啟動這些程式或刪除資料庫中的 Site。
 
+## AI-SSAS 聊天轉接至本機 OpenClaw
+
+`api_openclaw_chat.py` 以既有帳號在本機 FastAPI 測試程序呼叫 `POST /api/chat`，
+再連到已設定的 OpenClaw Gateway。它用隨機 browser session 確認回應保留同一個
+session，輸出只記錄答案長度，不列印問題、答案或 Gateway token。執行時需提供
+帳號和不含敏感資料的測試訊息：
+
+```bash
+python tests/api_openclaw_chat.py \
+  --user '<既有帳號 email 或唯一顯示名稱>' \
+  --message '請簡短回覆連線測試成功'
+```
+
+帳號身份只在本機 FastAPI 測試程序覆寫；不改部署中 API 的登入機制。程式會
+實際送出一則 Gateway 對話，不由 pytest 自動收集，不重試請求。
+
 ## 只重算既有 Run 的運行空間平均速度
 
 `recalculate_running_space_mean_speed.py` 是獨立的資料重算程式，不由 pytest
@@ -136,3 +152,24 @@ Calibration、Project、Run、carlist、Conflict Event、review task 資料。
 另一 Site 的資料完整，以及既有 Site 未改變；最後刪除另一個測試 Site。
 失敗會停止並保留已提交的測試資料，不以測試 rollback 或重試掩蓋問題。
 它不建立媒體檔案、不刪除既有 Site，也不由一般 pytest 自動執行。
+
+## 完整 Project 分析至報表 API 測試
+
+`api_project_analysis_report.py` 以 `--user`、完整 `--sitename` 及來源影片
+`--projectname` 選取一個既有 Project，先以正式 API 排入完整分析工作，等待
+durable analysis worker 完成，再透過 Run Traffic API 核對運行空間平均速度，
+並確認 HTML、DOCX、PDF 報表 Artifact 已發布。此程式會建立新的 Processing Run
+並實際執行完整 pipeline；只可在明確選定可重跑的既有 Project 時手動執行，
+pytest 不會收集或啟動它。若執行逾時，可用回傳的 job ID 續查，不會再排入新 Run：
+
+```bash
+python tests/api_project_analysis_report.py \
+  --user '<既有帳號 email 或唯一顯示名稱>' \
+  --sitename '<完整地點名稱>' \
+  --projectname '<來源影片檔名>'
+```
+
+續查時以 `--resume-job-id '<API 回傳的 analysis_job_id>'` 取代地點與影片參數。
+程式使用 `api_client.py`、`api_test_runtime.py`；username 身份只在本機
+FastAPI 測試程序覆寫，Route membership/role 檢查維持啟用，不需要登入密碼或
+Cookie。完整 pipeline 按既有 durable worker 執行，HTTP 失敗不重送請求。

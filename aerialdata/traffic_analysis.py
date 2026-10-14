@@ -25,6 +25,8 @@ import psycopg
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 
+from running_space_mean_speed import calculate_running_space_mean_speed
+
 
 CLASS_NAMES = {2: "car", 3: "motorcycle", 5: "bus", 7: "truck"}
 INTERVAL_SECONDS = (60, 300, 900)
@@ -48,6 +50,7 @@ class Sample:
     acceleration: float | None
     speed_valid: bool
     acceleration_valid: bool
+    direction: int | None = None
 
 
 @dataclass(frozen=True)
@@ -153,6 +156,28 @@ def direction_for(samples: Sequence[Sample], minimum_displacement_m: float | Non
     if math.isclose(delta_y, 0.0, abs_tol=1e-9):
         return DIRECTION_UNKNOWN
     return DIRECTION_DOWN if delta_y > 0 else DIRECTION_UP
+
+
+def running_space_sampling_parameters(samples_by_vehicle: dict[int, list[Sample]]) -> dict[str, float]:
+    """Derive only the approved per-Run smoothing and observation-gap values."""
+    intervals = []
+    for samples in samples_by_vehicle.values():
+        ordered = sorted(samples, key=lambda item: (item.time, item.frame))
+        for before, after in zip(ordered, ordered[1:]):
+            dt = after.time - before.time
+            if (
+                dt > 0 and before.speed_valid and after.speed_valid
+                and before.x is not None and before.y is not None
+                and after.x is not None and after.y is not None
+            ):
+                intervals.append(dt)
+    if not intervals:
+        raise ValueError("Run 沒有有效的相鄰物理取樣時間，無法設定運行速度平滑窗")
+    median_interval = statistics.median(intervals)
+    return {
+        "smoothing_window_seconds": 3.0 * median_interval,
+        "maximum_observation_gap_seconds": 1.5 * median_interval,
+    }
 
 
 def _orientation(a: tuple[float, float], b: tuple[float, float], c: tuple[float, float]) -> float:
@@ -528,7 +553,8 @@ def connect(dsn: str, password: str | None):
 def load_context(connection, run_id: UUID) -> dict:
     context = connection.execute(
         """
-        SELECT run.id AS run_id,run.project_id,project.site_id,run.calibration_id,
+        SELECT run.id AS run_id,run.project_id,run.parameters AS run_parameters,
+               project.site_id,run.calibration_id,
                run.status AS processing_status,project.name AS project_name,
                site.name AS site_name,site.road_type,
                calibration.aerial_grid_width,calibration.aerial_grid_height,
@@ -557,6 +583,13 @@ def load_context(connection, run_id: UUID) -> dict:
         raise ValueError(f"找不到 processing run: {run_id}")
     if context["physical_kinematics_run_id"] is None:
         raise ValueError(f"processing run 沒有可分析的 physical kinematics: {run_id}")
+    verify_parameters = (context.get("run_parameters") or {}).get("verify") or {}
+    persisted_road_length = verify_parameters.get("aerial_height_meters")
+    context["road_length_m"] = (
+        float(persisted_road_length)
+        if persisted_road_length is not None
+        else float(context["aerial_grid_height"]) * float(context["grid_meters"])
+    )
     # Compatibility database columns remain nullable, but traffic calculations
     # are sourced exclusively from the canonical physical-time publication.
     context["kinematics_run_id"] = None
@@ -610,6 +643,7 @@ def load_samples(connection, context: dict) -> dict[int, list[Sample]]:
     rows = connection.execute(
         """
         SELECT sample.flag AS vehicle_id,sample.classid AS class_id,sample.frameid AS frame_number,
+               sample.direction,
                sample.physical_time_seconds AS time_seconds,
                sample.bottom_center_x_m AS x_smooth_m,sample.bottom_center_y_m AS y_smooth_m,sample.speed_mps,
                sample.acceleration_mps2 AS longitudinal_acceleration_mps2,
@@ -640,6 +674,7 @@ def load_samples(connection, context: dict) -> dict[int, list[Sample]]:
                 acceleration=float(row["longitudinal_acceleration_mps2"]) if row["longitudinal_acceleration_mps2"] is not None else None,
                 speed_valid=bool(row["speed_valid"]),
                 acceleration_valid=bool(row["acceleration_valid"]),
+                direction=int(row["direction"]) if row["direction"] in (0, 1) else None,
             )
         )
     if not by_vehicle:
@@ -1028,12 +1063,7 @@ def build_analysis(
     tgap_values: list[float],
     parameters: dict,
 ) -> dict:
-    """Build traffic speed statistics.
-
-    The primary measure is a space-mean speed from eligible, complete
-    entry-to-exit traversals. Signal and congestion stops remain included;
-    only explicitly classified non-traffic long dwell is excluded.
-    """
+    """Build traffic statistics, including generic pooled running space-mean speed."""
     stop_speed = float(parameters["stop_speed_mps"])
     resume_speed = float(parameters["resume_speed_mps"])
     event_gap = float(parameters["event_maximum_gap_seconds"])
@@ -1286,22 +1316,169 @@ def build_analysis(
         ordered = sorted(times)
         headways.extend(after - before for before, after in zip(ordered, ordered[1:]) if after > before)
 
-    eligible_rows = [row for row in vehicle_rows if row["eligible_for_speed"]]
     travel_speed_summary = aggregate_trip_speeds(vehicle_rows)
-    running_speed_summary = aggregate_trip_speeds(vehicle_rows, running=True)
+    road_length = context.get("road_length_m")
+    if road_length is None or not math.isfinite(float(road_length)) or float(road_length) <= 0:
+        raise ValueError("Run 缺少正數道路長度，無法依四分之一道路長度規則計算運行空間平均速度")
+    sample_intervals = []
+    running_samples: dict[int, list[dict]] = {}
+    running_directions: dict[int, int | None] = {}
+    for vehicle_id, samples in samples_by_vehicle.items():
+        ordered = sorted(samples, key=lambda item: (item.time, item.frame))
+        running_samples[vehicle_id] = [
+            {
+                "frame": item.frame,
+                "time": item.time,
+                "x": item.x,
+                "y": item.y,
+                "quality_valid": item.speed_valid,
+            }
+            for item in ordered
+        ]
+        saved_directions = {item.direction for item in ordered}
+        running_directions[vehicle_id] = (
+            next(iter(saved_directions))
+            if len(saved_directions) == 1 and next(iter(saved_directions)) in (0, 1)
+            else None
+        )
+        for before, after in zip(ordered, ordered[1:]):
+            dt = after.time - before.time
+            if (
+                dt > 0 and before.speed_valid and after.speed_valid
+                and before.x is not None and before.y is not None
+                and after.x is not None and after.y is not None
+            ):
+                sample_intervals.append(dt)
+    if not sample_intervals:
+        raise ValueError("Run 沒有有效的相鄰物理取樣時間，無法設定運行速度平滑窗")
+    median_interval = statistics.median(sample_intervals)
+    running_parameters = {
+        "stop_speed_mps": stop_speed,
+        "minimum_stop_seconds": stop_duration,
+        "resume_speed_mps": resume_speed,
+        "minimum_resume_seconds": resume_duration,
+        "smoothing_window_seconds": 3.0 * median_interval,
+        "maximum_observation_gap_seconds": 1.5 * median_interval,
+    }
+    running_result = calculate_running_space_mean_speed(
+        running_samples,
+        road_length_m=float(road_length),
+        direction_by_vehicle=running_directions,
+        parameters=running_parameters,
+    )
+    running_vehicle_speeds = [
+        row["distance_run_m"] / row["time_run_seconds"]
+        for row in running_result["tracks"]
+        if row.get("eligible") and row.get("time_run_seconds", 0) > 0
+    ]
+    running_space_mean_mps = running_result["speed_kmh"] / 3.6 if running_result["speed_kmh"] is not None else None
+    running_speed_summary = describe(running_vehicle_speeds)
+    running_speed_summary.update({
+        "mean": running_space_mean_mps,
+        "space_mean": running_space_mean_mps,
+        "arithmetic_mean": statistics.fmean(running_vehicle_speeds) if running_vehicle_speeds else None,
+        "total_running_distance_m": running_result["distance_run_m"],
+        "total_time_seconds": running_result["time_run_seconds"],
+        "method": running_result["method"],
+        "histogram": histogram(running_vehicle_speeds),
+    })
+    running_result["speed_mps"] = running_space_mean_mps
+    running_result["road_length_m"] = float(road_length)
+    running_result["running_track_count"] = len(running_vehicle_speeds)
+    complete_travel_times = [
+        float(row["travel_time"])
+        for row in vehicle_rows
+        if row["entry_time"] is not None and row["exit_time"] is not None and row["travel_time"] is not None
+    ]
+    tracks_by_vehicle = {int(row["vehicle_id"]): row for row in running_result["tracks"]}
+    for row in vehicle_rows:
+        result = tracks_by_vehicle.get(int(row["vehicle_id"]), {})
+        is_effective = bool(result.get("eligible"))
+        span = float(result.get("time_span_seconds") or 0.0)
+        y_progress = float(result.get("y_progress_m") or 0.0)
+        run_time = float(result.get("time_run_seconds") or 0.0)
+        run_distance = float(result.get("distance_run_m") or 0.0)
+        has_effective_time = is_effective and span > 0 and y_progress > 0
+        has_running_time = is_effective and run_time > 0
+        row["travel_time"] = span if has_effective_time else None
+        row["travel_speed"] = y_progress / span if has_effective_time else None
+        row["trip_moving"] = run_time if has_running_time else None
+        row["trip_stopped"] = float(result.get("time_stop_seconds") or 0.0) if is_effective else None
+        row["running_speed"] = run_distance / run_time if has_running_time else None
+        row["delay"] = (
+            max(0.0, span - y_progress / (float(parameters["free_flow_speed_kmh"]) / 3.6))
+            if has_effective_time and parameters.get("free_flow_speed_kmh") is not None else None
+        )
+        row["eligible_for_speed"] = has_running_time
+        row["speed_exclusion_reason"] = (
+            result.get("reason") if not is_effective else (None if has_running_time else "no_classified_running_time")
+        )
+        row["quality_flags"] = [
+            flag for flag in row["quality_flags"]
+            if flag not in {"incomplete_reference_traversal", "long_dwell_non_traffic"}
+        ]
+        if row["speed_exclusion_reason"]:
+            row["quality_flags"].append(row["speed_exclusion_reason"])
+    eligible_rows = [row for row in vehicle_rows if row["eligible_for_speed"]]
+    for direction_row in directions:
+        direction_key = 0 if direction_row["key"] == DIRECTION_UP else 1 if direction_row["key"] == DIRECTION_DOWN else None
+        if direction_key is None:
+            direction_row["mean_speed_mps"] = None
+            direction_row["running_speed_mps"] = None
+            direction_row["effective_track_count"] = 0
+            direction_row["eligible_trip_count"] = 0
+            continue
+        directional_result = calculate_running_space_mean_speed(
+            {vehicle_id: vehicle_samples for vehicle_id, vehicle_samples in running_samples.items()
+             if running_directions.get(vehicle_id) == direction_key},
+            road_length_m=float(road_length),
+            direction_by_vehicle=running_directions,
+            parameters=running_parameters,
+        )
+        directional_speed = directional_result["speed_kmh"] / 3.6 if directional_result["speed_kmh"] is not None else None
+        direction_row["mean_speed_mps"] = directional_speed
+        direction_row["running_speed_mps"] = directional_speed
+        direction_row["effective_track_count"] = directional_result["eligible_track_count"]
+        direction_row["eligible_trip_count"] = directional_result["eligible_track_count"]
     eligible_travel_speeds = [
         float(row["travel_speed"]) for row in eligible_rows if row["travel_speed"] is not None
     ]
     travel_speed_summary["histogram"] = histogram(eligible_travel_speeds)
-    running_speed_summary["histogram"] = histogram(
-        float(row["running_speed"]) for row in eligible_rows if row["running_speed"] is not None
-    )
     crossing_speed_values = [
         float(crossing.speed_mps)
         for crossing in formal_crossings
         if crossing.speed_mps is not None
     ]
     sample_speed_summary = {**describe(all_speeds), "histogram": histogram(all_speeds)}
+    effective_tracks = [row for row in running_result["tracks"] if row.get("eligible")]
+    observed_tracks = [
+        row for row in effective_tracks
+        if float(row.get("time_span_seconds") or 0) > 0 and float(row.get("y_progress_m") or 0) > 0
+    ]
+    effective_times = [float(row["time_span_seconds"]) for row in observed_tracks]
+    effective_distances = [float(row["y_progress_m"]) for row in observed_tracks]
+    effective_speeds = [distance / duration for distance, duration in zip(effective_distances, effective_times)]
+    effective_travel_speed = describe(effective_speeds)
+    pooled_effective_speed = sum(effective_distances) / sum(effective_times) if sum(effective_times) > 0 else None
+    effective_travel_speed.update({
+        "mean": pooled_effective_speed,
+        "space_mean": pooled_effective_speed,
+        "arithmetic_mean": statistics.fmean(effective_speeds) if effective_speeds else None,
+        "total_reference_distance_m": sum(effective_distances),
+        "total_time_seconds": sum(effective_times),
+        "method": "sum_directed_y_progress_over_effective_observation_span",
+        "histogram": histogram(effective_speeds),
+    })
+    free_flow_speed_kmh = parameters.get("free_flow_speed_kmh")
+    effective_delay_values = []
+    if free_flow_speed_kmh is not None:
+        free_flow_mps = float(free_flow_speed_kmh) / 3.6
+        if not math.isfinite(free_flow_mps) or free_flow_mps <= 0:
+            raise ValueError("free_flow_speed_kmh 必須是有限正數")
+        effective_delay_values = [
+            max(0.0, duration - distance / free_flow_mps)
+            for distance, duration in zip(effective_distances, effective_times)
+        ]
     exclusion_reasons = Counter(
         row["speed_exclusion_reason"] for row in vehicle_rows if row["speed_exclusion_reason"]
     )
@@ -1310,15 +1487,12 @@ def build_analysis(
         "formal_volume": bool(counting_lines),
         "lane_geometry": bool(geometry and geometry.get("lane_count")),
         "sumo_lane_statistics": bool(lane_samples),
-        "travel_time": bool(entry_lines and exit_lines),
-        "travel_speed": bool(eligible_rows),
-        "running_speed": bool(eligible_rows),
+        "effective_volume": bool(effective_tracks),
+        "travel_time": bool(effective_times),
+        "travel_speed": pooled_effective_speed is not None,
+        "running_speed": running_space_mean_mps is not None,
         "crossing_speed": bool(crossing_speed_values),
-        "delay": bool(
-            entry_lines
-            and exit_lines
-            and parameters.get("free_flow_speed_kmh") is not None
-        ),
+        "delay": bool(effective_delay_values),
         "spatial_heatmap": True,
         "queue": False,
         "queue_reason": "road_section 不適用" if context.get("road_type") == "road_section" else ("尚未設定停止線／排隊區域" if not stop_lines else "尚未執行排隊分析"),
@@ -1337,9 +1511,8 @@ def build_analysis(
                 "share": count / len(vehicle_rows) if vehicle_rows else 0,
             }
         )
-    travel_values = [row["travel_time"] for row in vehicle_rows if row["travel_time"] is not None]
+    travel_values = complete_travel_times
     eligible_travel_values = [row["travel_time"] for row in eligible_rows if row["travel_time"] is not None]
-    delay_values = [row["delay"] for row in eligible_rows if row["delay"] is not None]
     summary = {
         "scope": {
             "title": "整段影片交通運行分析",
@@ -1349,11 +1522,12 @@ def build_analysis(
         "methodology": {
             "time_basis": context.get("kinematics_time_basis", "physical_clock_anchors"),
             "coordinate_y_transform": context.get("traffic_y_transform", "native_aerial_y"),
-            "primary_speed": "complete_reference_traversal_running_space_mean",
-            "primary_formula": "sum(reference_distance_m) / sum(trip_moving_time_seconds)",
-            "travel_speed_formula": "sum(reference_distance_m) / sum(travel_time_seconds)",
-            "travel_time_population": "eligible_complete_reference_traversals",
-            "running_time_definition": "travel_time_minus_classified_stopped_time",
+            "primary_speed": running_result["method"],
+            "primary_formula": "3.6 * sum(D_run_m) / sum(T_run_seconds)",
+            "travel_speed_formula": "sum(directed_y_progress_m) / sum(effective_observation_span_seconds)",
+            "travel_time_population": "quarter_length_eligible_merged_flag_tracks",
+            "travel_time_definition": "first_to_last_physical_observation_span",
+            "running_time_definition": "confirmed_run_intervals_with_physical_xy_path_distance",
             "signal_and_congestion_delay_included": True,
             "long_dwell_non_traffic_excluded": True,
             "non_traffic_dwell_minimum_seconds": non_traffic_dwell,
@@ -1371,18 +1545,43 @@ def build_analysis(
             "track_count": len(vehicle_rows),
             "crossing_count": len(formal_crossings) if counting_lines else None,
             "counting_method": "detection_line_crossing" if counting_lines else "not_configured",
+            "effective_count": len(effective_tracks),
+            "effective_count_method": "merged_flag_directional_y_progress_at_least_quarter_road_length",
         },
         "classes": class_composition,
         "speed_population": {
-            "complete_trip_count": sum(row["travel_time"] is not None for row in vehicle_rows),
+            "complete_trip_count": sum(
+                row["entry_time"] is not None and row["exit_time"] is not None
+                for row in vehicle_rows
+            ),
             "eligible_trip_count": len(eligible_rows),
+            "effective_observation_track_count": len(effective_tracks),
             "excluded_track_count": len(vehicle_rows) - len(eligible_rows),
             "exclusion_reasons": dict(sorted(exclusion_reasons.items())),
             "statistical_outlier_count": outlier_count,
         },
         "speed_mps": running_speed_summary,
-        "travel_speed_mps": travel_speed_summary,
+        "travel_speed_mps": effective_travel_speed,
         "running_speed_mps": running_speed_summary,
+        "running_space_mean_speed": running_result,
+        "travel_time_seconds": describe(effective_times),
+        "effective_travel_time_seconds": describe(effective_times),
+        "delay_seconds": describe(effective_delay_values),
+        "effective_trajectory_metrics": {
+            "effective_trajectory_count": len(effective_tracks),
+            "effective_trajectory_count_by_direction": {
+                "up": sum(row.get("direction") == 0 for row in effective_tracks),
+                "down": sum(row.get("direction") == 1 for row in effective_tracks),
+            },
+            "travel_time_count": len(effective_times),
+            "travel_speed_mps": effective_travel_speed,
+            "delay_count": len(effective_delay_values),
+            "free_flow_speed_kmh": free_flow_speed_kmh,
+            "delay_unavailable_reason": None if free_flow_speed_kmh is not None else "free_flow_speed_not_configured",
+            "travel_time_definition": "first_to_last_physical_observation_span",
+            "distance_definition": "directed_y_progress_between_first_and_last_valid_positions",
+            "delay_formula": "max(0, effective_observation_span - directed_y_progress / free_flow_speed_mps)" if free_flow_speed_kmh is not None else None,
+        },
         "counting_line_speed_mps": {
             **describe(crossing_speed_values),
             "histogram": histogram(crossing_speed_values),
@@ -1417,10 +1616,8 @@ def build_analysis(
             "minimum_persistence_seconds": lane_duration,
             "status": "preliminary" if lane_samples else "unavailable",
         },
-        "travel_time_seconds": describe(eligible_travel_values),
         "complete_travel_time_seconds": describe(travel_values),
-        "eligible_travel_time_seconds": describe(eligible_travel_values),
-        "delay_seconds": describe(delay_values),
+        "eligible_travel_time_seconds": describe(effective_times),
         "gaps": {
             "sgap_m": {**describe(sgap_values), "histogram": histogram(sgap_values)},
             "tgap_seconds": {**describe(tgap_values), "histogram": histogram(tgap_values)},
@@ -1926,6 +2123,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                     "觀測窗口尚未設定完整停走參數: " + ", ".join(missing_stop_parameters)
                 )
             samples_by_vehicle = load_samples(connection, context)
+            parameters.update(running_space_sampling_parameters(samples_by_vehicle))
             lane_samples = load_lane_samples(connection, context)
             sgap_values, tgap_values = load_gap_values(connection, context)
             signature_payload = {

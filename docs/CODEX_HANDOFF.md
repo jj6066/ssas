@@ -1,5 +1,373 @@
 # AI-SSAS Codex handoff
 
+## Daily record — 2026-10-14（運行空間平均速度論文式說明）
+
+### Status
+
+已新增 `docs/speed_mean.md` 及 Word 版 `docs/speed_mean.docx`。Word 版的主要公式以可見的排版文字呈現，經渲染檢查共 3 頁。正文統一使用「有效軌跡」描述母體，並說明它與正式計數線交通量不同。未修改算法程式、分析結果、API、資料庫、前端或服務。
+
+### Previous-day carry-over
+
+最新既有工作紀錄為 2026-10-06。當時本機 AI-SSAS 聊天已轉接 OpenClaw，登入態 API 測試成功；但 RAG 雖檢索到文件片段，內部 Ollama 無法連線，答案仍為 `grounded=false`，RAG context 尚未交由 OpenClaw 生成。該後端編排變更仍待使用者明確指定。2026-10-05 正式 Traffic pipeline 已接入運行空間平均速度，松山路分析及 HTML/DOCX/PDF 報告已發布，新 Run 為 `qa_required`，待人工 QA；八項安全指標仍待逐項人工核對。Site 到報告的完整生命周期測試計劃已記錄，尚未實作。較早的運行速度專題筆記記載算法使用有效軌跡、RUN/STOP/UNKNOWN 分類及距離時間 pooled ratio；本次將其整理成面向讀者的說明文件，沒有變更算法。
+
+### Today's objective
+
+將運行空間平均速度說明整理成論文式文件，使用「有效軌跡」作為分析母體的文字稱呼，並在 `speed_mean.md` 中說明定義及公式。
+
+### Completed work
+
+- 新增 `docs/speed_mean.md`，包含摘要、指標區別、有效軌跡篩選、觀測分段、速度估計、停走分類、距離時間公式、示例、限制及結論。
+- 公式明確寫為 `3.6 × 有效軌跡 RUN 路徑總距離 / 同區間 RUN 時間總和`；說明 STOP 與 UNKNOWN 不納入主公式，亦非逐車速度算術平均。
+- 將有效軌跡的方向性縱向位移門檻、部分觀測限制，以及正式計數線交通量與有效軌跡數的差異寫入正文。
+- 正文使用「有效軌跡」敘述納入母體，沒有使用內部資料欄位表達式。
+- 依使用者回報 Markdown 公式不可見，另生成 `docs/speed_mean.docx`；以 Word 可見公式、章節標題、頁首頁碼排版，沒有更動 Markdown 原文。
+
+### Code/data/service changes
+
+新增 `docs/speed_mean.md`、`docs/speed_mean.docx` 並更新本交接筆記。沒有修改 `docs/traffic-running-space-mean-speed-algorithm.md`、算法 source、既有未提交程式變更、測試、資料庫、服務、前端或報表資料。
+
+### Verification evidence
+
+已對照 `docs/traffic-running-space-mean-speed-algorithm.md` 與 `aerialdata/running_space_mean_speed.py` 的有效軌跡條件、物理時間處理、RUN 距離/時間 pooled 公式及無有效分母時的處理。文件公式與 100 m/10 s、100 m/20 s 示例一致，整體為 24 km/h。`rg` 確認 Markdown 使用「有效軌跡」且沒有內部 flag 表達式；`git diff --check` 通過。Word 檔經文件渲染流程輸出 3 頁，逐頁檢查後確認公式清楚可見、標題無多餘橫線，未見文字截斷或孤立末頁。沒有執行測試或重算。
+
+### Known issues and risks
+
+- 新文件是算法說明，不是經同儕審查的研究論文；未附外部文獻，也未宣稱各影片參數已完成實證驗證。
+- 門檻與影像品質會影響結果；實際報告仍應列出使用參數並核對代表性影片片段。
+- 工作目錄在本次開始前已有多項未提交程式、測試及文件變更；均保留未動。
+- RAG grounded 生成、松山 Run 人工 QA、安全指標核對及完整 Site→報告測試等交接事項仍未完成。
+
+### Next ordered tasks
+
+1. 依日常 QA 流程核對 `qa_required` 的松山 Run 與八項安全指標。
+2. 等待使用者指定是否實作 RAG context＋OpenClaw 生成；若指定，先界定後端行為與 API 測試範圍。
+3. 依已記錄的隔離測試目標計劃，後續再實作 Site→報告生命周期測試。
+
+### Restrictions for the next session
+
+本次只授權文件整理。維持 backend-only，不修改 `frontend/src`、`frontend/public` 或 `frontend/dist`；未獲明確指示前，不擴大 FastAPI、資料庫、worker、服務或分析行為。不得新增未核准的固定案例、ID、路徑或算法參數。保留工作目錄中原有未提交變更。RAG、Gateway 與資料庫秘密不得輸出或記入筆記。
+
+## Daily record — 2026-10-06（AI-SSAS 接入本機 OpenClaw）
+
+### Status
+
+AI-SSAS 的登入聊天 API 已接到本機 OpenClaw Gateway `127.0.0.1:18789`；OpenClaw
+Chat Completions 已啟用。OpenClaw 活動指示檔原先把 RAG 路徑寫成 `/api/chat`，已
+修正為目前服務的 `/qiguan/api/chat`。但 RAG 查詢雖檢索到 5 個 chunks，內部 Ollama
+`11434` 無法連線，故回 `grounded=false`；AI-SSAS 目前仍直接把原問題送 OpenClaw，
+尚未把 RAG context 交由 OpenClaw 生成。可靠的 RAG＋OpenClaw 後端接法待使用者明確
+指定範圍後實作。
+
+### Previous-day carry-over
+
+2026-10-05 已將運行空間平均速度接入正式 Traffic pipeline，松山路完整分析及
+HTML/DOCX/PDF 報告已發布；Run 狀態 `qa_required`，待人工 QA。ai-system1 尚未部署
+該速度算法依賴，遠端重跑待處理；八項安全指標仍待逐項人工核對。Site→報告完整
+生命周期自動測試計劃已記錄，尚未實作。
+
+### Today's objective
+
+讓 AI-SSAS 頁面經既有已登入的 FastAPI `/api/chat` 呼叫本機 OpenClaw，並確認它能
+使用既有 RAG 知識庫；保留使用者及瀏覽器對話 session 隔離。
+
+### Completed work
+
+- FastAPI 以 OpenAI Chat Completions 格式呼叫 `http://127.0.0.1:18789/v1/chat/completions`，
+  使用 `openclaw/default`，並將使用者 ID 與 browser session 組成穩定的 Gateway `user` 值。
+- Gateway token 僅由 FastAPI 後端讀取：優先使用 `SSAS_OPENCLAW_TOKEN`，否則讀同一服務
+  使用者家目錄下的 OpenClaw 私有設定。沒有把 token 放入前端、回應、日誌或本筆記。
+- 啟用 Gateway `gateway.http.endpoints.chatCompletions.enabled`。變更前備份 OpenClaw
+  設定至 `/home/eric/.openclaw/openclaw.json.before-ssas-chat-20261006-221231`。
+- 新增手動 API 程式 `tests/api_openclaw_chat.py`；依既有 username-only 測試規則，
+  只在本機測試程序覆寫帳號身分，不改已部署 API 的驗證行為。
+- 修正 OpenClaw 活動 workspace 的 `AGENTS.md`、`TOOLS.md`、`USER.md`、`IDENTITY.md`
+  中錯誤的 RAG 路徑及 NDJSON 回應讀法；未更動 RAG 服務本身。
+- 重啟 `openclaw-gateway.service` 與 `ssas-api.service`；未重啟或修改 RAG、Nginx、Worker。
+
+### Code/data/service changes
+
+修改 `backend/ssas_api/config.py`、`backend/ssas_api/main.py`、
+`tests/test_chat_config.py`、`tests/README.md`，新增 `tests/api_openclaw_chat.py`，
+並更新本 handoff。另只修改 OpenClaw workspace 的 RAG 使用指示檔。OpenClaw 私有設定
+啟用 Chat Completions；API 程序以其服務使用者讀取該設定中的 Gateway token。未變更
+PostgreSQL、migration、資料列、前端、Nginx 或 `qiguan-ragmain.service`。
+
+### Verification evidence
+
+OpenClaw `GET /v1/models` 以 Gateway token 回 HTTP 200，列出 `openclaw/default`；
+Gateway `/health` 回 HTTP 200。手動 frontend-style API 程式經本機 FastAPI `/api/chat`
+送出一則測試訊息，兩次皆回 HTTP 200、非空答案且保留 browser session，耗時約
+2.8 秒（首次約 6.5 秒）。`tests/test_chat_config.py` 為 2 passed；四個修改/新增
+Python 檔 `py_compile` 通過；`git diff --check` 通過。`ssas-api.service` 與
+`openclaw-gateway.service` 均 active，API health 回 HTTP 200、database `ssas`。
+另確認 RAG `/api/status`、`/api/chat` 為 404，實際 `/qiguan/api/status` 為 200；直接
+呼叫正確 RAG chat path 回 NDJSON 200，檢索 5 chunks、context 2324 字元，但
+`grounded=false`、`llm_error=ConnectionError`、無引用來源；`11434/api/tags` 亦無法
+連線。這是「答案像純 LLM」仍未解決的原因。
+
+### Known issues and risks
+
+- OpenClaw 官方文件說明：使用 Gateway bearer token 的 Chat Completions 呼叫具有
+  operator 權限；目前預設 `main` agent 設定為 `coding` tool profile，並非純檢索問答
+  agent。SSAS 帳號可呼叫聊天頁時，模型可使用該 agent 實際允許的工具。若要供更多
+  使用者使用，應先檢視並限制該 agent 的工具，或指定專用受限 agent。
+- RAG 指示路徑已修正，但 RAG API 的檢索後生成目前依賴不可連線的 Ollama。若要讓
+  OpenClaw 直接生成有引用的 RAG 答案，需修改 FastAPI `/api/chat`：先呼叫 RAG、取出
+  NDJSON 最終事件的 `llm_context` 與候選來源，再將 context 交 OpenClaw；無檢索 context
+  時不可退回純 LLM。此額外 backend 行為尚待使用者明確指定。
+- 本次透過本機 FastAPI TestClient 驗證聊天路由到 OpenClaw；沒有以登入瀏覽器做視覺
+  點擊檢查。使用者可重新載入頁面驗證實際登入態聊天。
+- 系統 Python 缺少 FastAPI；測試需用 `/home/eric/anaconda3/envs/earth/bin/python`。
+
+### Next ordered tasks
+
+1. 等待使用者指定是否讓 FastAPI `/api/chat` 編排 RAG 檢索 context＋OpenClaw 生成；
+   如核准，為此 API 增加 frontend-style 測試並驗證來源及 grounded 路徑。
+2. 在擴大聊天頁使用者範圍前，決定是否改用具有最小工具權限、且保留 RAG 能力的
+   專用 OpenClaw agent。
+3. ai-system1 的 `running_space_mean_speed` 依賴部署、松山 Run 人工 QA、八項安全
+   指標人工核對，以及 Site→報告生命周期測試計劃，仍沿用先前交接順序。
+
+### Restrictions for the next session
+
+本次授權涵蓋 AI-SSAS FastAPI 聊天轉接至 `127.0.0.1:18789`、啟用 Chat Completions
+及修正 OpenClaw workspace 的 RAG endpoint 指示。不要修改 `frontend/src`、
+`frontend/public`、`frontend/dist`、RAG 服務原始碼或其 `9001` 設定，除非使用者另行
+明確指定。不要變更 OpenClaw `main` agent 工具政策。Gateway token 不得輸出或寫入
+repository/筆記。
+
+## Daily record — 2026-10-06（Project 圖卡顯示建立時間）
+
+### Status
+
+Project 圖卡現在顯示影片 Artifact 的資料庫建立時間，標示為「建立時間」，大螢幕
+改為四欄排列；縮圖維持 16:9，隨卡片寬度縮放。這個時間用於辨認近期重複上傳，
+不宣稱是精確的上傳完成時間。使用者明確指示此項前臺卡片修改。
+
+### Previous-day carry-over
+
+2026-10-05 已完成 Traffic 運行空間速度整合，並完成松山路 Project 的完整分析
+與報表發布；該 Run 狀態為 `qa_required`，仍待人工 QA。Site→Project→Calibration
+到報告的自動測試計劃已記錄但尚未實作。ai-system1 尚未部署
+`running_space_mean_speed` 依賴，遠端重跑待處理；八項安全指標仍待逐項人工核對。
+
+### Today's objective
+
+在 Project 圖卡加入每支來源影片的近似建立時間，讓使用者能區分同一檔案的多次
+上傳，並調整寬螢幕圖卡排列密度。使用既有 API 欄位，不新增上傳時間 API 或資料庫欄位。
+
+### Completed work
+
+- `SiteProjectsTab` 以影片 Artifact 的 `created_at` 顯示本地化日期與時間。
+- 依使用者後續指示移除該頁的時間「約」字樣、Project/Calibration 說明句，並隱藏
+  該頁分析卡片中的 `pipeline_audit` 階段標籤；完整階段統計仍保留。
+- 依使用者指示將大螢幕卡片網格由三欄調整為四欄；縮圖的 16:9 比例沿用原設定，
+  因網格欄寬而同步縮放。
+- 上傳成功後重新讀取既有 `project-videos` API，以資料庫 `created_at` 更新新圖卡；
+  上傳期間則先以瀏覽器開始選檔的時間作近似值。
+- 確認後端已回傳 `video.created_at`；此欄位是在影片接收及媒體處理後新增 Artifact
+  時產生，因此是近似上傳時間，不是精確的傳輸結束時間。未新增查重、拒絕或合併
+  行為。
+
+### Code/data/service changes
+
+修改 `frontend/src/components/sites/SiteProjectsTab.jsx` 顯示時間並於上傳完成時同步
+資料庫時間；執行 `npm run build` 更新本機 `frontend/dist`，讓 Nginx 靜態前端可載入
+新資產。未修改 backend、資料庫、API 或服務設定；未部署至 ai-system1。此項前臺
+修改依使用者針對 Project 圖卡的明確指示進行。
+
+### Verification evidence
+
+對照 `GET /api/sites/{site_id}/project-videos` 查詢，確認回傳 `video.created_at`；
+確認 `storage.artifact.created_at` 使用資料庫 `DEFAULT now()`。`npm run lint` 通過，
+`npm run build` 成功；建置輸出原有 caniuse-lite 過舊及大型 JS chunk 警告。未執行
+測試或瀏覽器端視覺檢查。
+
+### Known issues and risks
+
+- `created_at` 是 Artifact 建立時間，位於上傳傳輸、`ffprobe` 和縮圖處理之後；不等於
+  精確的上傳開始或結束時間。
+- 同一影片仍可重複建立 Project；卡片時間僅協助辨識，不會限制重複上傳。
+- 既有工作目錄另有未提交的分析程式、測試、migration 與文件變更，本次未修改或
+  清理它們。
+
+### Next ordered tasks
+
+1. 使用者重新載入本機頁面確認圖卡時間格式和位置。
+2. 若要讓 ai-system1 顯示此變更，依遠端部署流程另行發布前端資產。
+3. 若要實際阻止或詢問重複影片，另行決定 checksum 查重及使用者可否仍另建 Project
+   的行為；本次沒有實作。
+
+### Restrictions for the next session
+
+本次明確授權涵蓋 Project 圖卡時間顯示、同頁指定文案移除、寬螢幕四欄版面及其
+本機建置資產。除非
+使用者另行明確指示，不得據此擴大前臺修改範圍或修改後端重複上傳行為。遠端部署仍
+待指示；保留原有未提交變更。
+
+## Daily record — 2026-10-05（Site 到分析報告自動化測試計劃）
+
+### Status
+
+已建立一份獨立的 Site→Project→Calibration→Analysis→Report 自動化測試計劃：
+`docs/end_to_end_automated_test_plan.md`。本次只完成測試計劃與交接筆記，
+沒有實作測試程式、執行測試、建立測試資料或部署。
+
+### Previous-day carry-over
+
+本機正式 Traffic pipeline 已接入通用運行空間平均速度，松山路 Project 的
+完整分析已產生 22.768 km/h 結果並發布 HTML/DOCX/PDF 報告；新 Run 為
+`qa_required`，仍待人工 QA。現有 `tests/api_project_analysis_report.py`
+可以由既有 Project 跑完整分析至報告，但不涵蓋 Site 建立、影片上傳及
+Calibration Worker，因此完整生命周期自動測試仍待實作。ai-system1 尚未
+部署這次的運行空間算法依賴；遠端 `running_space_mean_speed` 缺檔錯誤待
+使用者上傳依賴後再重跑。八項安全指標的數值仍未逐項人工核對。
+
+### Today's objective
+
+設計單一、可審閱的自動化測試計劃，涵蓋建立地點、上傳影片、Calibration、
+`track_oc.py`、`verify.py`、後續分析及報告發布，並把工作狀態記入本 handoff。
+
+### Completed work
+
+- 新增 `docs/end_to_end_automated_test_plan.md`，定義 pytest 與人工啟動之
+  live mutation 測試邊界、隔離資料環境、各階段 API/worker/assertions、失敗
+  證據、報告一致性檢查和分階段實作順序。
+- 明確記錄現有 API 完整分析測試只從既有 Project 開始；Site、upload、
+  Calibration Worker 到報告的單一 lifecycle 測試目前尚不存在。
+- 測試計劃遵循現有規則：執行時提供使用者、目標及 fixture，不硬編碼真實
+  Site/Project/ID/path；live mutation 不納入 pytest，不以 rollback、還原或
+  自動重試隱藏失敗；不自動刪除測試資料。
+
+### Code/data/service changes
+
+新增 `docs/end_to_end_automated_test_plan.md` 並更新本 handoff。未修改程式、
+測試程式、前端、資料庫、HLS 權限或 systemd service；未連線 ai-system1。
+
+### Verification evidence
+
+只檢閱現有 `tests/README.md`、Project 分析 API 測試、Analysis Job 與
+Calibration validation 測試作為計劃依據。沒有執行 pytest 或 live API 測試，
+沒有建立 Site、Project、Run 或 Calibration job。
+
+### Known issues and risks
+
+- 計劃尚未實作；完整 Site→upload→Calibration→tracking→report live 測試尚未
+  可一鍵執行。
+- 端到端分析需 YOLO/model、Calibration fixture 及 Workers，耗時且會寫入資料；
+  必須先有專用本機測試 workspace/database/data root。
+- 前台「Calibration 設定後不可修改」規則不屬於本次測試計劃的後端實作；若要
+  自動驗證 UI 限制，需另行授權前端/browser 測試工作。
+
+### Next ordered tasks
+
+1. 先建立或指定隔離的 local test workspace、帳號、影片 fixture 與 Calibration
+   fixture；確認 API、Calibration Worker、analysis Worker 共用該測試目標。
+2. 依計劃先補離線 unit/API contract tests，再做 Calibration Worker integration
+   test。
+3. 最後實作 opt-in `tests/api_site_to_report.py`；以專用測試 Site 執行一次，
+   驗證 Report artifacts 與 Traffic API 一致後再考慮其他 deployment。
+
+### Restrictions for the next session
+
+本次只要求設計和記錄計劃，不等同授權新增測試程式、執行 live mutation、建立
+Site/Run、清理測試資料或部署至 ai-system1。遵守 backend-only，除非使用者另行
+明確授權，勿修改 `frontend/src`、`frontend/public` 或 `frontend/dist`。使用隔離
+測試目標和執行時參數；不得使用世賢路已刪除複本或其他真實案例作為預設。
+
+## Daily record — 2026-10-05（正式分析接入運行空間速度與完整 Project 驗證）
+
+### Status
+
+正式 `traffic_analysis.py` 已接入通用 pooled 運行空間平均速度計算；摘要寫入 `speed_mps`、`running_speed_mps` 與詳細 `running_space_mean_speed`，有效交通量、有效軌跡旅行時間和有自由流基準時的平均延誤也改用同一個有效軌跡母體。Report template 現在說明有效交通量並呈現正確速度母體。本機聚焦測試 20 passed。使用者要求的松山路 `songshan13.mp4` 完整分析至報表已由 durable Worker 成功完成，新 Run `16896604-5dc0-4bfb-ad0c-8ae0f1713dcf` 已成為 Project current Run，Run 狀態 `qa_required`，報表 HTML/DOCX/PDF 已發布且由 API 驗證。
+
+### Previous-day carry-over
+
+2026-10-04 已建立無 Site 專屬常數的 `running_space_mean_speed.py` 通用算法和手動重算工具；算法需要保存的行駛方向、正物理時間 XY 軌跡、道路長度及六項停走／取樣參數，以合格軌跡 pooled RUN 路程除以 RUN 時間計算速度，並對同一有效軌跡母體計算部分觀測旅行時間與可用時平均延誤。手動重算可預覽或原位更新 current Traffic row。當時仍未接上正式完整分析 Pipeline，因此前端正式 API／報表仍會讀舊 Traffic 摘要。昨日已依使用者指示完成本機服務使用 PostgreSQL `postgres` 的切換和 `ssas_api` grants 撤銷；地圖 key 載入仍待使用者頁面確認。現在不再選用使用者已刪除的「世賢路一段複本」。
+
+### Today's objective
+
+把通用運行空間平均速度及有效軌跡指標接入正式 Traffic pipeline、既有 Traffic API 摘要與報表，再以一個仍存在且來源影片／軌跡齊備的 Site Project 從正式完整分析 API 跑到報表驗證。只改 backend、tests 和文件；不改 `track_oc.py`、`verify.py`、前端或資料庫 schema。
+
+### Completed work
+
+- `traffic_analysis.py` 讀取已保存 `tracking.carlist.direction`，依 `flag>0` 的物理時間 XY 軌跡呼叫通用算法；Run 道路長度優先用已存 `verify.aerial_height_meters`，新 Run 尚無該欄時用同一校正範圍的 `aerial_grid_height * grid_meters`。W/G 沿用每 Run 有效物理取樣間隔中位數的 3 倍／1.5 倍；其餘四項停走閾值沿用 Traffic 參數。
+- Traffic current 摘要的主速度現在是 pooled RUN XY 距離／RUN 時間；有效交通量、有效軌跡首末觀測旅行時間、有效軌跡方向性速度及有自由流速度時的平均延誤也使用已核准的四分之一道路推進母體。逐車 `vehicle_operation_summary` 對應欄位由同一次計算產生。正式計數線穿越數維持獨立。
+- 報表摘要／結論已改成區分正式計數線交通量、有效交通量和有效軌跡運行速度母體；不再把速度描述成完整入口出口旅次平均。
+- 新增手動 API 程式 `tests/api_traffic_analysis.py` 與完整耐久工作驗證程式 `tests/api_project_analysis_report.py`。後者按 Site 名稱與來源影片檔名由 API 選 Project，排入唯一一次 full analysis，能以既有 job ID 接續檢查，完成後比對速度並查核 HTML/DOCX/PDF 報表 Artifact。
+- 完整驗證目標為仍存在的「臺北市松山路一段」Project `songshan13-564d4060`／`songshan13.mp4`。使用者已刪除的世賢路複本未作為目標。新 Run 由 API 排入並經 durable Worker 完成 22 個 stage；Run 目前為 Project current Run，Analysis Job succeeded；沒有直接在 HTTP request 跑長分析，也未重啟／部署服務。
+
+### Code/data/service changes
+
+修改 `aerialdata/traffic_analysis.py`、`aerialdata/report_template_20260908.py`、`tests/test_traffic_analysis.py`、`tests/README.md`、`docs/traffic-running-space-mean-speed-algorithm.md` 與本交接筆記。新增 `tests/api_traffic_analysis.py`、`tests/api_project_analysis_report.py`。未變更前端、migration、schema、服務設定或資料庫 ACL。完整 Project API 測試建立一個新 Processing Run 和 Analysis Job；本機資料庫已有該新 Run 的分析結果及報表 Artifact，且新 Run 已成為 Project current。
+
+### Verification evidence
+
+`py_compile` 對 Traffic、Report template 及新增 API 程式通過；`pytest tests/test_running_space_mean_speed.py tests/test_traffic_analysis.py tests/test_traffic_routes.py -q` 為 20 passed；`git diff --check` 通過。完整 API test 的站點／檔名解析唯一，API queue 回 202；22 個 pipeline stages 全部 succeeded，Report artifacts 包含 HTML/DOCX/PDF，Project `current_run_id` 指向新 Run、pending_run 為 NULL、analysis_stale=false。API `GET /api/runs/{run_id}/traffic-analysis` 回 200，`GET /api/runs/{run_id}/artifacts` 及 HTML 下載回 200；HTML 含 API 的運行空間速度文字。Traffic 結果 version 固定 1：pooled method，22.768135626 km/h（6.324482118 m/s），444 條有效交通量軌跡，436 條有 RUN 時間並寫入逐車摘要；旅行時間平均 26.703487925 秒。自由流速度未設定，因此延誤仍 NULL、availability=false。API 測試 JSON 記錄 job succeeded、Run qa_required、報表檔已發布。安全八項分析階段亦全部 succeeded；未做 TTC 因子數值人工復核。API／analysis Worker 服務 active。
+
+### Known issues and risks
+
+- 分析 job 已完成並切換 Project current Run。Traffic 有效數值存在；延誤沒有自由流基準所以正確為 NULL。使用者仍需依正常流程人工 QA 此 `qa_required` Run。
+- API／Report 驗證通過但沒有重啟 API 或部署程式；Worker 在 canonical source tree 執行後續 stage，API route 直接讀取已發布摘要。
+- Report 的歷史時間區間資料表目前仍由既有區間分析器產生；本次總體摘要、方向別速度與報告摘要／結論已改用新的 pooled 結果。檢視最終報表時需確認區間圖不會被誤讀為本次總體速度。
+- 已知前端把 null 數值轉成 0 的呈現問題需要前端修改；目前專案 backend-only 禁止仍有效，本次不碰前端。有效軌跡有資料並分類出 RUN 時，正式摘要會提供非 NULL pooled speed。
+
+### Next ordered tasks
+
+1. 由使用者對新 `qa_required` Run 執行人工 QA，並查看新報告；如回報結果錯誤，依該具體項目先檢查證據再修。
+2. 本次尚未做 TTC 八項因子的數值人工復核，不要將 pipeline succeeded 當作指標數值已驗證。
+3. 若之後使用者要前端修正 null/0 呈現，先依專案規則取得針對該 frontend source 的明確解除限制指示。
+
+### Restrictions for the next session
+
+不要選用或復活「世賢路一段複本」。分析工作已排入且正在執行，不要重複 POST 建立第二個 Run；用既有 `analysis_job_id` 接續檢查。只可由 durable worker 執行長分析。保持 backend-only：禁止修改 `frontend/src`、`frontend/public`、`frontend/dist`。不要改 `track_oc.py`、`verify.py`、資料庫 schema、服務設定或權限。正式完整 Traffic 結果仍按每 Processing Run current-state 覆蓋，不新增算法版本。
+
+## Daily record — 2026-10-05（API 資料庫角色與 ssas_api grants 撤銷）
+
+### Status
+
+本機 API、分析 Worker、校正 Worker 已改用 PostgreSQL `postgres` 角色連線。資料庫中授予 `ssas_api` 的直接資料庫、schema、relation、欄位、sequence 與函式 ACL 已撤銷；新增並套用 migration 052，避免完整 migration 流程再次留下這些直接 grants。三個服務均 active，API health 回 200。
+
+### Previous-day carry-over
+
+2026-10-04 完成通用運行空間平均速度、有效交通量、有效軌跡旅行時間與延誤的手動重算流程整理及相關實作；本機 current Traffic 結果曾有新算法值，之後只移除算法版本標記，保留結果數值。ai-system1 的 Calibration Worker 已安裝並運行；API 及頁面問題逐項修復。Maps key 已由本機 API 設定讀取，但仍待登入態 `/api/config/maps` 和瀏覽器重新載入確認。此前 `ssas_api` 缺少部分讀取權限的問題已由使用者明確要求改採 `postgres` 連線，本次完成本機切換。
+
+### Today's objective
+
+讓本機服務依使用者指定以 PostgreSQL `postgres` 角色存取資料庫，撤銷 `ssas_api` 的直接 grants，並保留可重現的 migration 狀態。
+
+### Completed work
+
+- 唯讀檢查發現本機 API、分析 Worker、校正 Worker 共用 `/etc/ssas/ssas-api.env`；三者原先各自以 `ssas_api` 建立連線。
+- 在不輸出或記錄秘密的情況下，只替換既有環境檔的資料庫連線角色與憑證，保留檔案 owner/mode；依序重啟三個服務。資料庫連線目錄確認服務連線均為 `postgres`。
+- 逐 schema 撤銷 `ssas_api` 對 `analysis`、`audit`、`core`、`iam`、`public`、`review`、`storage`、`tracking` 的資料表／檢視表直接 grants；逐項撤銷 11 張表的欄位 UPDATE、8 個 sequence 權限、7 個 schema grants、`core.delete_site_owned_data(uuid)` EXECUTE，以及 `ssas` database CONNECT。
+- 新增並套用 `migrations/052_remove_ssas_api_grants.sql`。舊 migration 保留歷史內容；052 在其後撤銷 `ssas_api` 的直接 grants，並明確不更動 `PUBLIC` ACL。
+- 不修改 API 原始碼、資料列、schema 定義、前端或分析結果。
+
+### Code/data/service changes
+
+新增 `migrations/052_remove_ssas_api_grants.sql`；更新本交接筆記。資料庫只變更 `ssas_api` 的直接 ACL，沒有改動資料列或 schema。更新 `/etc/ssas/ssas-api.env` 的資料庫連線，並重啟 `ssas-api.service`、`ssas-analysis-worker.service`、`ssas-calibration-worker.service`。設定秘密沒有寫入 repository 或筆記。
+
+### Verification evidence
+
+套用 migration 052 成功完成 transaction。全庫目錄查核 `ssas_api` 的 database、schema、relation、column、function、default ACL 與 object ownership 計數全為 0；目前資料庫連線以 `postgres` 為角色。API health 回 HTTP 200，資料庫為 `ssas`；三個服務均為 active。沒有執行測試套件，因本次是服務環境及 ACL 調整，使用 health、service state 與 PostgreSQL catalog 核對。
+
+### Known issues and risks
+
+- `ssas_api` 角色本身仍保留 LOGIN 屬性；PostgreSQL `PUBLIC` 共用權限未撤銷，因此可能仍有由 `PUBLIC` 繼承的連線或函式執行權限。這不是授予 `ssas_api` 的直接 ACL。本次沒有改動其他資料庫使用者共用的 `PUBLIC` 權限。
+- 舊 migration 004–051 仍保留當時的 `GRANT ... TO ssas_api` 歷史語句；migration 052 必須在這些 migration 之後執行。之後新增 migration 不應再授權 `ssas_api`。
+- 三個本機服務現在以高權限 `postgres` 連線，符合使用者指定，但程式或 SQL 錯誤可直接影響整個資料庫。
+
+### Next ordered tasks
+
+1. 後續新增資料庫 migration 時，保留 `ssas_api` 不得重新取得直接資料庫物件 grants 的原則。
+2. 若需要停用 `ssas_api` 登入或移除 PostgreSQL `PUBLIC` 預設權限，先明確界定其他使用者／資料庫的影響；本次未做這些全域或角色屬性變更。
+3. 請使用者重新載入地圖頁面，確認登入態 Maps 設定與顯示。
+
+### Restrictions for the next session
+
+本機服務使用 `/etc/ssas/ssas-api.env` 的 `postgres` 連線；不得輸出、複製或記錄該檔秘密。不得將 `ssas_api` grants 加回；不得修改歷史 migration 004–051。保留 PUBLIC ACL 未變更，除非使用者另行指定具體範圍。
+
 ## Daily record — 2026-10-05（ai-system1 Google Maps 設定載入）
 
 ### Status
@@ -19,14 +387,15 @@ ai-system1 的 API 已使用 earth Conda runtime。使用者回報 Google Maps �
 - 確認 API 使用 `/etc/ssas/ssas-api.env`，其中沒有直接 Maps key，也未覆寫 `SSAS_PMO_CONFIG`；程式預設讀取 `/var/www/ssas/.env/pmo.json`。
 - 僅檢查 key 是否存在，不輸出 key 值。該 JSON 設定檔存在且含非空 `GOOGLE_MAPS_API_KEY`；以 `www-data` 執行 API 設定解析函式也確認可讀到非空值。
 - 比對檔案與服務時間：設定檔更新於 2026-10-04 23:58 CST，API 舊程序則在 23:36 CST 啟動。未修改任何設定檔，只重啟 `ssas-api.service` 以載入既有設定。
+- 依使用者要求，將手動重算實際採用的運行空間平均速度、有效交通量、有效軌跡旅行時間與延誤算法整理至 `docs/traffic-running-space-mean-speed-algorithm.md`。改以目前核心與重算 CLI 的實際行為為準，清除原文件中已過時、仍把已實作事項寫成提案的說明；明確區分有效交通量與正式計數線交通量，記下預設參數、公式、current 結果原位覆蓋與已知限制。
 
 ### Code/data/service changes
 
-只重啟 ai-system1 的 `ssas-api.service`；沒有改原始碼、key、環境檔、資料庫、前端或其他服務。任何筆記均未記錄秘密值。
+只重啟 ai-system1 的 `ssas-api.service`。本機另更新 `docs/traffic-running-space-mean-speed-algorithm.md` 與本交接筆記；沒有改算法程式、分析資料庫、前端、key、環境檔或其他服務。任何筆記均未記錄秘密值。
 
 ### Verification evidence
 
-重啟後 `ssas-api.service` 為 active/running；`GET http://127.0.0.1:8000/api/health` 回 `HTTP 200`、database `ssas`。API 設定解析函式在 `www-data` 身份下回報 key configured=true，沒有輸出 key。未以登入態呼叫 `/api/config/maps`，地圖前端結果待使用者重新載入確認。
+重啟後 `ssas-api.service` 為 active/running；`GET http://127.0.0.1:8000/api/health` 回 `HTTP 200`、database `ssas`。API 設定解析函式在 `www-data` 身份下回報 key configured=true，沒有輸出 key。未以登入態呼叫 `/api/config/maps`，地圖前端結果待使用者重新載入確認。運行空間算法文件已逐條對照目前計算核心與手動 CLI；`git diff --check` 通過，未執行測試（本次只整理文件）。
 
 ### Known issues and risks
 

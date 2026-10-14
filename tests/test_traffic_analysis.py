@@ -20,7 +20,7 @@ from traffic_analysis import (
 )
 
 
-def sample(frame, *, vehicle=1, class_id=2, x=0.0, y=0.0, speed=4.0, acceleration=0.0):
+def sample(frame, *, vehicle=1, class_id=2, x=0.0, y=0.0, speed=4.0, acceleration=0.0, direction=None):
     return Sample(
         vehicle_id=vehicle,
         class_id=class_id,
@@ -32,6 +32,7 @@ def sample(frame, *, vehicle=1, class_id=2, x=0.0, y=0.0, speed=4.0, acceleratio
         acceleration=acceleration,
         speed_valid=True,
         acceleration_valid=True,
+        direction=direction,
     )
 
 
@@ -179,8 +180,8 @@ class TrafficAnalysisTest(unittest.TestCase):
 
     def test_track_count_is_not_volume_without_counting_line(self):
         samples = {
-            1: [sample(frame, vehicle=1, class_id=2, x=0, y=float(frame)) for frame in range(8)],
-            2: [sample(frame, vehicle=2, class_id=7, x=5, y=float(8 - frame)) for frame in range(8)],
+            1: [sample(frame, vehicle=1, class_id=2, x=0, y=float(frame), direction=1) for frame in range(8)],
+            2: [sample(frame, vehicle=2, class_id=7, x=5, y=float(8 - frame), direction=0) for frame in range(8)],
         }
         parameters = {
             "stop_speed_mps": 0.5,
@@ -199,11 +200,20 @@ class TrafficAnalysisTest(unittest.TestCase):
             "free_flow_travel_time_seconds": None,
         }
         result = build_analysis(
-            {"road_type": "road_section"}, None, [], samples, {}, [], [], parameters
+            {
+                "road_type": "road_section",
+                "road_length_m": 20.0,
+            }, None, [], samples, {}, [], [], parameters
         )
         self.assertEqual(result["summary"]["volume"]["track_count"], 2)
         self.assertIsNone(result["summary"]["volume"]["crossing_count"])
         self.assertFalse(result["availability"]["formal_volume"])
+        self.assertEqual(result["summary"]["volume"]["effective_count"], 2)
+        self.assertEqual(
+            result["summary"]["running_space_mean_speed"]["method"],
+            "pooled_running_path_distance_over_running_time",
+        )
+        self.assertGreater(result["summary"]["speed_mps"]["mean"], 0)
         self.assertEqual(result["summary"]["classes"][0]["count"], 1)
         self.assertGreater(result["summary"]["spatial"]["cell_count"], 0)
         intervals = interval_rows(result, samples)

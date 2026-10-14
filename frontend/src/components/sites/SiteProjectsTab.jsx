@@ -21,6 +21,16 @@ const size = (bytes) => {
   return `${Math.max(1, Math.round(value / 1024))} KB`;
 };
 
+const formatCreatedAt = (value) => {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return new Intl.DateTimeFormat("zh-TW", {
+    year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", hour12: false,
+  }).format(date);
+};
+
 export default function SiteProjectsTab({ site }) {
   const navigate = useNavigate();
   const [uploads, setUploads] = useState([]);
@@ -116,6 +126,12 @@ export default function SiteProjectsTab({ site }) {
           thumbnailUrl: data.payload.thumbnail_artifact_id ? `/api/artifacts/${data.payload.thumbnail_artifact_id}/content` : "",
         } : item));
         worker.terminate(); workersRef.current.delete(localId);
+        void api.request(`/api/sites/${site.id}/project-videos`).then((items) => {
+          const uploadedVideo = items.find((item) => item.artifact_id === data.payload.artifact_id);
+          if (uploadedVideo?.created_at) {
+            updateUpload(data.payload.artifact_id, { created_at: uploadedVideo.created_at });
+          }
+        }).catch(() => null);
         if (data.payload.project_id) {
           void (async () => {
             try {
@@ -180,14 +196,15 @@ export default function SiteProjectsTab({ site }) {
   const canDeleteProjects = ["owner", "admin"].includes(site.membership_role);
 
   return <div className="space-y-5">
-    <header className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end"><div><h3 className="font-display text-lg font-bold">專案分析影片</h3><p className="mt-1 text-sm text-muted-foreground">一個 Project 對應一支來源影片、一份 Calibration v1 與一套目前結果。</p></div><Button size="sm" onClick={() => setDialogOpen(true)}><Plus className="h-4 w-4" /> 新增 Project</Button></header>
-    {loading ? <div className="flex justify-center py-20"><Loader2 className="h-7 w-7 animate-spin text-primary" /></div> : uploads.length === 0 ? <button onClick={() => setDialogOpen(true)} className="flex w-full flex-col items-center justify-center rounded-xl border-2 border-dashed border-border bg-muted/15 px-5 py-16 text-center hover:border-primary/40"><Film className="h-10 w-10 text-muted-foreground/35" /><p className="mt-4 text-sm font-semibold">尚無 Project</p><p className="mt-1 text-xs text-muted-foreground">上傳來源影片建立 Project，接著設定四組 Calibration 控制點。</p></button> : <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">{uploads.map((item) => {
+    <header className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end"><div><h3 className="font-display text-lg font-bold">專案分析影片</h3></div><Button size="sm" onClick={() => setDialogOpen(true)}><Plus className="h-4 w-4" /> 新增 Project</Button></header>
+    {loading ? <div className="flex justify-center py-20"><Loader2 className="h-7 w-7 animate-spin text-primary" /></div> : uploads.length === 0 ? <button onClick={() => setDialogOpen(true)} className="flex w-full flex-col items-center justify-center rounded-xl border-2 border-dashed border-border bg-muted/15 px-5 py-16 text-center hover:border-primary/40"><Film className="h-10 w-10 text-muted-foreground/35" /><p className="mt-4 text-sm font-semibold">尚無 Project</p><p className="mt-1 text-xs text-muted-foreground">上傳來源影片建立 Project，接著設定四組 Calibration 控制點。</p></button> : <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">{uploads.map((item) => {
       const ready = analysisIsReady(item.status);
       const analysisLocked = ["checking", "queued", "running"].includes(item.status);
       const needsCalibration = ["calibration_required", "calibration_processing", "calibration_failed"].includes(item.status);
       const calibrationNotice = ["calibration_processing_ready", "calibration_failed_ready"].includes(item.status);
       const canOpen = Boolean(item.artifact_id) && !["uploading", "initializing", "error"].includes(item.status) && !analysisLocked;
-      const stageLabel = item.currentStage ? ANALYSIS_STAGE_LABELS[item.currentStage] || item.currentStage : "";
+      const hideStageLabel = item.currentStage === "pipeline_audit";
+      const stageLabel = item.currentStage && !hideStageLabel ? ANALYSIS_STAGE_LABELS[item.currentStage] || item.currentStage : "";
       const projectId = item.projectId || item.project_id;
       return <article key={item.id} className="group overflow-hidden rounded-xl border border-border bg-card shadow-soft transition-all hover:-translate-y-0.5 hover:border-primary/35 hover:shadow-md">
       <button
@@ -205,11 +222,11 @@ export default function SiteProjectsTab({ site }) {
         {needsCalibration && <span className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-full bg-amber-500/95 px-2.5 py-1 text-[11px] font-semibold text-slate-950">{item.status === "calibration_processing" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Crosshair className="h-3.5 w-3.5" />} {analysisStatusLabel(item.status)}</span>}
         {calibrationNotice && <span className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-full bg-amber-500/95 px-2.5 py-1 text-[11px] font-semibold text-slate-950">{item.status === "calibration_processing_ready" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <AlertTriangle className="h-3.5 w-3.5" />} {analysisStatusLabel(item.status)}</span>}
         {["queued", "running", "checking"].includes(item.status) && <span className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-full bg-sky-600/90 px-2.5 py-1 text-[11px] font-semibold text-white"><Loader2 className="h-3.5 w-3.5 animate-spin" /> {analysisStatusLabel(item.status)}</span>}
-        {analysisLocked && <AnalysisPulse currentStage={stageLabel} completedStages={item.completedStages} />}
+        {analysisLocked && <AnalysisPulse currentStage={stageLabel} hideCurrentStage={hideStageLabel} completedStages={item.completedStages} />}
         {ready && !calibrationNotice && <span className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-full bg-emerald-600/90 px-2.5 py-1 text-[11px] font-semibold text-white"><CheckCircle2 className="h-3.5 w-3.5" /> {analysisStatusLabel(item.status)}</span>}
         {["error", "failed", "cancelled", "inconsistent"].includes(item.status) && <div className="absolute inset-0 flex flex-col items-center justify-center bg-destructive/80 p-5 text-center text-white"><AlertTriangle className="h-6 w-6" /><p className="mt-2 text-xs font-semibold">{item.error || item.analysisError || analysisStatusLabel(item.status)}</p></div>}
       </div>
-      <div className="p-4"><p className="truncate font-semibold" title={item.filename}>{item.filename}</p><div className="mt-2 flex items-center justify-between gap-3 text-xs text-muted-foreground"><span>{size(item.size_bytes)}</span><span className="truncate text-right">{stageLabel || analysisStatusLabel(item.status)}</span></div>{["queued", "running"].includes(item.status) && <div className="mt-3"><div className="flex items-center justify-between text-[11px] text-muted-foreground"><span className="inline-flex items-center gap-1"><Clock3 className="h-3.5 w-3.5" />完整 Pipeline</span><span>{item.completedStages || 0}／{ANALYSIS_STAGE_TOTAL}</span></div><div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary transition-[width]" style={{ width: `${Math.round(((item.completedStages || 0) / ANALYSIS_STAGE_TOTAL) * 100)}%` }} /></div></div>}{item.pollError && <p className="mt-2 text-[11px] text-amber-700">{item.pollError}，系統會繼續重試。</p>}{canOpen && <div className="mt-4 flex items-center justify-between border-t border-border pt-3 text-xs font-semibold text-primary"><span>{analysisStatusLabel(item.status)}</span><span className="inline-flex items-center gap-1 transition-transform group-hover:translate-x-0.5">{needsCalibration ? "設定 Calibration" : ready ? "查看分析結果" : "查看分析進度"} <ArrowRight className="h-3.5 w-3.5" /></span></div>}</div>
+      <div className="p-4"><p className="truncate font-semibold" title={item.filename}>{item.filename}</p><div className="mt-2 flex items-center justify-between gap-3 text-xs text-muted-foreground"><span>{size(item.size_bytes)}</span><span className="truncate text-right">{stageLabel || analysisStatusLabel(item.status)}</span></div>{formatCreatedAt(item.created_at) && <p className="mt-2 text-[11px] text-muted-foreground">建立時間：{formatCreatedAt(item.created_at)}</p>}{["queued", "running"].includes(item.status) && <div className="mt-3"><div className="flex items-center justify-between text-[11px] text-muted-foreground"><span className="inline-flex items-center gap-1"><Clock3 className="h-3.5 w-3.5" />完整 Pipeline</span><span>{item.completedStages || 0}／{ANALYSIS_STAGE_TOTAL}</span></div><div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary transition-[width]" style={{ width: `${Math.round(((item.completedStages || 0) / ANALYSIS_STAGE_TOTAL) * 100)}%` }} /></div></div>}{item.pollError && <p className="mt-2 text-[11px] text-amber-700">{item.pollError}，系統會繼續重試。</p>}{canOpen && <div className="mt-4 flex items-center justify-between border-t border-border pt-3 text-xs font-semibold text-primary"><span>{analysisStatusLabel(item.status)}</span><span className="inline-flex items-center gap-1 transition-transform group-hover:translate-x-0.5">{needsCalibration ? "設定 Calibration" : ready ? "查看分析結果" : "查看分析進度"} <ArrowRight className="h-3.5 w-3.5" /></span></div>}</div>
       </button>
       {projectId && <div className="grid grid-cols-3 gap-1.5 border-t border-border bg-muted/15 p-2">
         <Button type="button" size="sm" variant="outline" className="h-8 min-w-0 px-2 text-[10px] text-destructive hover:bg-destructive/10 hover:text-destructive" disabled={!canDeleteProjects} title={canDeleteProjects ? "刪除 Project" : "僅 owner、admin 可以刪除 Project"} onClick={() => { setDeleteError(""); setDeleteTarget(item); }}>
@@ -269,7 +286,7 @@ function VideoThumbnail({ src, thumbnailUrl, name }) {
   </div>;
 }
 
-function AnalysisPulse({ currentStage, completedStages }) {
+function AnalysisPulse({ currentStage, hideCurrentStage = false, completedStages }) {
   const completed = Number(completedStages || 0);
   const hasCheckpoints = completed > 0;
   const progressWidth = hasCheckpoints
@@ -282,7 +299,7 @@ function AnalysisPulse({ currentStage, completedStages }) {
         <span className="inline-flex items-center gap-2 text-xs font-semibold"><span className="relative flex h-2.5 w-2.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-cyan-300 opacity-75" /><span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-cyan-200" /></span>完整分析執行中</span>
         <Loader2 className="h-4 w-4 shrink-0 animate-spin text-cyan-200" />
       </div>
-      <p className="mt-2 truncate text-[11px] text-slate-200">{currentStage || "Worker 已接手工作，正在準備第一個計算階段"}</p>
+      {!hideCurrentStage && <p className="mt-2 truncate text-[11px] text-slate-200">{currentStage || "Worker 已接手工作，正在準備第一個計算階段"}</p>}
       <div className="relative mt-3 h-2 overflow-hidden rounded-full bg-slate-700/90 ring-1 ring-white/10">
         <div className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-cyan-500 via-sky-300 to-cyan-200 shadow-[0_0_16px_rgba(103,232,249,0.85)] animate-pulse" style={{ width: progressWidth }} />
         {!hasCheckpoints && <div className="absolute inset-y-0 left-0 w-[60%] animate-pulse bg-gradient-to-r from-transparent via-white/35 to-transparent" />}

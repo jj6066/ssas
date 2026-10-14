@@ -332,14 +332,26 @@ async def chat(
         raise HTTPException(status_code=422, detail="請輸入問題")
 
     browser_session = (payload.session_id or str(uuid4())).strip()
+    gateway_user = f"ssas-{user['id']}-{browser_session}"
     upstream_payload = {
-        "message": message,
-        "session_id": f"ssas-{user['id']}-{browser_session}",
+        "model": settings.chat_backend_model,
+        "user": gateway_user,
+        "stream": False,
+        "messages": [{"role": "user", "content": message}],
     }
+    headers = (
+        {"Authorization": f"Bearer {settings.chat_backend_token}"}
+        if settings.chat_backend_token
+        else {}
+    )
 
     try:
         async with httpx.AsyncClient(timeout=settings.chat_backend_timeout_seconds) as client:
-            upstream = await client.post(settings.chat_backend_url, json=upstream_payload)
+            upstream = await client.post(
+                settings.chat_backend_url,
+                json=upstream_payload,
+                headers=headers,
+            )
             upstream.raise_for_status()
     except httpx.ConnectError as exc:
         raise HTTPException(status_code=503, detail="AI 服務正在啟動中，請稍後再試") from exc
@@ -350,17 +362,28 @@ async def chat(
 
     content_type = upstream.headers.get("content-type", "")
     if "application/json" in content_type:
-        result = upstream.json()
+        try:
+            result = upstream.json()
+        except ValueError as exc:
+            raise HTTPException(status_code=502, detail="OpenClaw 回覆格式無效") from exc
         if isinstance(result, dict) and result.get("ok") is False:
             raise HTTPException(status_code=502, detail=str(result.get("error") or "AI 服務回覆錯誤"))
+        choices = result.get("choices") if isinstance(result, dict) else None
+        first_choice = choices[0] if isinstance(choices, list) and choices else None
+        assistant_message = (
+            first_choice.get("message") if isinstance(first_choice, dict) else None
+        )
         answer = (
-            result.get("reply")
-            or result.get("answer")
-            or result.get("message")
-            or result.get("content")
-            if isinstance(result, dict)
+            assistant_message.get("content")
+            if isinstance(assistant_message, dict)
             else None
         )
+        if isinstance(answer, list):
+            answer = "".join(
+                item.get("text", "")
+                for item in answer
+                if isinstance(item, dict) and item.get("type") == "text"
+            )
     else:
         answer = upstream.text
 
