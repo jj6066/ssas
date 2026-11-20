@@ -1,0 +1,8 @@
+{
+  "Det.ocr_version": "PP-OCRv5",
+  "Det.model_type": "mobile",
+  "Det.lang_type": "ch",
+  "Rec.ocr_version": "PP-OCRv5",
+  "Rec.model_type": "mobile",
+  "Rec.lang_type": "en"
+}

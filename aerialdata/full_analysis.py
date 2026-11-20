@@ -122,6 +122,9 @@ def _worker_credentials() -> tuple[str, str | None]:
 
 def _subprocess_environment(dsn: str, password: str | None) -> dict[str, str]:
     environment = os.environ.copy()
+    # Analysis children must use the configured interpreter's packages, not
+    # a user-site torch combined with the environment's torchvision.
+    environment["PYTHONNOUSERSITE"] = "1"
     environment["SSAS_DATABASE_DSN"] = dsn
     environment["AERIALDATA_POSTGRES_DSN"] = dsn
     if password:
@@ -473,6 +476,7 @@ class Pipeline:
         )
 
     def preflight(self) -> None:
+        time_basis = self._require_physical_time_basis()
         with self.managed_stage("pipeline_preflight", 0) as summary:
             if summary.get("already_complete"):
                 return
@@ -512,7 +516,6 @@ class Pipeline:
                 if commands:
                     detail.append("missing commands: " + ", ".join(commands))
                 raise FileNotFoundError("; ".join(detail))
-            time_basis = self._ensure_container_time_basis()
             with _connect(self.dsn, self.password) as connection:
                 row = connection.execute(
                     """
@@ -539,7 +542,7 @@ class Pipeline:
             if not row or row["calibration_status"] != "active" or row["dataset_status"] != "ready" or int(row["row_count"]) <= 0:
                 raise ValueError("Calibration/aerialdata 尚未達到完整分析條件")
             if not row["time_basis_id"]:
-                raise RuntimeError("來源影片無法建立 automatic container time basis")
+                raise RuntimeError("physical_time_required: 來源影片尚未有可靠物理時間")
             summary.update({
                 "pipeline": PIPELINE_VERSION,
                 "inputs_ready": True,
@@ -548,86 +551,20 @@ class Pipeline:
                 "sumo_dependency": False,
             })
 
-    def _ensure_container_time_basis(self) -> dict[str, Any]:
-        """Publish the upload's deterministic frame timeline when no basis exists.
-
-        A source video has an intrinsic frame timeline even when it has no
-        burned-in wall clock.  This is sufficient for the automatic processing
-        path: elapsed seconds are derived from the validated ffprobe duration
-        and frame count, while the origin is explicitly recorded as metadata
-        (capture timestamp when available, otherwise upload timestamp).
-        """
-        if self.context.frame_count < 2 or self.context.duration_seconds <= 0:
-            raise ValueError("來源影片缺少可建立 automatic time basis 的 frame count 或 duration")
-        if self.context.created_by is None:
-            raise ValueError("來源影片缺少建立 automatic time basis 所需的上傳者")
-        origin = self.context.captured_at or self.context.uploaded_at
-        if origin.tzinfo is None:
-            origin = origin.replace(tzinfo=timezone.utc)
-        source_kind = (
-            "container_capture_interval"
-            if self.context.captured_at is not None
-            else "container_upload_interval"
-        )
-        end = origin + timedelta(seconds=self.context.duration_seconds)
-        uncertainty = max(1.0 / self.context.fps, 0.001)
+    def _require_physical_time_basis(self) -> dict[str, Any]:
+        """Never derive physical time from the container or upload timestamp."""
         with _connect(self.dsn, self.password) as connection:
-            with connection.transaction():
-                connection.execute(
-                    "SELECT 1 FROM core.video_asset WHERE id=%s FOR UPDATE",
-                    (self.context.video_asset_id,),
-                ).fetchone()
-                current = connection.execute(
-                    """
-                    SELECT id,source_kind,mapping_kind
-                    FROM core.video_time_basis
-                    WHERE video_asset_id=%s AND status='confirmed'
-                    ORDER BY version DESC,confirmed_at DESC NULLS LAST
-                    LIMIT 1
-                    """,
-                    (self.context.video_asset_id,),
-                ).fetchone()
-                if current:
-                    return dict(current)
-                version = connection.execute(
-                    "SELECT COALESCE(max(version),0)+1 AS version "
-                    "FROM core.video_time_basis WHERE video_asset_id=%s",
-                    (self.context.video_asset_id,),
-                ).fetchone()["version"]
-                row = connection.execute(
-                    """
-                    INSERT INTO core.video_time_basis (
-                        video_asset_id,version,status,source_kind,mapping_kind,
-                        video_checksum_sha256,actual_start_at,actual_end_at,
-                        actual_elapsed_seconds,decoded_frame_count,seconds_per_frame,
-                        container_duration_seconds,video_declared_fps,time_scale_ratio,
-                        uncertainty_seconds,ocr_evidence,confirmed_by,confirmed_at
-                    )
-                    SELECT %s,%s,'confirmed',%s,'linear_interval',
-                           video.checksum_sha256,%s,%s,%s,%s,%s,
-                           video.duration_seconds,video.fps,1.0,%s,%s,%s,now()
-                    FROM core.video_asset AS video
-                    WHERE video.id=%s
-                    RETURNING id,source_kind,mapping_kind
-                    """,
-                    (
-                        self.context.video_asset_id, version, source_kind,
-                        origin, end, self.context.duration_seconds,
-                        self.context.frame_count,
-                        self.context.duration_seconds / (self.context.frame_count - 1),
-                        uncertainty,
-                        Jsonb({
-                            "origin": "video_captured_at" if self.context.captured_at else "artifact_uploaded_at",
-                            "automatic": True,
-                            "container_duration_seconds": self.context.duration_seconds,
-                            "frame_count": self.context.frame_count,
-                        }),
-                        self.context.created_by, self.context.video_asset_id,
-                    ),
-                ).fetchone()
-                if not row:
-                    raise RuntimeError("找不到來源影片以建立 automatic time basis")
-                return dict(row)
+            row = connection.execute("""
+                SELECT b.id,b.source_kind,b.mapping_kind
+                FROM core.video_time_basis b
+                JOIN core.video_asset v ON v.id=b.video_asset_id
+                WHERE b.video_asset_id=%s AND b.status='confirmed'
+                  AND b.source_kind IN ('burned_in_video_clock','user_supplied_capture_interval')
+                  AND b.video_checksum_sha256=v.checksum_sha256
+                """, (self.context.video_asset_id,)).fetchone()
+        if not row:
+            raise RuntimeError("physical_time_required: 來源影片尚未有可靠物理時間")
+        return dict(row)
 
     def tracking(self) -> None:
         if self.stage_complete("track_oc"):
@@ -760,19 +697,7 @@ class Pipeline:
             summary.update(metadata)
 
     def _confirmed_time_basis_id(self) -> UUID:
-        with _connect(self.dsn, self.password) as connection:
-            row = connection.execute(
-                """
-                SELECT id FROM core.video_time_basis
-                WHERE video_asset_id=%s AND status='confirmed'
-                ORDER BY version DESC,confirmed_at DESC NULLS LAST
-                LIMIT 1
-                """,
-                (self.context.video_asset_id,),
-            ).fetchone()
-        if not row:
-            raise ValueError("來源影片尚未有已確認的 physical time basis")
-        return row["id"]
+        return self._require_physical_time_basis()["id"]
 
     def _physical_track_run_id(self, time_basis_id: UUID | None = None) -> UUID | None:
         with _connect(self.dsn, self.password) as connection:
@@ -2030,6 +1955,95 @@ class Pipeline:
                 if cursor.rowcount != 1:
                     raise RuntimeError("無法將 processing_run 完成於 qa_required")
 
+    def sumo_display_export(self) -> dict[str, Any]:
+        """Append a separate display variant after finalization; preserve analysis outcomes."""
+        output = self.context.run_root / "sumo"
+        playlist = self.hls_root / self.context.casename / str(self.run_id) / "sumo" / "index.m3u8"
+        try:
+            with self.managed_stage("sumo_display_export", 19) as summary:
+                if summary.get("already_complete"):
+                    return {"status": "succeeded", "already_complete": True}
+                manifest_path = output / "display-manifest.json"
+                if not manifest_path.is_file():
+                    self.python_command(
+                        "sumo_display_export.py", "--run-id", str(self.run_id),
+                        "--output", output, "--playlist", playlist,
+                    )
+                manifest = json.loads(manifest_path.read_text())
+                if manifest["run_id"] != str(self.run_id):
+                    raise ValueError("SUMO display belongs to a different Run")
+                if any(str(manifest[key]) != str(getattr(self.context, key)) for key in (
+                    "project_id", "calibration_id", "fps", "frame_count", "grid_meters",
+                )):
+                    raise ValueError("SUMO display metadata differs from the target Run")
+                # A retry may register a previously generated complete set, but cannot
+                # silently overwrite a file or reuse a partial/modified export.
+                checksums = {**manifest["files"], "sumo-export.zip": manifest["bundle_sha256"]}
+                for name, expected in checksums.items():
+                    path = (_safe_child(playlist.parent, name[4:]) if name.startswith("hls/")
+                            else _safe_child(output, name))
+                    digest = hashlib.sha256()
+                    with path.open("rb") as stream:
+                        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+                            digest.update(chunk)
+                    if digest.hexdigest() != expected:
+                        raise ValueError(f"SUMO display checksum mismatch: {name}")
+                path_url = "/hls/" + playlist.resolve().relative_to(self.hls_root).as_posix()
+                common = {key: manifest[key] for key in (
+                    "variant", "paired_variant", "calibration_id", "fps", "frame_count",
+                    "width", "height", "grid_meters", "coordinate_source",
+                )}
+                with _connect(self.dsn, self.password) as connection:
+                    with connection.transaction():
+                        for path, kind in (
+                            (output / "network.png", "sumo_network_image"),
+                            (output / "sumo-replay.mp4", "sumo_replay_video"),
+                            (output / "sumo-export.zip", "sumo_export_bundle"),
+                            (manifest_path, "sumo_display_manifest"),
+                        ):
+                            self._register_artifact(connection, path, kind, "sumo_display_export",
+                                                    metadata=common)
+                        self._register_artifact(
+                            connection, playlist, "sumo_replay_hls", "sumo_display_export",
+                            metadata={**common, "path_url": path_url,
+                                      "source_artifact_type": "sumo_replay_video"},
+                        )
+                summary.update({"status": "succeeded", "path_url": path_url,
+                                "output": str(output)})
+                return dict(summary)
+        except (OSError, ValueError, KeyError, RuntimeError, psycopg.Error) as exc:
+            # managed_stage records the failure. Existing analysis/media remain valid;
+            # the caller can report the supplementary export failure independently.
+            return {"status": "failed", "error": str(exc)}
+
+    def vissim_export(self) -> dict[str, Any]:
+        """Publish downloadable inputs; success does not imply native Vissim QA."""
+        from zipfile import BadZipFile
+        from vissim_export import BUNDLES, verify_export
+        output = self.context.run_root / "vissim"
+        source = self.context.run_root / "sumo"
+        try:
+            with self.managed_stage("vissim_export", 20) as summary:
+                if not (output / "manifest.json").is_file():
+                    self.python_command("vissim_export.py", "--run-id", str(self.run_id),
+                                        "--sumo-export", source, "--output", output)
+                manifest = verify_export(output, run_id=self.run_id,
+                                         project_id=self.context.project_id,
+                                         calibration_id=self.context.calibration_id, source=source)
+                metadata = {"validation_status": manifest["status"],
+                            "native_validation": manifest["native_validation"],
+                            "target_versions": manifest["target_versions"],
+                            "format_scope": "input_data_only"}
+                with _connect(self.dsn, self.password) as connection:
+                    with connection.transaction():
+                        for name, kind in {**BUNDLES, "manifest.json": "vissim_export_manifest"}.items():
+                            self._register_artifact(connection, output / name, kind,
+                                                    "vissim_export", metadata=metadata)
+                summary.update({"status": "succeeded", "output": str(output), **metadata})
+                return dict(summary)
+        except (OSError, ValueError, KeyError, RuntimeError, BadZipFile, psycopg.Error) as exc:
+            return {"status": "failed", "error": str(exc)}
+
     def run(self) -> dict[str, Any]:
         with _connect(self.dsn, self.password) as connection:
             with connection.transaction():
@@ -2078,6 +2092,8 @@ class Pipeline:
         self.manifest()
         audit_summary = self.audit(candidate_total)
         self.finalize(audit_summary)
+        sumo_export = self.sumo_display_export()
+        vissim_export = self.vissim_export()
         return {
             "run_id": str(self.run_id),
             "project_id": str(self.context.project_id),
@@ -2085,6 +2101,8 @@ class Pipeline:
             "candidate_total": candidate_total,
             "audit": audit_summary,
             "run_root": str(self.context.run_root),
+            "sumo_export": sumo_export,
+            "vissim_export": vissim_export,
         }
 
 

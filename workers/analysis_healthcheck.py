@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import importlib
 import importlib.util
+import os
 from pathlib import Path
 import shutil
 import sys
@@ -14,7 +15,9 @@ import sys
 REQUIRED_MODULES = (
     "cv2",
     "numpy",
+    "scipy",
     "torch",
+    "torchvision",
     "ultralytics",
     "shapely",
     "pandas",
@@ -30,6 +33,8 @@ REQUIRED_MODULES = (
 REQUIRED_COMMANDS = (
     "ffmpeg",
     "ffprobe",
+    "sumo",
+    "netconvert",
     "libreoffice",
     "pdfinfo",
     "pdftoppm",
@@ -72,6 +77,11 @@ REQUIRED_FILES = (
     "rebuild_ttc_conflict.py",
     "video_hls.py",
     "aerial_replay.py",
+    "sumo_display_export.py",
+    "vissim_export.py",
+    "sumo_runtime.py",
+    "sumo_native_display.py",
+    "automatic_sumo_network.py",
     "validate_run_manifest.py",
     "contracts/run-manifest.schema.json",
     "road_bytetrack.yaml",
@@ -123,6 +133,24 @@ def main() -> int:
     for command in REQUIRED_COMMANDS:
         if shutil.which(command) is None:
             failures.append(f"command not found: {command}")
+
+    try:
+        from sumo_runtime import sumo_environment
+        sumo_environment()
+        from sumo_native_display import native_runtime
+        native_runtime()
+    except Exception as exc:
+        failures.append(f"SUMO local schemas: {type(exc).__name__}: {exc}")
+
+    if os.environ.get("SSAS_ROAD_RENDER_CONFIG"):
+        try:
+            from transformers import Sam3Model, Sam3Processor
+            from road_semantic_renderer import read_config
+            config = read_config(Path(os.environ["SSAS_ROAD_RENDER_CONFIG"]))
+            if not Path(config["model_path"]).is_dir():
+                raise FileNotFoundError("Configured SAM3 model directory is missing")
+        except Exception as exc:
+            failures.append(f"SUMO model runtime: {type(exc).__name__}: {exc}")
 
     for relative_path in REQUIRED_FILES:
         path = arguments.analysis_root / relative_path

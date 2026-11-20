@@ -1,0 +1,77 @@
+{
+  "label_status": "pending_user_confirmation",
+  "engine": "rapidocr",
+  "versions": {
+    "model_config": {
+      "Det.ocr_version": "PP-OCRv5",
+      "Det.model_type": "mobile",
+      "Det.lang_type": "ch",
+      "Rec.ocr_version": "PP-OCRv5",
+      "Rec.model_type": "mobile",
+      "Rec.lang_type": "en",
+      "Global.model_root_dir": "/tmp/ssas-ocr-models/ppocrv5_en_mobile",
+      "EngineConfig.onnxruntime.intra_op_num_threads": 2,
+      "EngineConfig.onnxruntime.inter_op_num_threads": 2
+    },
+    "rapidocr": "3.10.0",
+    "onnxruntime": "1.32.0"
+  },
+  "device": "cpu",
+  "threads": 2,
+  "initialization_seconds": 0.195,
+  "samples": 2,
+  "scored_samples": 0,
+  "correct": 0,
+  "false_timestamp": 0,
+  "mean_inference_seconds": 0.847,
+  "results": [
+    {
+      "image": "minsheng_end.png",
+      "sha256": "db55ffc1a37b90eeda473317ad5813444b5bee1ebadca6233f5b4ed6b40dd43c",
+      "texts": [
+        "2021-09-28 17:10:08",
+        "F40",
+        "AI CAM"
+      ],
+      "scores": [
+        0.97115,
+        0.63201,
+        0.9545
+      ],
+      "timestamps": [
+        "2021-09-28 17:10:08"
+      ],
+      "seconds": 0.954,
+      "expected": null,
+      "correct": null,
+      "false_timestamp": null
+    },
+    {
+      "image": "minsheng_start.png",
+      "sha256": "ea511ef406d01755ea3884ddec45d21e3a08355672ac018f7163b76344996f56",
+      "texts": [
+        "2021-09-2817:00:00",
+        "B",
+        "6",
+        "A",
+        "E4",
+        "181",
+        "AI CAM"
+      ],
+      "scores": [
+        0.96722,
+        0.83417,
+        0.76574,
+        0.85635,
+        0.58709,
+        0.66542,
+        0.99125
+      ],
+      "timestamps": [],
+      "seconds": 0.74,
+      "expected": null,
+      "correct": null,
+      "false_timestamp": null
+    }
+  ]
+}

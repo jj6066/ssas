@@ -59,3 +59,9 @@ If a requested frontend feature needs a new or changed FastAPI endpoint,
 authorization rule, PostgreSQL structure, worker behavior, service, or Nginx
 configuration, stop at an honest frontend proposal and report the specific
 backend requirement as required by the root `AGENTS.md`.
+
+## UI presentation preference (2026-11-16)
+
+- Keep pages within one desktop viewport whenever practical. Avoid unnecessary
+  explanatory copy and oversized spacing. Allow scrolling when content or small
+  screens require it; do not clip controls or impair readability to force a fit.

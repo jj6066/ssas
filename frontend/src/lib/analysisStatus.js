@@ -41,12 +41,14 @@ export function analysisProgress(stages = []) {
   return { latest, completed, current };
 }
 
+export function latestAnalysisJob(result) {
+  return result?.latest_analysis_job || result?.pending_analysis_job || result?.analysis_job;
+}
+
 export function analysisViewStatus(result) {
   const calibrationJob = result?.calibration_job;
   const calibrationStatus = result?.project?.calibration_status;
-  const currentJob = result?.analysis_job;
-  const pendingJob = result?.pending_analysis_job;
-  const job = pendingJob || currentJob;
+  const job = latestAnalysisJob(result);
   const runStatus = result?.run?.status;
   const hasExistingResult = Number(result?.track_count || 0) > 0
     || ["qa_required", "approved"].includes(runStatus);
@@ -64,7 +66,7 @@ export function analysisViewStatus(result) {
     if (result?.run && hasExistingResult) {
       return "legacy_ready";
     }
-    return "checking";
+    return "unavailable";
   }
   // A dependent recalculation reuses the existing Run and temporarily moves
   // it back to `processing`.  Keep the already published result accessible
@@ -91,6 +93,7 @@ export function analysisStatusLabel(status) {
     calibration_processing_ready: "顯示目前結果，Calibration 轉換中",
     calibration_failed_ready: "顯示目前結果，Calibration 未更新",
     checking: "讀取分析狀態",
+    unavailable: "無法取得分析狀態",
     queued: "已上傳，等待分析",
     running: "完整分析中",
     qa_required: "分析完成，待人工 QA",

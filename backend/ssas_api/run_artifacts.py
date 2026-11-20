@@ -27,6 +27,13 @@ DOWNLOADABLE_ARTIFACT_TYPES = frozenset(
         "run_manifest",
         "safety_analysis_input",
         "safety_analysis_result",
+        "sumo_network_image",
+        "sumo_replay_video",
+        "sumo_export_bundle",
+        "sumo_display_manifest",
+        "vissim_simulation_bundle",
+        "vissim_replay_bundle",
+        "vissim_export_manifest",
     }
 )
 
@@ -34,6 +41,7 @@ HLS_ARTIFACT_TYPES = frozenset(
     {
         "tracking_overlay_hls",
         "aerial_replay_hls",
+        "sumo_replay_hls",
     }
 )
 
@@ -151,6 +159,14 @@ def register_run_artifact_routes(app, pool, current_user, authorized_run) -> Non
                 "content_url": _content_url(artifact),
                 "stream_path": _stream_path(artifact),
                 "created_at": artifact["created_at"],
+                **({"export_validation": {
+                    "status": (artifact.get("metadata") or {}).get("validation_status", "not_validated"),
+                    "native_validation": (artifact.get("metadata") or {}).get("native_validation", {}),
+                    "target_versions": (artifact.get("metadata") or {}).get("target_versions", []),
+                    "format_scope": (artifact.get("metadata") or {}).get("format_scope", "input_data_only"),
+                }} if artifact["artifact_type"] in {
+                    "vissim_simulation_bundle", "vissim_replay_bundle", "vissim_export_manifest"
+                } else {}),
             }
             for artifact in artifacts
         ]

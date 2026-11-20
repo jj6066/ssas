@@ -9,6 +9,7 @@ import {
   Gauge,
 } from "lucide-react";
 import { t } from "@/lib/i18n";
+import { useAuth } from "@/lib/AuthContext";
 import { cn } from "@/lib/utils";
 
 const mainItems = [
@@ -23,8 +24,14 @@ const bottomItems = [
 ];
 
 export default function AppSidebar({ open, onClose }) {
+  const { user } = useAuth();
   const renderItem = (item) => {
     const Icon = item.icon;
+    if (item.to === "/settings" && user?.is_system_admin !== true) return (
+      <button key={item.to} type="button" disabled title="僅限系統管理員" className="flex cursor-not-allowed items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-sidebar-foreground/40">
+        <Icon className="h-[18px] w-[18px] shrink-0" /><span>{item.label}</span>
+      </button>
+    );
     return (
       <NavLink
         key={item.to}

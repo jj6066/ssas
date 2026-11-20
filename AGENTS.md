@@ -58,9 +58,13 @@ After every material implementation or deployment change, update
 `docs/CODEX_HANDOFF.md` so a new Codex session can resume without relying on
 chat history.
 
-Use `docs/CODEX_HANDOFF.md` as the single continuous daily notebook; do not
-split routine handoff notes across newly invented files. At the start or end of
-each workday, add the newest dated entry at the top using all of these headings:
+Decision recorded 2026-11-16: keep `docs/CODEX_HANDOFF.md` as the single compact
+current handoff, not an indefinitely growing daily log. Read this current file
+completely; do not routinely read historical archives. The previous 13,495-line
+notebook is preserved in `docs/archive/CODEX_HANDOFF.before-2026-11-16.md`.
+Search archives and read relevant sections only when a task needs history.
+At the start or end of each workday, refresh the current dated entry using all
+of these headings, replacing stale details while preserving unresolved work:
 
 1. `Status`
 2. `Previous-day carry-over`
@@ -75,7 +79,10 @@ each workday, add the newest dated entry at the top using all of these headings:
 `Previous-day carry-over` must contain a self-contained summary of the prior
 day's completed work and unresolved items, not only a link to an older section.
 Keep detailed subject documents such as `docs/sgap.md`, but record their outcome
-and next action in the same daily handoff entry. Never include secrets.
+and next action in the current handoff. Aim to keep the current handoff within
+200 lines. When history must be retained, archive the outgoing handoff under
+`docs/archive/` and link it from the current file; do not require reading the
+archive at session start. Never include secrets.
 
 ## Production layout
 

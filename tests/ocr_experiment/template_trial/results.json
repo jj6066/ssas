@@ -1,0 +1,154 @@
+{
+  "config": {
+    "training_images": [
+      "fixtures/shixian_start.png",
+      "fixtures/songshan13_start.png",
+      "fixtures/user_image.png"
+    ],
+    "endpoint_window_seconds": 2,
+    "samples_per_endpoint": 5,
+    "minimum_text_aspect": 7,
+    "scale": 3,
+    "match_threshold": 0.7,
+    "match_margin": 0.06,
+    "nms_overlap": 0.35,
+    "canny_low": 80,
+    "canny_high": 160,
+    "mask_width_fraction": 0.12,
+    "threads": 2
+  },
+  "covered_digits": [
+    "0",
+    "1",
+    "2",
+    "5",
+    "7",
+    "8",
+    "9"
+  ],
+  "rows": [
+    {
+      "source": "songshan13.mp4",
+      "end": "start",
+      "frame": 0,
+      "excluded": "template_training_image"
+    },
+    {
+      "source": "songshan13.mp4",
+      "end": "start",
+      "frame": 2,
+      "fps": 3.75,
+      "offset_seconds": 0.5333333333333333,
+      "image": "songshan13_start_2.png",
+      "sha256": "020909e8eb1e635c7c259fb4843b020b6446ebda48210d9537f09fc421c81c7a",
+      "seconds": 0.8009026660001837,
+      "bands": [],
+      "ocr_values": [],
+      "template_values": []
+    },
+    {
+      "source": "songshan13.mp4",
+      "end": "start",
+      "frame": 4,
+      "fps": 3.75,
+      "offset_seconds": 1.0666666666666667,
+      "image": "songshan13_start_4.png",
+      "sha256": "6f1ee4116d39378ea67e4a5eaeea8be99e8c3c666db9d28a83df83f20a27e245",
+      "seconds": 0.597925595997367,
+      "bands": [],
+      "ocr_values": [],
+      "template_values": []
+    },
+    {
+      "source": "songshan13.mp4",
+      "end": "start",
+      "frame": 6,
+      "fps": 3.75,
+      "offset_seconds": 1.6,
+      "image": "songshan13_start_6.png",
+      "sha256": "fe6f1aac7f6627fa30f8972c6b9b951eafbcf900d72364cf3893fc812de238e6",
+      "seconds": 0.5839153490014724,
+      "bands": [],
+      "ocr_values": [],
+      "template_values": []
+    },
+    {
+      "source": "songshan13.mp4",
+      "end": "start",
+      "frame": 8,
+      "fps": 3.75,
+      "offset_seconds": 2.1333333333333333,
+      "image": "songshan13_start_8.png",
+      "sha256": "8a7222cfcfb3631d0e1d5d05d2c8ecd1c9e134ecfdbd67f14c464d38e031afcc",
+      "seconds": 0.5934420959965792,
+      "bands": [],
+      "ocr_values": [],
+      "template_values": []
+    },
+    {
+      "source": "songshan13.mp4",
+      "end": "end",
+      "frame": 13442,
+      "fps": 3.75,
+      "offset_seconds": 0.0,
+      "image": "songshan13_end_13442.png",
+      "sha256": "dce4715104350e3b4605e74127c4f76546f7c871a0faf202c1f5c3fa080ec6a0",
+      "seconds": 0.5991964060012833,
+      "bands": [],
+      "ocr_values": [],
+      "template_values": []
+    },
+    {
+      "source": "songshan13.mp4",
+      "end": "end",
+      "frame": 13440,
+      "fps": 3.75,
+      "offset_seconds": 0.5333333333333333,
+      "image": "songshan13_end_13440.png",
+      "sha256": "51cb300766f29d0096832c38962e18ee7c70996ed8a9ba7769ea5c14c0e42835",
+      "seconds": 0.5915445770006045,
+      "bands": [],
+      "ocr_values": [],
+      "template_values": []
+    },
+    {
+      "source": "songshan13.mp4",
+      "end": "end",
+      "frame": 13438,
+      "fps": 3.75,
+      "offset_seconds": 1.0666666666666667,
+      "image": "songshan13_end_13438.png",
+      "sha256": "a01442b2b67884a4fd9c74cb2e0de97c93dbd73848f80dfa10a88407b420728e",
+      "seconds": 0.5786241059977328,
+      "bands": [],
+      "ocr_values": [],
+      "template_values": []
+    },
+    {
+      "source": "songshan13.mp4",
+      "end": "end",
+      "frame": 13436,
+      "fps": 3.75,
+      "offset_seconds": 1.6,
+      "image": "songshan13_end_13436.png",
+      "sha256": "bdfd60b4fa73510e9492a09f00c7f8dad0aa10620079c2e7ce3b01584ed9e188",
+      "seconds": 0.5812146559983375,
+      "bands": [],
+      "ocr_values": [],
+      "template_values": []
+    },
+    {
+      "source": "songshan13.mp4",
+      "end": "end",
+      "frame": 13434,
+      "fps": 3.75,
+      "offset_seconds": 2.1333333333333333,
+      "image": "songshan13_end_13434.png",
+      "sha256": "218bf9ec2680b9edf67f6d26b6f74ec6b036a02b45ac4c3163405fc9565e8591",
+      "seconds": 0.5919174439986818,
+      "bands": [],
+      "ocr_values": [],
+      "template_values": []
+    }
+  ]
+}

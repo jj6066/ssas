@@ -3,6 +3,29 @@ import test from "node:test";
 
 import { analysisIsReady, analysisViewStatus } from "./analysisStatus.js";
 
+test("latest failed job remains visible when Project Run pointers are empty", () => {
+  assert.equal(analysisViewStatus({
+    project: { calibration_status: "active", current_run_id: null, pending_run_id: null },
+    run: null, analysis_job: null, pending_analysis_job: null,
+    latest_analysis_job: { status: "failed", error_summary: "Calibration aerialmap 不存在" },
+  }), "failed");
+});
+
+test("latest failure overrides stale running job while retaining earlier usable results", () => {
+  assert.equal(analysisViewStatus({
+    run: { status: "qa_required" },
+    pending_analysis_job: { status: "running" },
+    latest_analysis_job: { status: "failed" },
+  }), "recalculation_failed_ready");
+});
+
+test("explicit retry resumes polling instead of retaining previous failure", () => {
+  assert.equal(analysisViewStatus({
+    analysis_job: { status: "failed" },
+    latest_analysis_job: { status: "queued" },
+  }), "queued");
+});
+
 test("keeps an existing result open while a dependent recalculation is queued", () => {
   const result = {
     run: { status: "processing" },

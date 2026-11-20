@@ -1278,8 +1278,8 @@ def draw_aerialmap(
     table: str = "aerialdata",
     jpeg_quality: int = 95,
     batch_size: int = 50_000,
-) -> dict[str, int | float | str]:
-    """Render aerialmap.jpg from the first frame and the generated mapping."""
+) -> dict[str, object]:
+    """Project this calibration's source video first frame into its aerial canvas."""
     try:
         import cv2  # type: ignore[import-not-found]
         import numpy as np  # type: ignore[import-not-found]

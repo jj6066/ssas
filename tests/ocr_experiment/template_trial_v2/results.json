@@ -1,0 +1,1031 @@
+{
+  "config": {
+    "training_images": [
+      "fixtures/shixian_start.png",
+      "fixtures/songshan13_start.png",
+      "fixtures/user_image.png"
+    ],
+    "endpoint_window_seconds": 2,
+    "samples_per_endpoint": 5,
+    "minimum_text_aspect": 5,
+    "scale": 3,
+    "match_threshold": 0.7,
+    "match_margin": 0.06,
+    "nms_overlap": 0.35,
+    "canny_low": 80,
+    "canny_high": 160,
+    "mask_width_fraction": 0.12,
+    "threads": 2
+  },
+  "covered_digits": [
+    "0",
+    "1",
+    "2",
+    "5",
+    "7",
+    "8",
+    "9"
+  ],
+  "rows": [
+    {
+      "source": "songshan13.mp4",
+      "end": "start",
+      "frame": 0,
+      "excluded": "template_training_image"
+    },
+    {
+      "source": "songshan13.mp4",
+      "end": "start",
+      "frame": 2,
+      "fps": 3.75,
+      "offset_seconds": 0.5333333333333333,
+      "image": "songshan13_start_2.png",
+      "sha256": "020909e8eb1e635c7c259fb4843b020b6446ebda48210d9537f09fc421c81c7a",
+      "seconds": 0.7998307349989773,
+      "bands": [],
+      "ocr_values": [],
+      "template_values": []
+    },
+    {
+      "source": "songshan13.mp4",
+      "end": "start",
+      "frame": 4,
+      "fps": 3.75,
+      "offset_seconds": 1.0666666666666667,
+      "image": "songshan13_start_4.png",
+      "sha256": "6f1ee4116d39378ea67e4a5eaeea8be99e8c3c666db9d28a83df83f20a27e245",
+      "seconds": 0.5823909789978643,
+      "bands": [],
+      "ocr_values": [],
+      "template_values": []
+    },
+    {
+      "source": "songshan13.mp4",
+      "end": "start",
+      "frame": 6,
+      "fps": 3.75,
+      "offset_seconds": 1.6,
+      "image": "songshan13_start_6.png",
+      "sha256": "fe6f1aac7f6627fa30f8972c6b9b951eafbcf900d72364cf3893fc812de238e6",
+      "seconds": 0.5732904450051137,
+      "bands": [],
+      "ocr_values": [],
+      "template_values": []
+    },
+    {
+      "source": "songshan13.mp4",
+      "end": "start",
+      "frame": 8,
+      "fps": 3.75,
+      "offset_seconds": 2.1333333333333333,
+      "image": "songshan13_start_8.png",
+      "sha256": "8a7222cfcfb3631d0e1d5d05d2c8ecd1c9e134ecfdbd67f14c464d38e031afcc",
+      "seconds": 0.5819553659966914,
+      "bands": [],
+      "ocr_values": [],
+      "template_values": []
+    },
+    {
+      "source": "songshan13.mp4",
+      "end": "end",
+      "frame": 13442,
+      "fps": 3.75,
+      "offset_seconds": 0.0,
+      "image": "songshan13_end_13442.png",
+      "sha256": "dce4715104350e3b4605e74127c4f76546f7c871a0faf202c1f5c3fa080ec6a0",
+      "seconds": 0.6018000489930273,
+      "bands": [],
+      "ocr_values": [],
+      "template_values": []
+    },
+    {
+      "source": "songshan13.mp4",
+      "end": "end",
+      "frame": 13440,
+      "fps": 3.75,
+      "offset_seconds": 0.5333333333333333,
+      "image": "songshan13_end_13440.png",
+      "sha256": "51cb300766f29d0096832c38962e18ee7c70996ed8a9ba7769ea5c14c0e42835",
+      "seconds": 0.5901580580029986,
+      "bands": [],
+      "ocr_values": [],
+      "template_values": []
+    },
+    {
+      "source": "songshan13.mp4",
+      "end": "end",
+      "frame": 13438,
+      "fps": 3.75,
+      "offset_seconds": 1.0666666666666667,
+      "image": "songshan13_end_13438.png",
+      "sha256": "a01442b2b67884a4fd9c74cb2e0de97c93dbd73848f80dfa10a88407b420728e",
+      "seconds": 0.5881750210028258,
+      "bands": [],
+      "ocr_values": [],
+      "template_values": []
+    },
+    {
+      "source": "songshan13.mp4",
+      "end": "end",
+      "frame": 13436,
+      "fps": 3.75,
+      "offset_seconds": 1.6,
+      "image": "songshan13_end_13436.png",
+      "sha256": "bdfd60b4fa73510e9492a09f00c7f8dad0aa10620079c2e7ce3b01584ed9e188",
+      "seconds": 0.5814661340045859,
+      "bands": [],
+      "ocr_values": [],
+      "template_values": []
+    },
+    {
+      "source": "songshan13.mp4",
+      "end": "end",
+      "frame": 13434,
+      "fps": 3.75,
+      "offset_seconds": 2.1333333333333333,
+      "image": "songshan13_end_13434.png",
+      "sha256": "218bf9ec2680b9edf67f6d26b6f74ec6b036a02b45ac4c3163405fc9565e8591",
+      "seconds": 0.5954854139999952,
+      "bands": [],
+      "ocr_values": [],
+      "template_values": []
+    },
+    {
+      "source": "ShixianRoadSection.mp4",
+      "end": "start",
+      "frame": 0,
+      "excluded": "template_training_image"
+    },
+    {
+      "source": "ShixianRoadSection.mp4",
+      "end": "start",
+      "frame": 9,
+      "fps": 18.0,
+      "offset_seconds": 0.5,
+      "image": "ShixianRoadSection_start_9.png",
+      "sha256": "3bd25991beaacd671f948bf44e4f097d3d9970d212013f7b8f77ddf6069cb0ea",
+      "seconds": 0.7452134220002335,
+      "bands": [
+        {
+          "box": [
+            1452,
+            60,
+            464,
+            43
+          ],
+          "texts": {
+            "original": [
+              "2021-09-28, 10:00: 00"
+            ],
+            "gray": [
+              "2021 -09-28 10.00:00"
+            ],
+            "otsu": [
+              "2021-09-28 10:D0:00"
+            ]
+          },
+          "ocr_values": [],
+          "template": {
+            "digits": "",
+            "timestamp": null,
+            "matches": []
+          }
+        }
+      ],
+      "ocr_values": [],
+      "template_values": []
+    },
+    {
+      "source": "ShixianRoadSection.mp4",
+      "end": "start",
+      "frame": 9,
+      "synthetic_occlusion": true,
+      "image": "ShixianRoadSection_start_9_synthetic_occlusion.png",
+      "bands": [
+        {
+          "box": [
+            1449,
+            57,
+            470,
+            50
+          ],
+          "texts": {
+            "original": [
+              "2021 -09 -10.00 : 00"
+            ],
+            "gray": [
+              "2021 -09 -s 10.00 : 00"
+            ],
+            "otsu": [
+              "2021 -09 -S 10: 00 : 00"
+            ]
+          },
+          "ocr_values": [],
+          "template": {
+            "digits": "",
+            "timestamp": null,
+            "matches": []
+          }
+        }
+      ],
+      "ocr_values": [],
+      "template_values": []
+    },
+    {
+      "source": "ShixianRoadSection.mp4",
+      "end": "start",
+      "frame": 18,
+      "fps": 18.0,
+      "offset_seconds": 1.0,
+      "image": "ShixianRoadSection_start_18.png",
+      "sha256": "49e89656d903cb3e3b99c59daed0ccb5a502258a93d2753bfc96cdd0f4598186",
+      "seconds": 0.7491228729995782,
+      "bands": [
+        {
+          "box": [
+            1452,
+            60,
+            460,
+            43
+          ],
+          "texts": {
+            "original": [
+              "2021 -09-28, 10:00: 01"
+            ],
+            "gray": [
+              "2021 -09-28 10:00: 01"
+            ],
+            "otsu": [
+              "2021-09-28 10:D0:01"
+            ]
+          },
+          "ocr_values": [
+            "2021-09-28 10:00:01"
+          ],
+          "template": {
+            "digits": "",
+            "timestamp": null,
+            "matches": []
+          }
+        }
+      ],
+      "ocr_values": [
+        "2021-09-28 10:00:01"
+      ],
+      "template_values": []
+    },
+    {
+      "source": "ShixianRoadSection.mp4",
+      "end": "start",
+      "frame": 27,
+      "fps": 18.0,
+      "offset_seconds": 1.5,
+      "image": "ShixianRoadSection_start_27.png",
+      "sha256": "6a894dc74932bab1608c2df53323098c5f14cd5d7b8e8fdfc6ab1915d56586d4",
+      "seconds": 0.761679246003041,
+      "bands": [
+        {
+          "box": [
+            1452,
+            60,
+            460,
+            43
+          ],
+          "texts": {
+            "original": [
+              "2021 -09-28, 10:00: 01"
+            ],
+            "gray": [
+              "2021 -09-28 10:00: 01"
+            ],
+            "otsu": [
+              "2021-09-28 10:D0:01"
+            ]
+          },
+          "ocr_values": [
+            "2021-09-28 10:00:01"
+          ],
+          "template": {
+            "digits": "",
+            "timestamp": null,
+            "matches": []
+          }
+        }
+      ],
+      "ocr_values": [
+        "2021-09-28 10:00:01"
+      ],
+      "template_values": []
+    },
+    {
+      "source": "ShixianRoadSection.mp4",
+      "end": "start",
+      "frame": 36,
+      "fps": 18.0,
+      "offset_seconds": 2.0,
+      "image": "ShixianRoadSection_start_36.png",
+      "sha256": "0711a08609da1e3bbc78658bdd4965dd950e54ebfe5d8624ed6980f21fa66562",
+      "seconds": 0.778344862999802,
+      "bands": [
+        {
+          "box": [
+            1452,
+            60,
+            462,
+            43
+          ],
+          "texts": {
+            "original": [
+              "2021 -09-28, 10:00: 02"
+            ],
+            "gray": [
+              "2021 -09-28, 10:00: 02"
+            ],
+            "otsu": [
+              "2021-09-28 10:D0:02"
+            ]
+          },
+          "ocr_values": [],
+          "template": {
+            "digits": "",
+            "timestamp": null,
+            "matches": []
+          }
+        }
+      ],
+      "ocr_values": [],
+      "template_values": []
+    },
+    {
+      "source": "ShixianRoadSection.mp4",
+      "end": "end",
+      "frame": 10800,
+      "fps": 18.0,
+      "offset_seconds": 0.0,
+      "image": "ShixianRoadSection_end_10800.png",
+      "sha256": "3050a6ec2dd7ed93fcf86e11f24d715cc0a610af57247bc3a43d2ede416ae25a",
+      "seconds": 0.7479713790016831,
+      "bands": [
+        {
+          "box": [
+            1452,
+            60,
+            464,
+            43
+          ],
+          "texts": {
+            "original": [
+              "2021-09-28 10:10:00"
+            ],
+            "gray": [
+              "2021 -09-28 10:10:00"
+            ],
+            "otsu": [
+              "2021-09-28 10:10:00"
+            ]
+          },
+          "ocr_values": [
+            "2021-09-28 10:10:00"
+          ],
+          "template": {
+            "digits": "",
+            "timestamp": null,
+            "matches": []
+          }
+        }
+      ],
+      "ocr_values": [
+        "2021-09-28 10:10:00"
+      ],
+      "template_values": []
+    },
+    {
+      "source": "ShixianRoadSection.mp4",
+      "end": "end",
+      "frame": 10791,
+      "fps": 18.0,
+      "offset_seconds": 0.5,
+      "image": "ShixianRoadSection_end_10791.png",
+      "sha256": "2beff3c96a55d3cd1f2d1bccef257dc63fa7212e2d3323f68a4ec02d42d9cd20",
+      "seconds": 0.7501401019981131,
+      "bands": [
+        {
+          "box": [
+            1452,
+            60,
+            464,
+            43
+          ],
+          "texts": {
+            "original": [
+              "2021 -09-28 10:09:59"
+            ],
+            "gray": [
+              "2021 -09-28 10:09:59"
+            ],
+            "otsu": [
+              "2021-09-28 10:09:59"
+            ]
+          },
+          "ocr_values": [
+            "2021-09-28 10:09:59"
+          ],
+          "template": {
+            "digits": "",
+            "timestamp": null,
+            "matches": []
+          }
+        }
+      ],
+      "ocr_values": [
+        "2021-09-28 10:09:59"
+      ],
+      "template_values": []
+    },
+    {
+      "source": "ShixianRoadSection.mp4",
+      "end": "end",
+      "frame": 10791,
+      "synthetic_occlusion": true,
+      "image": "ShixianRoadSection_end_10791_synthetic_occlusion.png",
+      "bands": [],
+      "ocr_values": [],
+      "template_values": []
+    },
+    {
+      "source": "ShixianRoadSection.mp4",
+      "end": "end",
+      "frame": 10782,
+      "fps": 18.0,
+      "offset_seconds": 1.0,
+      "image": "ShixianRoadSection_end_10782.png",
+      "sha256": "3b53725efe68d73216f2d9596f48b1dea57652320050eacbabc000c22b533ef4",
+      "seconds": 0.7710119920011493,
+      "bands": [
+        {
+          "box": [
+            1451,
+            59,
+            464,
+            43
+          ],
+          "texts": {
+            "original": [
+              "2021 -09-28 10:09:59"
+            ],
+            "gray": [
+              "2021 -09-28 10:09:59"
+            ],
+            "otsu": [
+              "2021-09-28 10:09:59"
+            ]
+          },
+          "ocr_values": [
+            "2021-09-28 10:09:59"
+          ],
+          "template": {
+            "digits": "",
+            "timestamp": null,
+            "matches": []
+          }
+        }
+      ],
+      "ocr_values": [
+        "2021-09-28 10:09:59"
+      ],
+      "template_values": []
+    },
+    {
+      "source": "ShixianRoadSection.mp4",
+      "end": "end",
+      "frame": 10773,
+      "fps": 18.0,
+      "offset_seconds": 1.5,
+      "image": "ShixianRoadSection_end_10773.png",
+      "sha256": "71c5dc13b216b40e222a9faf01e2c15d96994813850e7329de3f57e6fd4cc2a7",
+      "seconds": 0.7398426290019415,
+      "bands": [
+        {
+          "box": [
+            1451,
+            58,
+            465,
+            46
+          ],
+          "texts": {
+            "original": [
+              "2021 -09-28 10:09:58"
+            ],
+            "gray": [
+              "2021 -09-28 10:09:58"
+            ],
+            "otsu": [
+              "2021-09-28 10:09:58"
+            ]
+          },
+          "ocr_values": [
+            "2021-09-28 10:09:58"
+          ],
+          "template": {
+            "digits": "",
+            "timestamp": null,
+            "matches": []
+          }
+        }
+      ],
+      "ocr_values": [
+        "2021-09-28 10:09:58"
+      ],
+      "template_values": []
+    },
+    {
+      "source": "ShixianRoadSection.mp4",
+      "end": "end",
+      "frame": 10764,
+      "fps": 18.0,
+      "offset_seconds": 2.0,
+      "image": "ShixianRoadSection_end_10764.png",
+      "sha256": "42c81bfa2c6f2a45b96b6a5351e519e6c58778077fb64ab30ff49ffb026c6d3e",
+      "seconds": 0.7681365780008491,
+      "bands": [
+        {
+          "box": [
+            1451,
+            58,
+            465,
+            46
+          ],
+          "texts": {
+            "original": [
+              "2021 -09-28 10:09:58"
+            ],
+            "gray": [
+              "2021 -09-28 10:09:58"
+            ],
+            "otsu": [
+              "2021-09-28 10:09:58"
+            ]
+          },
+          "ocr_values": [
+            "2021-09-28 10:09:58"
+          ],
+          "template": {
+            "digits": "",
+            "timestamp": null,
+            "matches": []
+          }
+        }
+      ],
+      "ocr_values": [
+        "2021-09-28 10:09:58"
+      ],
+      "template_values": []
+    },
+    {
+      "source": "MinshengSouthRoad.mp4",
+      "end": "start",
+      "frame": 0,
+      "fps": 18.0,
+      "offset_seconds": 0.0,
+      "image": "MinshengSouthRoad_start_0.png",
+      "sha256": "ea511ef406d01755ea3884ddec45d21e3a08355672ac018f7163b76344996f56",
+      "seconds": 0.7641839350035298,
+      "bands": [
+        {
+          "box": [
+            1452,
+            59,
+            463,
+            43
+          ],
+          "texts": {
+            "original": [
+              "2021-09-2817:00:0D"
+            ],
+            "gray": [
+              "2021-09-28 17:00:0D"
+            ],
+            "otsu": [
+              "2021-09-28 17:00:00"
+            ]
+          },
+          "ocr_values": [
+            "2021-09-28 17:00:00"
+          ],
+          "template": {
+            "digits": "",
+            "timestamp": null,
+            "matches": []
+          }
+        }
+      ],
+      "ocr_values": [
+        "2021-09-28 17:00:00"
+      ],
+      "template_values": []
+    },
+    {
+      "source": "MinshengSouthRoad.mp4",
+      "end": "start",
+      "frame": 9,
+      "fps": 18.0,
+      "offset_seconds": 0.5,
+      "image": "MinshengSouthRoad_start_9.png",
+      "sha256": "9957545a71d15a4a63dfe2fe1f2452b060c38d4a714c352c302de78ad76d7fca",
+      "seconds": 0.76364684899454,
+      "bands": [
+        {
+          "box": [
+            1453,
+            60,
+            462,
+            43
+          ],
+          "texts": {
+            "original": [
+              "2021-09-28 17:00:00"
+            ],
+            "gray": [
+              "2021-09-28 17:00:00"
+            ],
+            "otsu": [
+              "2021-09-28 17:00:00"
+            ]
+          },
+          "ocr_values": [
+            "2021-09-28 17:00:00"
+          ],
+          "template": {
+            "digits": "",
+            "timestamp": null,
+            "matches": []
+          }
+        }
+      ],
+      "ocr_values": [
+        "2021-09-28 17:00:00"
+      ],
+      "template_values": []
+    },
+    {
+      "source": "MinshengSouthRoad.mp4",
+      "end": "start",
+      "frame": 9,
+      "synthetic_occlusion": true,
+      "image": "MinshengSouthRoad_start_9_synthetic_occlusion.png",
+      "bands": [],
+      "ocr_values": [],
+      "template_values": []
+    },
+    {
+      "source": "MinshengSouthRoad.mp4",
+      "end": "start",
+      "frame": 18,
+      "fps": 18.0,
+      "offset_seconds": 1.0,
+      "image": "MinshengSouthRoad_start_18.png",
+      "sha256": "b81a76f8ee3d2e889e55d9b26b95d95c9d736a655c93c4be9ff3eae7b353275d",
+      "seconds": 0.7752657099990756,
+      "bands": [
+        {
+          "box": [
+            1452,
+            57,
+            457,
+            48
+          ],
+          "texts": {
+            "original": [
+              "2021 -09-28 17:00:07"
+            ],
+            "gray": [
+              "2021 -09-28 17:00:07"
+            ],
+            "otsu": [
+              "2021-09-28 17:00:0]"
+            ]
+          },
+          "ocr_values": [
+            "2021-09-28 17:00:07"
+          ],
+          "template": {
+            "digits": "",
+            "timestamp": null,
+            "matches": []
+          }
+        }
+      ],
+      "ocr_values": [
+        "2021-09-28 17:00:07"
+      ],
+      "template_values": []
+    },
+    {
+      "source": "MinshengSouthRoad.mp4",
+      "end": "start",
+      "frame": 27,
+      "fps": 18.0,
+      "offset_seconds": 1.5,
+      "image": "MinshengSouthRoad_start_27.png",
+      "sha256": "7089f15f5c4403914da8844622a83217000ad5d978a878f14057204b242bca09",
+      "seconds": 0.7726656809973065,
+      "bands": [
+        {
+          "box": [
+            1451,
+            56,
+            459,
+            51
+          ],
+          "texts": {
+            "original": [
+              "2021 -09-28 17:00:07)"
+            ],
+            "gray": [
+              "2021 -09-28 17:06:0)"
+            ],
+            "otsu": [
+              "2021-09-28 17:00:07"
+            ]
+          },
+          "ocr_values": [
+            "2021-09-28 17:00:07"
+          ],
+          "template": {
+            "digits": "",
+            "timestamp": null,
+            "matches": []
+          }
+        }
+      ],
+      "ocr_values": [
+        "2021-09-28 17:00:07"
+      ],
+      "template_values": []
+    },
+    {
+      "source": "MinshengSouthRoad.mp4",
+      "end": "start",
+      "frame": 36,
+      "fps": 18.0,
+      "offset_seconds": 2.0,
+      "image": "MinshengSouthRoad_start_36.png",
+      "sha256": "0a597c126a5e69aa6824c8a89b4db43c483bf54c04c4634886b6a3dc525bb8b7",
+      "seconds": 0.7763154790009139,
+      "bands": [
+        {
+          "box": [
+            1453,
+            61,
+            459,
+            40
+          ],
+          "texts": {
+            "original": [
+              "2021-09-28 17:00:02"
+            ],
+            "gray": [
+              "2021 -09-28 17:00702"
+            ],
+            "otsu": [
+              "2021-09-28 17:00:02"
+            ]
+          },
+          "ocr_values": [
+            "2021-09-28 17:00:02"
+          ],
+          "template": {
+            "digits": "",
+            "timestamp": null,
+            "matches": []
+          }
+        }
+      ],
+      "ocr_values": [
+        "2021-09-28 17:00:02"
+      ],
+      "template_values": []
+    },
+    {
+      "source": "MinshengSouthRoad.mp4",
+      "end": "end",
+      "frame": 10800,
+      "fps": 18.0,
+      "offset_seconds": 0.0,
+      "image": "MinshengSouthRoad_end_10800.png",
+      "sha256": "db55ffc1a37b90eeda473317ad5813444b5bee1ebadca6233f5b4ed6b40dd43c",
+      "seconds": 0.7690331229969161,
+      "bands": [
+        {
+          "box": [
+            1453,
+            60,
+            462,
+            43
+          ],
+          "texts": {
+            "original": [
+              "2021-09-28 17:10:00"
+            ],
+            "gray": [
+              "2021-09-28 17:10:00"
+            ],
+            "otsu": [
+              "2021-09-28 17:10:00"
+            ]
+          },
+          "ocr_values": [
+            "2021-09-28 17:10:00"
+          ],
+          "template": {
+            "digits": "",
+            "timestamp": null,
+            "matches": []
+          }
+        }
+      ],
+      "ocr_values": [
+        "2021-09-28 17:10:00"
+      ],
+      "template_values": []
+    },
+    {
+      "source": "MinshengSouthRoad.mp4",
+      "end": "end",
+      "frame": 10791,
+      "fps": 18.0,
+      "offset_seconds": 0.5,
+      "image": "MinshengSouthRoad_end_10791.png",
+      "sha256": "ae46ecc3bf5f349e7fcaef1ad9667b47d1d4e7cd4e1e71697563a115a781b577",
+      "seconds": 0.759382326999912,
+      "bands": [
+        {
+          "box": [
+            1453,
+            60,
+            425,
+            43
+          ],
+          "texts": {
+            "original": [
+              "2021-09-28 17:09%1"
+            ],
+            "gray": [
+              "2021-09-28 17:09%9"
+            ],
+            "otsu": [
+              "2021-09-28 17:09%i"
+            ]
+          },
+          "ocr_values": [],
+          "template": {
+            "digits": "",
+            "timestamp": null,
+            "matches": []
+          }
+        }
+      ],
+      "ocr_values": [],
+      "template_values": []
+    },
+    {
+      "source": "MinshengSouthRoad.mp4",
+      "end": "end",
+      "frame": 10791,
+      "synthetic_occlusion": true,
+      "image": "MinshengSouthRoad_end_10791_synthetic_occlusion.png",
+      "bands": [],
+      "ocr_values": [],
+      "template_values": []
+    },
+    {
+      "source": "MinshengSouthRoad.mp4",
+      "end": "end",
+      "frame": 10782,
+      "fps": 18.0,
+      "offset_seconds": 1.0,
+      "image": "MinshengSouthRoad_end_10782.png",
+      "sha256": "6ee1977c7e8d1f42055be3e4d1aa1b92a0f447d42f5c030310a45eaffd2c0338",
+      "seconds": 0.7208548220005468,
+      "bands": [
+        {
+          "box": [
+            1451,
+            56,
+            460,
+            51
+          ],
+          "texts": {
+            "original": [
+              "2021-09-28 17:09:58"
+            ],
+            "gray": [
+              "2021-09-28 17:09:58"
+            ],
+            "otsu": [
+              "2021-09-28 17:09.58"
+            ]
+          },
+          "ocr_values": [
+            "2021-09-28 17:09:58"
+          ],
+          "template": {
+            "digits": "",
+            "timestamp": null,
+            "matches": []
+          }
+        }
+      ],
+      "ocr_values": [
+        "2021-09-28 17:09:58"
+      ],
+      "template_values": []
+    },
+    {
+      "source": "MinshengSouthRoad.mp4",
+      "end": "end",
+      "frame": 10773,
+      "fps": 18.0,
+      "offset_seconds": 1.5,
+      "image": "MinshengSouthRoad_end_10773.png",
+      "sha256": "e0bb4a5ed149cd66ee5f5d55f561c817b21f694dd69089102975adb9a2ecfd4b",
+      "seconds": 0.6887751289978041,
+      "bands": [
+        {
+          "box": [
+            1450,
+            53,
+            463,
+            55
+          ],
+          "texts": {
+            "original": [
+              "2021 -09-28 17:09:58"
+            ],
+            "gray": [
+              "2021 -09-28 17:09:58"
+            ],
+            "otsu": [
+              "2021 -09-28 17:09:58"
+            ]
+          },
+          "ocr_values": [
+            "2021-09-28 17:09:58"
+          ],
+          "template": {
+            "digits": "",
+            "timestamp": null,
+            "matches": []
+          }
+        }
+      ],
+      "ocr_values": [
+        "2021-09-28 17:09:58"
+      ],
+      "template_values": []
+    },
+    {
+      "source": "MinshengSouthRoad.mp4",
+      "end": "end",
+      "frame": 10764,
+      "fps": 18.0,
+      "offset_seconds": 2.0,
+      "image": "MinshengSouthRoad_end_10764.png",
+      "sha256": "c90064e97a8e22b29029f594505033b460cf2a7ad10e555607560aa8784270a8",
+      "seconds": 0.6898108000023058,
+      "bands": [
+        {
+          "box": [
+            1450,
+            55,
+            463,
+            53
+          ],
+          "texts": {
+            "original": [
+              "2021-09-28 17:09:57"
+            ],
+            "gray": [
+              "2021-09-28 17:09:57"
+            ],
+            "otsu": [
+              "2021-09-28 17:09.57"
+            ]
+          },
+          "ocr_values": [
+            "2021-09-28 17:09:57"
+          ],
+          "template": {
+            "digits": "",
+            "timestamp": null,
+            "matches": []
+          }
+        }
+      ],
+      "ocr_values": [
+        "2021-09-28 17:09:57"
+      ],
+      "template_values": []
+    }
+  ]
+}

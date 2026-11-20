@@ -1,0 +1,4396 @@
+<!doctype html><meta charset="utf-8"><title>OpenCV 模板與多幀 OCR 實驗</title><style>body{font:16px sans-serif;max-width:1200px;margin:auto;padding:20px}img{max-width:100%}pre{white-space:pre-wrap}td,th{border:1px solid #bbb;padding:8px}table{border-collapse:collapse}details{margin:15px 0}</style><h1>OpenCV 模板與首尾多幀實驗</h1><p>未改正式系統。單字模板取自已確認訓練圖，該兩張原圖排除評分；相鄰幀並非獨立資料集。定位仍使用 PP-OCRv5 detector，模板辨字使用 cv2.matchTemplate；另一支為 OpenCV 前處理＋PP-OCRv5 English Mobile。沒有以已知時間篩選輸出。</p><pre>{
+  &quot;held_out_images&quot;: 28,
+  &quot;excluded_training_images&quot;: 2,
+  &quot;template_complete&quot;: 0,
+  &quot;ocr_any_complete&quot;: 22,
+  &quot;ocr_ambiguous&quot;: 2,
+  &quot;synthetic_occlusions&quot;: 6,
+  &quot;synthetic_occlusion_false_complete_ocr&quot;: 0,
+  &quot;synthetic_occlusion_false_complete_template&quot;: 0,
+  &quot;endpoints&quot;: [
+    {
+      &quot;source&quot;: &quot;songshan13.mp4&quot;,
+      &quot;end&quot;: &quot;start&quot;,
+      &quot;supporting_frames&quot;: 4,
+      &quot;monotonic&quot;: true,
+      &quot;candidate&quot;: &quot;2022-07-29 12:58:09&quot;,
+      &quot;frame&quot;: 2,
+      &quot;image&quot;: &quot;songshan13_start_2.png&quot;,
+      &quot;status&quot;: &quot;needs_visual_confirmation&quot;
+    },
+    {
+      &quot;source&quot;: &quot;songshan13.mp4&quot;,
+      &quot;end&quot;: &quot;end&quot;,
+      &quot;supporting_frames&quot;: 1,
+      &quot;monotonic&quot;: true,
+      &quot;candidate&quot;: &quot;2022-07-29 13:58:06&quot;,
+      &quot;frame&quot;: 13438,
+      &quot;image&quot;: &quot;songshan13_end_13438.png&quot;,
+      &quot;status&quot;: &quot;needs_visual_confirmation&quot;
+    },
+    {
+      &quot;source&quot;: &quot;ShixianRoadSection.mp4&quot;,
+      &quot;end&quot;: &quot;start&quot;,
+      &quot;supporting_frames&quot;: 2,
+      &quot;monotonic&quot;: true,
+      &quot;candidate&quot;: &quot;2021-09-28 10:00:01&quot;,
+      &quot;frame&quot;: 18,
+      &quot;image&quot;: &quot;ShixianRoadSection_start_18.png&quot;,
+      &quot;status&quot;: &quot;needs_visual_confirmation&quot;
+    },
+    {
+      &quot;source&quot;: &quot;ShixianRoadSection.mp4&quot;,
+      &quot;end&quot;: &quot;end&quot;,
+      &quot;supporting_frames&quot;: 5,
+      &quot;monotonic&quot;: true,
+      &quot;candidate&quot;: &quot;2021-09-28 10:10:00&quot;,
+      &quot;frame&quot;: 10800,
+      &quot;image&quot;: &quot;ShixianRoadSection_end_10800.png&quot;,
+      &quot;status&quot;: &quot;needs_visual_confirmation&quot;
+    },
+    {
+      &quot;source&quot;: &quot;MinshengSouthRoad.mp4&quot;,
+      &quot;end&quot;: &quot;start&quot;,
+      &quot;supporting_frames&quot;: 3,
+      &quot;monotonic&quot;: true,
+      &quot;candidate&quot;: &quot;2021-09-28 17:00:00&quot;,
+      &quot;frame&quot;: 0,
+      &quot;image&quot;: &quot;MinshengSouthRoad_start_0.png&quot;,
+      &quot;status&quot;: &quot;needs_visual_confirmation&quot;
+    },
+    {
+      &quot;source&quot;: &quot;MinshengSouthRoad.mp4&quot;,
+      &quot;end&quot;: &quot;end&quot;,
+      &quot;supporting_frames&quot;: 5,
+      &quot;monotonic&quot;: true,
+      &quot;candidate&quot;: &quot;2021-09-28 17:10:00&quot;,
+      &quot;frame&quot;: 10800,
+      &quot;image&quot;: &quot;MinshengSouthRoad_end_10800.png&quot;,
+      &quot;status&quot;: &quot;needs_visual_confirmation&quot;
+    }
+  ]
+}</pre>
+<h2>songshan13.mp4 start</h2>
+<p>候選（待確認）：2022-07-29 12:58:09，影格 2</p><img src="songshan13_start_2.png">
+<h2>songshan13.mp4 end</h2>
+<p>候選（待確認）：2022-07-29 13:58:06，影格 13438</p><img src="songshan13_end_13438.png">
+<h2>ShixianRoadSection.mp4 start</h2>
+<p>候選（待確認）：2021-09-28 10:00:01，影格 18</p><img src="ShixianRoadSection_start_18.png">
+<h2>ShixianRoadSection.mp4 end</h2>
+<p>候選（待確認）：2021-09-28 10:10:00，影格 10800</p><img src="ShixianRoadSection_end_10800.png">
+<h2>MinshengSouthRoad.mp4 start</h2>
+<p>候選（待確認）：2021-09-28 17:00:00，影格 0</p><img src="MinshengSouthRoad_start_0.png">
+<h2>MinshengSouthRoad.mp4 end</h2>
+<p>候選（待確認）：2021-09-28 17:10:00，影格 10800</p><img src="MinshengSouthRoad_end_10800.png">
+<details><summary>songshan13.mp4 start frame 2 原影格</summary>
+<img src="songshan13_start_2.png"><pre>{
+  &quot;source&quot;: &quot;songshan13.mp4&quot;,
+  &quot;end&quot;: &quot;start&quot;,
+  &quot;frame&quot;: 2,
+  &quot;fps&quot;: 3.75,
+  &quot;offset_seconds&quot;: 0.5333333333333333,
+  &quot;image&quot;: &quot;songshan13_start_2.png&quot;,
+  &quot;sha256&quot;: &quot;020909e8eb1e635c7c259fb4843b020b6446ebda48210d9537f09fc421c81c7a&quot;,
+  &quot;seconds&quot;: 0.6944384329981403,
+  &quot;bands&quot;: [
+    {
+      &quot;box&quot;: [
+        17,
+        0,
+        313,
+        47
+      ],
+      &quot;texts&quot;: {
+        &quot;original&quot;: [
+          &quot;2022-07-29 12:58:09&quot;
+        ],
+        &quot;gray&quot;: [
+          &quot;2022-07-29 12:58:09&quot;
+        ],
+        &quot;otsu&quot;: [
+          &quot;2022-07-29 12:58:09&quot;
+        ],
+        &quot;opponent_0&quot;: [
+          &quot;&quot;
+        ],
+        &quot;opponent_1&quot;: [
+          &quot;M98Og49M85g0&quot;
+        ],
+        &quot;opponent_2&quot;: [
+          &quot;20220729 12:58:09.&quot;
+        ]
+      },
+      &quot;ocr_values&quot;: [
+        &quot;2022-07-29 12:58:09&quot;
+      ],
+      &quot;template&quot;: {
+        &quot;digits&quot;: &quot;202207292&quot;,
+        &quot;timestamp&quot;: null,
+        &quot;matches&quot;: [
+          {
+            &quot;digit&quot;: &quot;2&quot;,
+            &quot;x&quot;: 9,
+            &quot;w&quot;: 17,
+            &quot;score&quot;: 0.8521302938461304,
+            &quot;scale&quot;: 0.7,
+            &quot;margin&quot;: 0.8521302938461304
+          },
+          {
+            &quot;digit&quot;: &quot;0&quot;,
+            &quot;x&quot;: 25,
+            &quot;w&quot;: 18,
+            &quot;score&quot;: 0.8268048763275146,
+            &quot;scale&quot;: 0.7,
+            &quot;margin&quot;: 0.8268048763275146
+          },
+          {
+            &quot;digit&quot;: &quot;2&quot;,
+            &quot;x&quot;: 42,
+            &quot;w&quot;: 14,
+            &quot;score&quot;: 0.8375549912452698,
+            &quot;scale&quot;: 0.7,
+            &quot;margin&quot;: 0.8375549912452698
+          },
+          {
+            &quot;digit&quot;: &quot;2&quot;,
+            &quot;x&quot;: 58,
+            &quot;w&quot;: 14,
+            &quot;score&quot;: 0.8371199369430542,
+            &quot;scale&quot;: 0.7,
+            &quot;margin&quot;: 0.8371199369430542
+          },
+          {
+            &quot;digit&quot;: &quot;0&quot;,
+            &quot;x&quot;: 91,
+            &quot;w&quot;: 17,
+            &quot;score&quot;: 0.8170903921127319,
+            &quot;scale&quot;: 0.7,
+            &quot;margin&quot;: 0.8170903921127319
+          },
+          {
+            &quot;digit&quot;: &quot;7&quot;,
+            &quot;x&quot;: 105,
+            &quot;w&quot;: 18,
+            &quot;score&quot;: 0.8359935879707336,
+            &quot;scale&quot;: 0.7,
+            &quot;margin&quot;: 0.8359935879707336
+          },
+          {
+            &quot;digit&quot;: &quot;2&quot;,
+            &quot;x&quot;: 146,
+            &quot;w&quot;: 16,
+            &quot;score&quot;: 0.8294461965560913,
+            &quot;scale&quot;: 0.7,
+            &quot;margin&quot;: 0.8294461965560913
+          },
+          {
+            &quot;digit&quot;: &quot;9&quot;,
+            &quot;x&quot;: 161,
+            &quot;w&quot;: 18,
+            &quot;score&quot;: 0.7773613929748535,
+            &quot;scale&quot;: 0.7,
+            &quot;margin&quot;: 0.7773613929748535
+          },
+          {
+            &quot;digit&quot;: &quot;2&quot;,
+            &quot;x&quot;: 204,
+            &quot;w&quot;: 17,
+            &quot;score&quot;: 0.795170783996582,
+            &quot;scale&quot;: 0.7,
+            &quot;margin&quot;: 0.795170783996582
+          }
+        ]
+      }
+    }
+  ],
+  &quot;ocr_values&quot;: [
+    &quot;2022-07-29 12:58:09&quot;
+  ],
+  &quot;template_values&quot;: []
+}</pre></details>
+<details><summary>songshan13.mp4 start frame 4 原影格</summary>
+<img src="songshan13_start_4.png"><pre>{
+  &quot;source&quot;: &quot;songshan13.mp4&quot;,
+  &quot;end&quot;: &quot;start&quot;,
+  &quot;frame&quot;: 4,
+  &quot;fps&quot;: 3.75,
+  &quot;offset_seconds&quot;: 1.0666666666666667,
+  &quot;image&quot;: &quot;songshan13_start_4.png&quot;,
+  &quot;sha256&quot;: &quot;6f1ee4116d39378ea67e4a5eaeea8be99e8c3c666db9d28a83df83f20a27e245&quot;,
+  &quot;seconds&quot;: 0.6662980290057021,
+  &quot;bands&quot;: [
+    {
+      &quot;box&quot;: [
+        17,
+        0,
+        313,
+        47
+      ],
+      &quot;texts&quot;: {
+        &quot;original&quot;: [
+          &quot;2022-07-29 12:58:09&quot;
+        ],
+        &quot;gray&quot;: [
+          &quot;2022-07-29 12:58:0&quot;
+        ],
+        &quot;otsu&quot;: [
+          &quot;2022-07-29 12:58:09&quot;
+        ],
+        &quot;opponent_0&quot;: [
+          &quot;&quot;
+        ],
+        &quot;opponent_1&quot;: [
+          &quot;M9300M5g0&quot;
+        ],
+        &quot;opponent_2&quot;: [
+          &quot;20220729 12:58:09.&quot;
+        ]
+      },
+      &quot;ocr_values&quot;: [
+        &quot;2022-07-29 12:58:09&quot;
+      ],
+      &quot;template&quot;: {
+        &quot;digits&quot;: &quot;202207292&quot;,
+        &quot;timestamp&quot;: null,
+        &quot;matches&quot;: [
+          {
+            &quot;digit&quot;: &quot;2&quot;,
+            &quot;x&quot;: 9,
+            &quot;w&quot;: 17,
+            &quot;score&quot;: 0.8520916104316711,
+            &quot;scale&quot;: 0.7,
+            &quot;margin&quot;: 0.8520916104316711
+          },
+          {
+            &quot;digit&quot;: &quot;0&quot;,
+            &quot;x&quot;: 25,
+            &quot;w&quot;: 18,
+            &quot;score&quot;: 0.8268460631370544,
+            &quot;scale&quot;: 0.7,
+            &quot;margin&quot;: 0.8268460631370544
+          },
+          {
+            &quot;digit&quot;: &quot;2&quot;,
+            &quot;x&quot;: 42,
+            &quot;w&quot;: 14,
+            &quot;score&quot;: 0.8376716375350952,
+            &quot;scale&quot;: 0.7,
+            &quot;margin&quot;: 0.8376716375350952
+          },
+          {
+            &quot;digit&quot;: &quot;2&quot;,
+            &quot;x&quot;: 58,
+            &quot;w&quot;: 14,
+            &quot;score&quot;: 0.8374075889587402,
+            &quot;scale&quot;: 0.7,
+            &quot;margin&quot;: 0.8374075889587402
+          },
+          {
+            &quot;digit&quot;: &quot;0&quot;,
+            &quot;x&quot;: 91,
+            &quot;w&quot;: 17,
+            &quot;score&quot;: 0.8170461654663086,
+            &quot;scale&quot;: 0.7,
+            &quot;margin&quot;: 0.8170461654663086
+          },
+          {
+            &quot;digit&quot;: &quot;7&quot;,
+            &quot;x&quot;: 105,
+            &quot;w&quot;: 18,
+            &quot;score&quot;: 0.837770938873291,
+            &quot;scale&quot;: 0.7,
+            &quot;margin&quot;: 0.837770938873291
+          },
+          {
+            &quot;digit&quot;: &quot;2&quot;,
+            &quot;x&quot;: 146,
+            &quot;w&quot;: 16,
+            &quot;score&quot;: 0.829176664352417,
+            &quot;scale&quot;: 0.7,
+            &quot;margin&quot;: 0.829176664352417
+          },
+          {
+            &quot;digit&quot;: &quot;9&quot;,
+            &quot;x&quot;: 161,
+            &quot;w&quot;: 18,
+            &quot;score&quot;: 0.7819734811782837,
+            &quot;scale&quot;: 0.7,
+            &quot;margin&quot;: 0.7819734811782837
+          },
+          {
+            &quot;digit&quot;: &quot;2&quot;,
+            &quot;x&quot;: 204,
+            &quot;w&quot;: 17,
+            &quot;score&quot;: 0.8000115752220154,
+            &quot;scale&quot;: 0.7,
+            &quot;margin&quot;: 0.8000115752220154
+          }
+        ]
+      }
+    }
+  ],
+  &quot;ocr_values&quot;: [
+    &quot;2022-07-29 12:58:09&quot;
+  ],
+  &quot;template_values&quot;: []
+}</pre></details>
+<details><summary>songshan13.mp4 start frame 6 原影格</summary>
+<img src="songshan13_start_6.png"><pre>{
+  &quot;source&quot;: &quot;songshan13.mp4&quot;,
+  &quot;end&quot;: &quot;start&quot;,
+  &quot;frame&quot;: 6,
+  &quot;fps&quot;: 3.75,
+  &quot;offset_seconds&quot;: 1.6,
+  &quot;image&quot;: &quot;songshan13_start_6.png&quot;,
+  &quot;sha256&quot;: &quot;fe6f1aac7f6627fa30f8972c6b9b951eafbcf900d72364cf3893fc812de238e6&quot;,
+  &quot;seconds&quot;: 0.6610069169983035,
+  &quot;bands&quot;: [
+    {
+      &quot;box&quot;: [
+        17,
+        0,
+        313,
+        47
+      ],
+      &quot;texts&quot;: {
+        &quot;original&quot;: [
+          &quot;2022-07-29 12:58:10&quot;
+        ],
+        &quot;gray&quot;: [
+          &quot;2022-07-29 12:58:10&quot;
+        ],
+        &quot;otsu&quot;: [
+          &quot;2022-07-29 12:58:104&quot;
+        ],
+        &quot;opponent_0&quot;: [
+          &quot;&quot;
+        ],
+        &quot;opponent_1&quot;: [
+          &quot;M982i0 M0g0&quot;
+        ],
+        &quot;opponent_2&quot;: [
+          &quot;202207-29 12:58:10&quot;
+        ]
+      },
+      &quot;ocr_values&quot;: [
+        &quot;2022-07-29 12:58:10&quot;
+      ],
+      &quot;template&quot;: {
+        &quot;digits&quot;: &quot;202207292&quot;,
+        &quot;timestamp&quot;: null,
+        &quot;matches&quot;: [
+          {
+            &quot;digit&quot;: &quot;2&quot;,
+            &quot;x&quot;: 9,
+            &quot;w&quot;: 17,
+            &quot;score&quot;: 0.8520914316177368,
+            &quot;scale&quot;: 0.7,
+            &quot;margin&quot;: 0.8520914316177368
+          },
+          {
+            &quot;digit&quot;: &quot;0&quot;,
+            &quot;x&quot;: 25,
+            &quot;w&quot;: 18,
+            &quot;score&quot;: 0.8268461227416992,
+            &quot;scale&quot;: 0.7,
+            &quot;margin&quot;: 0.8268461227416992
+          },
+          {
+            &quot;digit&quot;: &quot;2&quot;,
+            &quot;x&quot;: 42,
+            &quot;w&quot;: 14,
+            &quot;score&quot;: 0.8376716375350952,
+            &quot;scale&quot;: 0.7,
+            &quot;margin&quot;: 0.8376716375350952
+          },
+          {
+            &quot;digit&quot;: &quot;2&quot;,
+            &quot;x&quot;: 58,
+            &quot;w&quot;: 14,
+            &quot;score&quot;: 0.8374073505401611,
+            &quot;scale&quot;: 0.7,
+            &quot;margin&quot;: 0.8374073505401611
+          },
+          {
+            &quot;digit&quot;: &quot;0&quot;,
+            &quot;x&quot;: 91,
+            &quot;w&quot;: 17,
+            &quot;score&quot;: 0.8171542882919312,
+            &quot;scale&quot;: 0.7,
+            &quot;margin&quot;: 0.8171542882919312
+          },
+          {
+            &quot;digit&quot;: &quot;7&quot;,
+            &quot;x&quot;: 105,
+            &quot;w&quot;: 18,
+            &quot;score&quot;: 0.8364529013633728,
+            &quot;scale&quot;: 0.7,
+            &quot;margin&quot;: 0.8364529013633728
+          },
+          {
+            &quot;digit&quot;: &quot;2&quot;,
+            &quot;x&quot;: 146,
+            &quot;w&quot;: 16,
+            &quot;score&quot;: 0.8282376527786255,
+            &quot;scale&quot;: 0.7,
+            &quot;margin&quot;: 0.8282376527786255
+          },
+          {
+            &quot;digit&quot;: &quot;9&quot;,
+            &quot;x&quot;: 161,
+            &quot;w&quot;: 18,
+            &quot;score&quot;: 0.7825449109077454,
+            &quot;scale&quot;: 0.7,
+            &quot;margin&quot;: 0.7825449109077454
+          },
+          {
+            &quot;digit&quot;: &quot;2&quot;,
+            &quot;x&quot;: 204,
+            &quot;w&quot;: 17,
+            &quot;score&quot;: 0.7983145713806152,
+            &quot;scale&quot;: 0.7,
+            &quot;margin&quot;: 0.7983145713806152
+          }
+        ]
+      }
+    }
+  ],
+  &quot;ocr_values&quot;: [
+    &quot;2022-07-29 12:58:10&quot;
+  ],
+  &quot;template_values&quot;: []
+}</pre></details>
+<details><summary>songshan13.mp4 start frame 8 原影格</summary>
+<img src="songshan13_start_8.png"><pre>{
+  &quot;source&quot;: &quot;songshan13.mp4&quot;,
+  &quot;end&quot;: &quot;start&quot;,
+  &quot;frame&quot;: 8,
+  &quot;fps&quot;: 3.75,
+  &quot;offset_seconds&quot;: 2.1333333333333333,
+  &quot;image&quot;: &quot;songshan13_start_8.png&quot;,
+  &quot;sha256&quot;: &quot;8a7222cfcfb3631d0e1d5d05d2c8ecd1c9e134ecfdbd67f14c464d38e031afcc&quot;,
+  &quot;seconds&quot;: 0.6722617650011671,
+  &quot;bands&quot;: [
+    {
+      &quot;box&quot;: [
+        17,
+        0,
+        313,
+        47
+      ],
+      &quot;texts&quot;: {
+        &quot;original&quot;: [
+          &quot;2022-07-29 12:58:10&quot;
+        ],
+        &quot;gray&quot;: [
+          &quot;2022-07-29 12:58:10&quot;
+        ],
+        &quot;otsu&quot;: [
+          &quot;2022-07-29 12:58:104&quot;
+        ],
+        &quot;opponent_0&quot;: [
+          &quot;&quot;
+        ],
+        &quot;opponent_1&quot;: [
+          &quot;M982iG Mg5g0&quot;
+        ],
+        &quot;opponent_2&quot;: [
+          &quot;202207-29 12:58:10&quot;
+        ]
+      },
+      &quot;ocr_values&quot;: [
+        &quot;2022-07-29 12:58:10&quot;
+      ],
+      &quot;template&quot;: {
+        &quot;digits&quot;: &quot;202207292&quot;,
+        &quot;timestamp&quot;: null,
+        &quot;matches&quot;: [
+          {
+            &quot;digit&quot;: &quot;2&quot;,
+            &quot;x&quot;: 9,
+            &quot;w&quot;: 17,
+            &quot;score&quot;: 0.8520914316177368,
+            &quot;scale&quot;: 0.7,
+            &quot;margin&quot;: 0.8520914316177368
+          },
+          {
+            &quot;digit&quot;: &quot;0&quot;,
+            &quot;x&quot;: 25,
+            &quot;w&quot;: 18,
+            &quot;score&quot;: 0.8268461227416992,
+            &quot;scale&quot;: 0.7,
+            &quot;margin&quot;: 0.8268461227416992
+          },
+          {
+            &quot;digit&quot;: &quot;2&quot;,
+            &quot;x&quot;: 42,
+            &quot;w&quot;: 14,
+            &quot;score&quot;: 0.8376716375350952,
+            &quot;scale&quot;: 0.7,
+            &quot;margin&quot;: 0.8376716375350952
+          },
+          {
+            &quot;digit&quot;: &quot;2&quot;,
+            &quot;x&quot;: 58,
+            &quot;w&quot;: 14,
+            &quot;score&quot;: 0.8374073505401611,
+            &quot;scale&quot;: 0.7,
+            &quot;margin&quot;: 0.8374073505401611
+          },
+          {
+            &quot;digit&quot;: &quot;0&quot;,
+            &quot;x&quot;: 91,
+            &quot;w&quot;: 17,
+            &quot;score&quot;: 0.8171542882919312,
+            &quot;scale&quot;: 0.7,
+            &quot;margin&quot;: 0.8171542882919312
+          },
+          {
+            &quot;digit&quot;: &quot;7&quot;,
+            &quot;x&quot;: 105,
+            &quot;w&quot;: 18,
+            &quot;score&quot;: 0.8364529013633728,
+            &quot;scale&quot;: 0.7,
+            &quot;margin&quot;: 0.8364529013633728
+          },
+          {
+            &quot;digit&quot;: &quot;2&quot;,
+            &quot;x&quot;: 146,
+            &quot;w&quot;: 16,
+            &quot;score&quot;: 0.8277865052223206,
+            &quot;scale&quot;: 0.7,
+            &quot;margin&quot;: 0.8277865052223206
+          },
+          {
+            &quot;digit&quot;: &quot;9&quot;,
+            &quot;x&quot;: 161,
+            &quot;w&quot;: 18,
+            &quot;score&quot;: 0.7821559309959412,
+            &quot;scale&quot;: 0.7,
+            &quot;margin&quot;: 0.7821559309959412
+          },
+          {
+            &quot;digit&quot;: &quot;2&quot;,
+            &quot;x&quot;: 204,
+            &quot;w&quot;: 17,
+            &quot;score&quot;: 0.7987964153289795,
+            &quot;scale&quot;: 0.7,
+            &quot;margin&quot;: 0.7987964153289795
+          }
+        ]
+      }
+    }
+  ],
+  &quot;ocr_values&quot;: [
+    &quot;2022-07-29 12:58:10&quot;
+  ],
+  &quot;template_values&quot;: []
+}</pre></details>
+<details><summary>songshan13.mp4 end frame 13442 原影格</summary>
+<img src="songshan13_end_13442.png"><pre>{
+  &quot;source&quot;: &quot;songshan13.mp4&quot;,
+  &quot;end&quot;: &quot;end&quot;,
+  &quot;frame&quot;: 13442,
+  &quot;fps&quot;: 3.75,
+  &quot;offset_seconds&quot;: 0.0,
+  &quot;image&quot;: &quot;songshan13_end_13442.png&quot;,
+  &quot;sha256&quot;: &quot;dce4715104350e3b4605e74127c4f76546f7c871a0faf202c1f5c3fa080ec6a0&quot;,
+  &quot;seconds&quot;: 0.7035258869946119,
+  &quot;bands&quot;: [
+    {
+      &quot;box&quot;: [
+        17,
+        0,
+        313,
+        47
+      ],
+      &quot;texts&quot;: {
+        &quot;original&quot;: [
+          &quot;2022-07-29 13:58:g7t&quot;
+        ],
+        &quot;gray&quot;: [
+          &quot;2022-07-29 13:58:87&quot;
+        ],
+        &quot;otsu&quot;: [
+          &quot;2022-07-29.13 *&quot;
+        ],
+        &quot;opponent_0&quot;: [
+          &quot;A&quot;
+        ],
+        &quot;opponent_1&quot;: [
+          &quot;Simpy(xsgy&quot;
+        ],
+        &quot;opponent_2&quot;: [
+          &quot;2022-0729 13:58:07&quot;
+        ]
+      },
+      &quot;ocr_values&quot;: [],
+      &quot;template&quot;: {
+        &quot;digits&quot;: &quot;2022072958&quot;,
+        &quot;timestamp&quot;: null,
+        &quot;matches&quot;: [
+          {
+            &quot;digit&quot;: &quot;2&quot;,
+            &quot;x&quot;: 9,
+            &quot;w&quot;: 17,
+            &quot;score&quot;: 0.8520375490188599,
+            &quot;scale&quot;: 0.7,
+            &quot;margin&quot;: 0.8520375490188599
+          },
+          {
+            &quot;digit&quot;: &quot;0&quot;,
+            &quot;x&quot;: 23,
+            &quot;w&quot;: 17,
+            &quot;score&quot;: 0.8219833970069885,
+            &quot;scale&quot;: 0.7,
+            &quot;margin&quot;: 0.8219833970069885
+          },
+          {
+            &quot;digit&quot;: &quot;2&quot;,
+            &quot;x&quot;: 42,
+            &quot;w&quot;: 14,
+            &quot;score&quot;: 0.83357173204422,
+            &quot;scale&quot;: 0.7,
+            &quot;margin&quot;: 0.83357173204422
+          },
+          {
+            &quot;digit&quot;: &quot;2&quot;,
+            &quot;x&quot;: 58,
+            &quot;w&quot;: 14,
+            &quot;score&quot;: 0.8349651098251343,
+            &quot;scale&quot;: 0.7,
+            &quot;margin&quot;: 0.8349651098251343
+          },
+          {
+            &quot;digit&quot;: &quot;0&quot;,
+            &quot;x&quot;: 91,
+            &quot;w&quot;: 17,
+            &quot;score&quot;: 0.8090484738349915,
+            &quot;scale&quot;: 0.7,
+            &quot;margin&quot;: 0.8090484738349915
+          },
+          {
+            &quot;digit&quot;: &quot;7&quot;,
+            &quot;x&quot;: 105,
+            &quot;w&quot;: 18,
+            &quot;score&quot;: 0.8179439902305603,
+            &quot;scale&quot;: 0.7,
+            &quot;margin&quot;: 0.8179439902305603
+          },
+          {
+            &quot;digit&quot;: &quot;2&quot;,
+            &quot;x&quot;: 146,
+            &quot;w&quot;: 16,
+            &quot;score&quot;: 0.8133822679519653,
+            &quot;scale&quot;: 0.7,
+            &quot;margin&quot;: 0.8133822679519653
+          },
+          {
+            &quot;digit&quot;: &quot;9&quot;,
+            &quot;x&quot;: 161,
+            &quot;w&quot;: 18,
+            &quot;score&quot;: 0.7535454630851746,
+            &quot;scale&quot;: 0.7,
+            &quot;margin&quot;: 0.7535454630851746
+          },
+          {
+            &quot;digit&quot;: &quot;5&quot;,
+            &quot;x&quot;: 231,
+            &quot;w&quot;: 17,
+            &quot;score&quot;: 0.7291225790977478,
+            &quot;scale&quot;: 0.7,
+            &quot;margin&quot;: 0.7291225790977478
+          },
+          {
+            &quot;digit&quot;: &quot;8&quot;,
+            &quot;x&quot;: 247,
+            &quot;w&quot;: 14,
+            &quot;score&quot;: 0.7158732414245605,
+            &quot;scale&quot;: 0.7,
+            &quot;margin&quot;: 0.7158732414245605
+          }
+        ]
+      }
+    }
+  ],
+  &quot;ocr_values&quot;: [],
+  &quot;template_values&quot;: []
+}</pre></details>
+<details><summary>songshan13.mp4 end frame 13440 原影格</summary>
+<img src="songshan13_end_13440.png"><pre>{
+  &quot;source&quot;: &quot;songshan13.mp4&quot;,
+  &quot;end&quot;: &quot;end&quot;,
+  &quot;frame&quot;: 13440,
+  &quot;fps&quot;: 3.75,
+  &quot;offset_seconds&quot;: 0.5333333333333333,
+  &quot;image&quot;: &quot;songshan13_end_13440.png&quot;,
+  &quot;sha256&quot;: &quot;51cb300766f29d0096832c38962e18ee7c70996ed8a9ba7769ea5c14c0e42835&quot;,
+  &quot;seconds&quot;: 0.692941722998512,
+  &quot;bands&quot;: [
+    {
+      &quot;box&quot;: [
+        17,
+        0,
+        313,
+        47
+      ],
+      &quot;texts&quot;: {
+        &quot;original&quot;: [
+          &quot;2022-07-29 13:58:87t&quot;
+        ],
+        &quot;gray&quot;: [
+          &quot;2022-07-29 13:58:87t&quot;
+        ],
+        &quot;otsu&quot;: [
+          &quot;2022-07-29.13 *&quot;
+        ],
+        &quot;opponent_0&quot;: [
+          &quot;A&quot;
+        ],
+        &quot;opponent_1&quot;: [
+          &quot;Si py(xsgy&quot;
+        ],
+        &quot;opponent_2&quot;: [
+          &quot;2022-0729 13:58:07&quot;
+        ]
+      },
+      &quot;ocr_values&quot;: [],
+      &quot;template&quot;: {
+        &quot;digits&quot;: &quot;2022072958&quot;,
+        &quot;timestamp&quot;: null,
+        &quot;matches&quot;: [
+          {
+            &quot;digit&quot;: &quot;2&quot;,
+            &quot;x&quot;: 9,
+            &quot;w&quot;: 17,
+            &quot;score&quot;: 0.8520375490188599,
+            &quot;scale&quot;: 0.7,
+            &quot;margin&quot;: 0.8520375490188599
+          },
+          {
+            &quot;digit&quot;: &quot;0&quot;,
+            &quot;x&quot;: 23,
+            &quot;w&quot;: 17,
+            &quot;score&quot;: 0.821983277797699,
+            &quot;scale&quot;: 0.7,
+            &quot;margin&quot;: 0.821983277797699
+          },
+          {
+            &quot;digit&quot;: &quot;2&quot;,
+            &quot;x&quot;: 42,
+            &quot;w&quot;: 14,
+            &quot;score&quot;: 0.83357173204422,
+            &quot;scale&quot;: 0.7,
+            &quot;margin&quot;: 0.83357173204422
+          },
+          {
+            &quot;digit&quot;: &quot;2&quot;,
+            &quot;x&quot;: 58,
+            &quot;w&quot;: 14,
+            &quot;score&quot;: 0.8349654078483582,
+            &quot;scale&quot;: 0.7,
+            &quot;margin&quot;: 0.8349654078483582
+          },
+          {
+            &quot;digit&quot;: &quot;0&quot;,
+            &quot;x&quot;: 91,
+            &quot;w&quot;: 17,
+            &quot;score&quot;: 0.8095518946647644,
+            &quot;scale&quot;: 0.7,
+            &quot;margin&quot;: 0.8095518946647644
+          },
+          {
+            &quot;digit&quot;: &quot;7&quot;,
+            &quot;x&quot;: 105,
+            &quot;w&quot;: 18,
+            &quot;score&quot;: 0.82114177942276,
+            &quot;scale&quot;: 0.7,
+            &quot;margin&quot;: 0.82114177942276
+          },
+          {
+            &quot;digit&quot;: &quot;2&quot;,
+            &quot;x&quot;: 146,
+            &quot;w&quot;: 16,
+            &quot;score&quot;: 0.81447833776474,
+            &quot;scale&quot;: 0.7,
+            &quot;margin&quot;: 0.81447833776474
+          },
+          {
+            &quot;digit&quot;: &quot;9&quot;,
+            &quot;x&quot;: 161,
+            &quot;w&quot;: 18,
+            &quot;score&quot;: 0.7540302276611328,
+            &quot;scale&quot;: 0.7,
+            &quot;margin&quot;: 0.7540302276611328
+          },
+          {
+            &quot;digit&quot;: &quot;5&quot;,
+            &quot;x&quot;: 231,
+            &quot;w&quot;: 17,
+            &quot;score&quot;: 0.7279650568962097,
+            &quot;scale&quot;: 0.7,
+            &quot;margin&quot;: 0.7279650568962097
+          },
+          {
+            &quot;digit&quot;: &quot;8&quot;,
+            &quot;x&quot;: 247,
+            &quot;w&quot;: 14,
+            &quot;score&quot;: 0.7147444486618042,
+            &quot;scale&quot;: 0.7,
+            &quot;margin&quot;: 0.7147444486618042
+          }
+        ]
+      }
+    }
+  ],
+  &quot;ocr_values&quot;: [],
+  &quot;template_values&quot;: []
+}</pre></details>
+<details><summary>songshan13.mp4 end frame 13438 原影格</summary>
+<img src="songshan13_end_13438.png"><pre>{
+  &quot;source&quot;: &quot;songshan13.mp4&quot;,
+  &quot;end&quot;: &quot;end&quot;,
+  &quot;frame&quot;: 13438,
+  &quot;fps&quot;: 3.75,
+  &quot;offset_seconds&quot;: 1.0666666666666667,
+  &quot;image&quot;: &quot;songshan13_end_13438.png&quot;,
+  &quot;sha256&quot;: &quot;a01442b2b67884a4fd9c74cb2e0de97c93dbd73848f80dfa10a88407b420728e&quot;,
+  &quot;seconds&quot;: 0.6923396769998362,
+  &quot;bands&quot;: [
+    {
+      &quot;box&quot;: [
+        17,
+        0,
+        313,
+        47
+      ],
+      &quot;texts&quot;: {
+        &quot;original&quot;: [
+          &quot;2022-07-29 13:58:96&quot;
+        ],
+        &quot;gray&quot;: [
+          &quot;2022-07-29 13:58:864&quot;
+        ],
+        &quot;otsu&quot;: [
+          &quot;2022-07-29 13 &quot;
+        ],
+        &quot;opponent_0&quot;: [
+          &quot;2N&quot;
+        ],
+        &quot;opponent_1&quot;: [
+          &quot;S2opi2tr8t9T&quot;
+        ],
+        &quot;opponent_2&quot;: [
+          &quot;2022-07-29 13:58:06&quot;
+        ]
+      },
+      &quot;ocr_values&quot;: [
+        &quot;2022-07-29 13:58:06&quot;
+      ],
+      &quot;template&quot;: {
+        &quot;digits&quot;: &quot;2022072958&quot;,
+        &quot;timestamp&quot;: null,
+        &quot;matches&quot;: [
+          {
+            &quot;digit&quot;: &quot;2&quot;,
+            &quot;x&quot;: 9,
+            &quot;w&quot;: 17,
+            &quot;score&quot;: 0.8520374298095703,
+            &quot;scale&quot;: 0.7,
+            &quot;margin&quot;: 0.8520374298095703
+          },
+          {
+            &quot;digit&quot;: &quot;0&quot;,
+            &quot;x&quot;: 23,
+            &quot;w&quot;: 17,
+            &quot;score&quot;: 0.821983277797699,
+            &quot;scale&quot;: 0.7,
+            &quot;margin&quot;: 0.821983277797699
+          },
+          {
+            &quot;digit&quot;: &quot;2&quot;,
+            &quot;x&quot;: 42,
+            &quot;w&quot;: 14,
+            &quot;score&quot;: 0.83357173204422,
+            &quot;scale&quot;: 0.7,
+            &quot;margin&quot;: 0.83357173204422
+          },
+          {
+            &quot;digit&quot;: &quot;2&quot;,
+            &quot;x&quot;: 58,
+            &quot;w&quot;: 14,
+            &quot;score&quot;: 0.8349652886390686,
+            &quot;scale&quot;: 0.7,
+            &quot;margin&quot;: 0.8349652886390686
+          },
+          {
+            &quot;digit&quot;: &quot;0&quot;,
+            &quot;x&quot;: 91,
+            &quot;w&quot;: 17,
+            &quot;score&quot;: 0.808771014213562,
+            &quot;scale&quot;: 0.7,
+            &quot;margin&quot;: 0.808771014213562
+          },
+          {
+            &quot;digit&quot;: &quot;7&quot;,
+            &quot;x&quot;: 105,
+            &quot;w&quot;: 18,
+            &quot;score&quot;: 0.8212674260139465,
+            &quot;scale&quot;: 0.7,
+            &quot;margin&quot;: 0.8212674260139465
+          },
+          {
+            &quot;digit&quot;: &quot;2&quot;,
+            &quot;x&quot;: 146,
+            &quot;w&quot;: 16,
+            &quot;score&quot;: 0.8116623759269714,
+            &quot;scale&quot;: 0.7,
+            &quot;margin&quot;: 0.8116623759269714
+          },
+          {
+            &quot;digit&quot;: &quot;9&quot;,
+            &quot;x&quot;: 161,
+            &quot;w&quot;: 18,
+            &quot;score&quot;: 0.7535583972930908,
+            &quot;scale&quot;: 0.7,
+            &quot;margin&quot;: 0.7535583972930908
+          },
+          {
+            &quot;digit&quot;: &quot;5&quot;,
+            &quot;x&quot;: 231,
+            &quot;w&quot;: 17,
+            &quot;score&quot;: 0.7264918088912964,
+            &quot;scale&quot;: 0.7,
+            &quot;margin&quot;: 0.7264918088912964
+          },
+          {
+            &quot;digit&quot;: &quot;8&quot;,
+            &quot;x&quot;: 247,
+            &quot;w&quot;: 14,
+            &quot;score&quot;: 0.714881956577301,
+            &quot;scale&quot;: 0.7,
+            &quot;margin&quot;: 0.714881956577301
+          }
+        ]
+      }
+    }
+  ],
+  &quot;ocr_values&quot;: [
+    &quot;2022-07-29 13:58:06&quot;
+  ],
+  &quot;template_values&quot;: []
+}</pre></details>
+<details><summary>songshan13.mp4 end frame 13436 原影格</summary>
+<img src="songshan13_end_13436.png"><pre>{
+  &quot;source&quot;: &quot;songshan13.mp4&quot;,
+  &quot;end&quot;: &quot;end&quot;,
+  &quot;frame&quot;: 13436,
+  &quot;fps&quot;: 3.75,
+  &quot;offset_seconds&quot;: 1.6,
+  &quot;image&quot;: &quot;songshan13_end_13436.png&quot;,
+  &quot;sha256&quot;: &quot;bdfd60b4fa73510e9492a09f00c7f8dad0aa10620079c2e7ce3b01584ed9e188&quot;,
+  &quot;seconds&quot;: 0.6872533580026357,
+  &quot;bands&quot;: [
+    {
+      &quot;box&quot;: [
+        17,
+        0,
+        313,
+        47
+      ],
+      &quot;texts&quot;: {
+        &quot;original&quot;: [
+          &quot;2022-07-29 13:58:g6&quot;
+        ],
+        &quot;gray&quot;: [
+          &quot;2022-07-29 13:58:864&quot;
+        ],
+        &quot;otsu&quot;: [
+          &quot;2022-07-29 13:58:86&quot;
+        ],
+        &quot;opponent_0&quot;: [
+          &quot;A00215,Ss&quot;
+        ],
+        &quot;opponent_1&quot;: [
+          &quot;S2 eiAMTp5P&quot;
+        ],
+        &quot;opponent_2&quot;: [
+          &quot;2022-0729 13:58:06&quot;
+        ]
+      },
+      &quot;ocr_values&quot;: [],
+      &quot;template&quot;: {
+        &quot;digits&quot;: &quot;2022072958&quot;,
+        &quot;timestamp&quot;: null,
+        &quot;matches&quot;: [
+          {
+            &quot;digit&quot;: &quot;2&quot;,
+            &quot;x&quot;: 9,
+            &quot;w&quot;: 17,
+            &quot;score&quot;: 0.8520375490188599,
+            &quot;scale&quot;: 0.7,
+            &quot;margin&quot;: 0.8520375490188599
+          },
+          {
+            &quot;digit&quot;: &quot;0&quot;,
+            &quot;x&quot;: 23,
+            &quot;w&quot;: 17,
+            &quot;score&quot;: 0.8219834566116333,
+            &quot;scale&quot;: 0.7,
+            &quot;margin&quot;: 0.8219834566116333
+          },
+          {
+            &quot;digit&quot;: &quot;2&quot;,
+            &quot;x&quot;: 42,
+            &quot;w&quot;: 14,
+            &quot;score&quot;: 0.83357173204422,
+            &quot;scale&quot;: 0.7,
+            &quot;margin&quot;: 0.83357173204422
+          },
+          {
+            &quot;digit&quot;: &quot;2&quot;,
+            &quot;x&quot;: 58,
+            &quot;w&quot;: 14,
+            &quot;score&quot;: 0.8349652886390686,
+            &quot;scale&quot;: 0.7,
+            &quot;margin&quot;: 0.8349652886390686
+          },
+          {
+            &quot;digit&quot;: &quot;0&quot;,
+            &quot;x&quot;: 91,
+            &quot;w&quot;: 17,
+            &quot;score&quot;: 0.8086415529251099,
+            &quot;scale&quot;: 0.7,
+            &quot;margin&quot;: 0.8086415529251099
+          },
+          {
+            &quot;digit&quot;: &quot;7&quot;,
+            &quot;x&quot;: 105,
+            &quot;w&quot;: 18,
+            &quot;score&quot;: 0.8209072351455688,
+            &quot;scale&quot;: 0.7,
+            &quot;margin&quot;: 0.8209072351455688
+          },
+          {
+            &quot;digit&quot;: &quot;2&quot;,
+            &quot;x&quot;: 146,
+            &quot;w&quot;: 16,
+            &quot;score&quot;: 0.8088411092758179,
+            &quot;scale&quot;: 0.7,
+            &quot;margin&quot;: 0.8088411092758179
+          },
+          {
+            &quot;digit&quot;: &quot;9&quot;,
+            &quot;x&quot;: 161,
+            &quot;w&quot;: 18,
+            &quot;score&quot;: 0.7532244920730591,
+            &quot;scale&quot;: 0.7,
+            &quot;margin&quot;: 0.7532244920730591
+          },
+          {
+            &quot;digit&quot;: &quot;5&quot;,
+            &quot;x&quot;: 231,
+            &quot;w&quot;: 17,
+            &quot;score&quot;: 0.730724573135376,
+            &quot;scale&quot;: 0.7,
+            &quot;margin&quot;: 0.730724573135376
+          },
+          {
+            &quot;digit&quot;: &quot;8&quot;,
+            &quot;x&quot;: 247,
+            &quot;w&quot;: 14,
+            &quot;score&quot;: 0.7112530469894409,
+            &quot;scale&quot;: 0.7,
+            &quot;margin&quot;: 0.7112530469894409
+          }
+        ]
+      }
+    }
+  ],
+  &quot;ocr_values&quot;: [],
+  &quot;template_values&quot;: []
+}</pre></details>
+<details><summary>songshan13.mp4 end frame 13434 原影格</summary>
+<img src="songshan13_end_13434.png"><pre>{
+  &quot;source&quot;: &quot;songshan13.mp4&quot;,
+  &quot;end&quot;: &quot;end&quot;,
+  &quot;frame&quot;: 13434,
+  &quot;fps&quot;: 3.75,
+  &quot;offset_seconds&quot;: 2.1333333333333333,
+  &quot;image&quot;: &quot;songshan13_end_13434.png&quot;,
+  &quot;sha256&quot;: &quot;218bf9ec2680b9edf67f6d26b6f74ec6b036a02b45ac4c3163405fc9565e8591&quot;,
+  &quot;seconds&quot;: 0.6892461630050093,
+  &quot;bands&quot;: [
+    {
+      &quot;box&quot;: [
+        17,
+        0,
+        313,
+        47
+      ],
+      &quot;texts&quot;: {
+        &quot;original&quot;: [
+          &quot;2022-07-29 13:58:95t&quot;
+        ],
+        &quot;gray&quot;: [
+          &quot;2022-07-29 13:58:854&quot;
+        ],
+        &quot;otsu&quot;: [
+          &quot;2022-07-29 13:08954&quot;
+        ],
+        &quot;opponent_0&quot;: [
+          &quot;A0, Ss&quot;
+        ],
+        &quot;opponent_1&quot;: [
+          &quot;ST2 eaAME1&quot;
+        ],
+        &quot;opponent_2&quot;: [
+          &quot;2022-0729 13:58:05&quot;
+        ]
+      },
+      &quot;ocr_values&quot;: [],
+      &quot;template&quot;: {
+        &quot;digits&quot;: &quot;2022072958&quot;,
+        &quot;timestamp&quot;: null,
+        &quot;matches&quot;: [
+          {
+            &quot;digit&quot;: &quot;2&quot;,
+            &quot;x&quot;: 9,
+            &quot;w&quot;: 17,
+            &quot;score&quot;: 0.8520374298095703,
+            &quot;scale&quot;: 0.7,
+            &quot;margin&quot;: 0.8520374298095703
+          },
+          {
+            &quot;digit&quot;: &quot;0&quot;,
+            &quot;x&quot;: 23,
+            &quot;w&quot;: 17,
+            &quot;score&quot;: 0.821983277797699,
+            &quot;scale&quot;: 0.7,
+            &quot;margin&quot;: 0.821983277797699
+          },
+          {
+            &quot;digit&quot;: &quot;2&quot;,
+            &quot;x&quot;: 42,
+            &quot;w&quot;: 14,
+            &quot;score&quot;: 0.83357173204422,
+            &quot;scale&quot;: 0.7,
+            &quot;margin&quot;: 0.83357173204422
+          },
+          {
+            &quot;digit&quot;: &quot;2&quot;,
+            &quot;x&quot;: 58,
+            &quot;w&quot;: 14,
+            &quot;score&quot;: 0.8349652886390686,
+            &quot;scale&quot;: 0.7,
+            &quot;margin&quot;: 0.8349652886390686
+          },
+          {
+            &quot;digit&quot;: &quot;0&quot;,
+            &quot;x&quot;: 91,
+            &quot;w&quot;: 17,
+            &quot;score&quot;: 0.8091660737991333,
+            &quot;scale&quot;: 0.7,
+            &quot;margin&quot;: 0.8091660737991333
+          },
+          {
+            &quot;digit&quot;: &quot;7&quot;,
+            &quot;x&quot;: 105,
+            &quot;w&quot;: 18,
+            &quot;score&quot;: 0.8200548887252808,
+            &quot;scale&quot;: 0.7,
+            &quot;margin&quot;: 0.8200548887252808
+          },
+          {
+            &quot;digit&quot;: &quot;2&quot;,
+            &quot;x&quot;: 146,
+            &quot;w&quot;: 16,
+            &quot;score&quot;: 0.8089321851730347,
+            &quot;scale&quot;: 0.7,
+            &quot;margin&quot;: 0.8089321851730347
+          },
+          {
+            &quot;digit&quot;: &quot;9&quot;,
+            &quot;x&quot;: 161,
+            &quot;w&quot;: 18,
+            &quot;score&quot;: 0.7530655860900879,
+            &quot;scale&quot;: 0.7,
+            &quot;margin&quot;: 0.7530655860900879
+          },
+          {
+            &quot;digit&quot;: &quot;5&quot;,
+            &quot;x&quot;: 231,
+            &quot;w&quot;: 17,
+            &quot;score&quot;: 0.7310243844985962,
+            &quot;scale&quot;: 0.7,
+            &quot;margin&quot;: 0.7310243844985962
+          },
+          {
+            &quot;digit&quot;: &quot;8&quot;,
+            &quot;x&quot;: 247,
+            &quot;w&quot;: 14,
+            &quot;score&quot;: 0.7129116058349609,
+            &quot;scale&quot;: 0.7,
+            &quot;margin&quot;: 0.7129116058349609
+          }
+        ]
+      }
+    }
+  ],
+  &quot;ocr_values&quot;: [],
+  &quot;template_values&quot;: []
+}</pre></details>
+<details><summary>ShixianRoadSection.mp4 start frame 9 原影格</summary>
+<img src="ShixianRoadSection_start_9.png"><pre>{
+  &quot;source&quot;: &quot;ShixianRoadSection.mp4&quot;,
+  &quot;end&quot;: &quot;start&quot;,
+  &quot;frame&quot;: 9,
+  &quot;fps&quot;: 18.0,
+  &quot;offset_seconds&quot;: 0.5,
+  &quot;image&quot;: &quot;ShixianRoadSection_start_9.png&quot;,
+  &quot;sha256&quot;: &quot;3bd25991beaacd671f948bf44e4f097d3d9970d212013f7b8f77ddf6069cb0ea&quot;,
+  &quot;seconds&quot;: 1.1951151059984113,
+  &quot;bands&quot;: [
+    {
+      &quot;box&quot;: [
+        1452,
+        60,
+        464,
+        43
+      ],
+      &quot;texts&quot;: {
+        &quot;original&quot;: [
+          &quot;2021-09-28, 10:00: 00&quot;
+        ],
+        &quot;gray&quot;: [
+          &quot;2021 -09-28 10.00:00&quot;
+        ],
+        &quot;otsu&quot;: [
+          &quot;2021-09-28 10:D0:00&quot;
+        ],
+        &quot;opponent_0&quot;: [
+          &quot;EIY&quot;
+        ],
+        &quot;opponent_1&quot;: [
+          &quot;——ow&quot;
+        ],
+        &quot;opponent_2&quot;: [
+          &quot;P&quot;
+        ]
+      },
+      &quot;ocr_values&quot;: [],
+      &quot;template&quot;: {
+        &quot;digits&quot;: &quot;11&quot;,
+        &quot;timestamp&quot;: null,
+        &quot;matches&quot;: [
+          {
+            &quot;digit&quot;: &quot;1&quot;,
+            &quot;x&quot;: 76,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.8145761489868164,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.8145761489868164
+          },
+          {
+            &quot;digit&quot;: &quot;1&quot;,
+            &quot;x&quot;: 265,
+            &quot;w&quot;: 26,
+            &quot;score&quot;: 0.8223090171813965,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.8223090171813965
+          }
+        ]
+      }
+    }
+  ],
+  &quot;ocr_values&quot;: [],
+  &quot;template_values&quot;: []
+}</pre></details>
+<details><summary>ShixianRoadSection.mp4 start frame 18 原影格</summary>
+<img src="ShixianRoadSection_start_18.png"><pre>{
+  &quot;source&quot;: &quot;ShixianRoadSection.mp4&quot;,
+  &quot;end&quot;: &quot;start&quot;,
+  &quot;frame&quot;: 18,
+  &quot;fps&quot;: 18.0,
+  &quot;offset_seconds&quot;: 1.0,
+  &quot;image&quot;: &quot;ShixianRoadSection_start_18.png&quot;,
+  &quot;sha256&quot;: &quot;49e89656d903cb3e3b99c59daed0ccb5a502258a93d2753bfc96cdd0f4598186&quot;,
+  &quot;seconds&quot;: 1.3251011129977996,
+  &quot;bands&quot;: [
+    {
+      &quot;box&quot;: [
+        1452,
+        60,
+        460,
+        43
+      ],
+      &quot;texts&quot;: {
+        &quot;original&quot;: [
+          &quot;2021 -09-28, 10:00: 01&quot;
+        ],
+        &quot;gray&quot;: [
+          &quot;2021 -09-28 10:00: 01&quot;
+        ],
+        &quot;otsu&quot;: [
+          &quot;2021-09-28 10:D0:01&quot;
+        ],
+        &quot;opponent_0&quot;: [
+          &quot;TY&quot;
+        ],
+        &quot;opponent_1&quot;: [
+          &quot;Y&quot;
+        ],
+        &quot;opponent_2&quot;: [
+          &quot;&quot;
+        ]
+      },
+      &quot;ocr_values&quot;: [
+        &quot;2021-09-28 10:00:01&quot;
+      ],
+      &quot;template&quot;: {
+        &quot;digits&quot;: &quot;11&quot;,
+        &quot;timestamp&quot;: null,
+        &quot;matches&quot;: [
+          {
+            &quot;digit&quot;: &quot;1&quot;,
+            &quot;x&quot;: 76,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.8153609037399292,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.8153609037399292
+          },
+          {
+            &quot;digit&quot;: &quot;1&quot;,
+            &quot;x&quot;: 265,
+            &quot;w&quot;: 26,
+            &quot;score&quot;: 0.8213712573051453,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.8213712573051453
+          }
+        ]
+      }
+    }
+  ],
+  &quot;ocr_values&quot;: [
+    &quot;2021-09-28 10:00:01&quot;
+  ],
+  &quot;template_values&quot;: []
+}</pre></details>
+<details><summary>ShixianRoadSection.mp4 start frame 27 原影格</summary>
+<img src="ShixianRoadSection_start_27.png"><pre>{
+  &quot;source&quot;: &quot;ShixianRoadSection.mp4&quot;,
+  &quot;end&quot;: &quot;start&quot;,
+  &quot;frame&quot;: 27,
+  &quot;fps&quot;: 18.0,
+  &quot;offset_seconds&quot;: 1.5,
+  &quot;image&quot;: &quot;ShixianRoadSection_start_27.png&quot;,
+  &quot;sha256&quot;: &quot;6a894dc74932bab1608c2df53323098c5f14cd5d7b8e8fdfc6ab1915d56586d4&quot;,
+  &quot;seconds&quot;: 1.3149261330036097,
+  &quot;bands&quot;: [
+    {
+      &quot;box&quot;: [
+        1452,
+        60,
+        460,
+        43
+      ],
+      &quot;texts&quot;: {
+        &quot;original&quot;: [
+          &quot;2021 -09-28, 10:00: 01&quot;
+        ],
+        &quot;gray&quot;: [
+          &quot;2021 -09-28 10:00: 01&quot;
+        ],
+        &quot;otsu&quot;: [
+          &quot;2021-09-28 10:D0:01&quot;
+        ],
+        &quot;opponent_0&quot;: [
+          &quot;T&quot;
+        ],
+        &quot;opponent_1&quot;: [
+          &quot;Y&quot;
+        ],
+        &quot;opponent_2&quot;: [
+          &quot;&quot;
+        ]
+      },
+      &quot;ocr_values&quot;: [
+        &quot;2021-09-28 10:00:01&quot;
+      ],
+      &quot;template&quot;: {
+        &quot;digits&quot;: &quot;11&quot;,
+        &quot;timestamp&quot;: null,
+        &quot;matches&quot;: [
+          {
+            &quot;digit&quot;: &quot;1&quot;,
+            &quot;x&quot;: 76,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.8153818845748901,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.8153818845748901
+          },
+          {
+            &quot;digit&quot;: &quot;1&quot;,
+            &quot;x&quot;: 265,
+            &quot;w&quot;: 26,
+            &quot;score&quot;: 0.8223937153816223,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.8223937153816223
+          }
+        ]
+      }
+    }
+  ],
+  &quot;ocr_values&quot;: [
+    &quot;2021-09-28 10:00:01&quot;
+  ],
+  &quot;template_values&quot;: []
+}</pre></details>
+<details><summary>ShixianRoadSection.mp4 start frame 36 原影格</summary>
+<img src="ShixianRoadSection_start_36.png"><pre>{
+  &quot;source&quot;: &quot;ShixianRoadSection.mp4&quot;,
+  &quot;end&quot;: &quot;start&quot;,
+  &quot;frame&quot;: 36,
+  &quot;fps&quot;: 18.0,
+  &quot;offset_seconds&quot;: 2.0,
+  &quot;image&quot;: &quot;ShixianRoadSection_start_36.png&quot;,
+  &quot;sha256&quot;: &quot;0711a08609da1e3bbc78658bdd4965dd950e54ebfe5d8624ed6980f21fa66562&quot;,
+  &quot;seconds&quot;: 1.4118609740035026,
+  &quot;bands&quot;: [
+    {
+      &quot;box&quot;: [
+        1452,
+        60,
+        462,
+        43
+      ],
+      &quot;texts&quot;: {
+        &quot;original&quot;: [
+          &quot;2021 -09-28, 10:00: 02&quot;
+        ],
+        &quot;gray&quot;: [
+          &quot;2021 -09-28, 10:00: 02&quot;
+        ],
+        &quot;otsu&quot;: [
+          &quot;2021-09-28 10:D0:02&quot;
+        ],
+        &quot;opponent_0&quot;: [
+          &quot;TY&quot;
+        ],
+        &quot;opponent_1&quot;: [
+          &quot;Y&quot;
+        ],
+        &quot;opponent_2&quot;: [
+          &quot;&quot;
+        ]
+      },
+      &quot;ocr_values&quot;: [],
+      &quot;template&quot;: {
+        &quot;digits&quot;: &quot;11&quot;,
+        &quot;timestamp&quot;: null,
+        &quot;matches&quot;: [
+          {
+            &quot;digit&quot;: &quot;1&quot;,
+            &quot;x&quot;: 76,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.815687894821167,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.815687894821167
+          },
+          {
+            &quot;digit&quot;: &quot;1&quot;,
+            &quot;x&quot;: 265,
+            &quot;w&quot;: 26,
+            &quot;score&quot;: 0.8222138285636902,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.8222138285636902
+          }
+        ]
+      }
+    }
+  ],
+  &quot;ocr_values&quot;: [],
+  &quot;template_values&quot;: []
+}</pre></details>
+<details><summary>ShixianRoadSection.mp4 end frame 10800 原影格</summary>
+<img src="ShixianRoadSection_end_10800.png"><pre>{
+  &quot;source&quot;: &quot;ShixianRoadSection.mp4&quot;,
+  &quot;end&quot;: &quot;end&quot;,
+  &quot;frame&quot;: 10800,
+  &quot;fps&quot;: 18.0,
+  &quot;offset_seconds&quot;: 0.0,
+  &quot;image&quot;: &quot;ShixianRoadSection_end_10800.png&quot;,
+  &quot;sha256&quot;: &quot;3050a6ec2dd7ed93fcf86e11f24d715cc0a610af57247bc3a43d2ede416ae25a&quot;,
+  &quot;seconds&quot;: 0.8501481819985202,
+  &quot;bands&quot;: [
+    {
+      &quot;box&quot;: [
+        1452,
+        60,
+        464,
+        43
+      ],
+      &quot;texts&quot;: {
+        &quot;original&quot;: [
+          &quot;2021-09-28 10:10:00&quot;
+        ],
+        &quot;gray&quot;: [
+          &quot;2021 -09-28 10:10:00&quot;
+        ],
+        &quot;otsu&quot;: [
+          &quot;2021-09-28 10:10:00&quot;
+        ],
+        &quot;opponent_0&quot;: [
+          &quot;&quot;
+        ],
+        &quot;opponent_1&quot;: [
+          &quot;&quot;
+        ],
+        &quot;opponent_2&quot;: [
+          &quot;MRAL&quot;
+        ]
+      },
+      &quot;ocr_values&quot;: [
+        &quot;2021-09-28 10:10:00&quot;
+      ],
+      &quot;template&quot;: {
+        &quot;digits&quot;: &quot;11&quot;,
+        &quot;timestamp&quot;: null,
+        &quot;matches&quot;: [
+          {
+            &quot;digit&quot;: &quot;1&quot;,
+            &quot;x&quot;: 76,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.8204606175422668,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.8204606175422668
+          },
+          {
+            &quot;digit&quot;: &quot;1&quot;,
+            &quot;x&quot;: 265,
+            &quot;w&quot;: 26,
+            &quot;score&quot;: 0.8228194117546082,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.8228194117546082
+          }
+        ]
+      }
+    }
+  ],
+  &quot;ocr_values&quot;: [
+    &quot;2021-09-28 10:10:00&quot;
+  ],
+  &quot;template_values&quot;: []
+}</pre></details>
+<details><summary>ShixianRoadSection.mp4 end frame 10791 原影格</summary>
+<img src="ShixianRoadSection_end_10791.png"><pre>{
+  &quot;source&quot;: &quot;ShixianRoadSection.mp4&quot;,
+  &quot;end&quot;: &quot;end&quot;,
+  &quot;frame&quot;: 10791,
+  &quot;fps&quot;: 18.0,
+  &quot;offset_seconds&quot;: 0.5,
+  &quot;image&quot;: &quot;ShixianRoadSection_end_10791.png&quot;,
+  &quot;sha256&quot;: &quot;2beff3c96a55d3cd1f2d1bccef257dc63fa7212e2d3323f68a4ec02d42d9cd20&quot;,
+  &quot;seconds&quot;: 0.8108306900030584,
+  &quot;bands&quot;: [
+    {
+      &quot;box&quot;: [
+        1452,
+        60,
+        464,
+        43
+      ],
+      &quot;texts&quot;: {
+        &quot;original&quot;: [
+          &quot;2021 -09-28 10:09:59&quot;
+        ],
+        &quot;gray&quot;: [
+          &quot;2021 -09-28 10:09:59&quot;
+        ],
+        &quot;otsu&quot;: [
+          &quot;2021-09-28 10:09:59&quot;
+        ],
+        &quot;opponent_0&quot;: [
+          &quot;mM&quot;
+        ],
+        &quot;opponent_1&quot;: [
+          &quot;&quot;
+        ],
+        &quot;opponent_2&quot;: [
+          &quot;Hr&quot;
+        ]
+      },
+      &quot;ocr_values&quot;: [
+        &quot;2021-09-28 10:09:59&quot;
+      ],
+      &quot;template&quot;: {
+        &quot;digits&quot;: &quot;11&quot;,
+        &quot;timestamp&quot;: null,
+        &quot;matches&quot;: [
+          {
+            &quot;digit&quot;: &quot;1&quot;,
+            &quot;x&quot;: 76,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.8160302639007568,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.8160302639007568
+          },
+          {
+            &quot;digit&quot;: &quot;1&quot;,
+            &quot;x&quot;: 265,
+            &quot;w&quot;: 26,
+            &quot;score&quot;: 0.8183245658874512,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.8183245658874512
+          }
+        ]
+      }
+    }
+  ],
+  &quot;ocr_values&quot;: [
+    &quot;2021-09-28 10:09:59&quot;
+  ],
+  &quot;template_values&quot;: []
+}</pre></details>
+<details><summary>ShixianRoadSection.mp4 end frame 10782 原影格</summary>
+<img src="ShixianRoadSection_end_10782.png"><pre>{
+  &quot;source&quot;: &quot;ShixianRoadSection.mp4&quot;,
+  &quot;end&quot;: &quot;end&quot;,
+  &quot;frame&quot;: 10782,
+  &quot;fps&quot;: 18.0,
+  &quot;offset_seconds&quot;: 1.0,
+  &quot;image&quot;: &quot;ShixianRoadSection_end_10782.png&quot;,
+  &quot;sha256&quot;: &quot;3b53725efe68d73216f2d9596f48b1dea57652320050eacbabc000c22b533ef4&quot;,
+  &quot;seconds&quot;: 0.9235275090031791,
+  &quot;bands&quot;: [
+    {
+      &quot;box&quot;: [
+        1451,
+        59,
+        464,
+        43
+      ],
+      &quot;texts&quot;: {
+        &quot;original&quot;: [
+          &quot;2021 -09-28 10:09:59&quot;
+        ],
+        &quot;gray&quot;: [
+          &quot;2021 -09-28 10:09:59&quot;
+        ],
+        &quot;otsu&quot;: [
+          &quot;2021-09-28 10:09:59&quot;
+        ],
+        &quot;opponent_0&quot;: [
+          &quot;&quot;
+        ],
+        &quot;opponent_1&quot;: [
+          &quot;*Y&quot;
+        ],
+        &quot;opponent_2&quot;: [
+          &quot;RarE&quot;
+        ]
+      },
+      &quot;ocr_values&quot;: [
+        &quot;2021-09-28 10:09:59&quot;
+      ],
+      &quot;template&quot;: {
+        &quot;digits&quot;: &quot;202109281009&quot;,
+        &quot;timestamp&quot;: null,
+        &quot;matches&quot;: [
+          {
+            &quot;digit&quot;: &quot;2&quot;,
+            &quot;x&quot;: 5,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.9903897047042847,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.9903897047042847
+          },
+          {
+            &quot;digit&quot;: &quot;0&quot;,
+            &quot;x&quot;: 30,
+            &quot;w&quot;: 23,
+            &quot;score&quot;: 0.9898681044578552,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.9898681044578552
+          },
+          {
+            &quot;digit&quot;: &quot;2&quot;,
+            &quot;x&quot;: 54,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.9885481595993042,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.9885481595993042
+          },
+          {
+            &quot;digit&quot;: &quot;1&quot;,
+            &quot;x&quot;: 77,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.9939754009246826,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.9939754009246826
+          },
+          {
+            &quot;digit&quot;: &quot;0&quot;,
+            &quot;x&quot;: 126,
+            &quot;w&quot;: 23,
+            &quot;score&quot;: 0.9903067350387573,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.9903067350387573
+          },
+          {
+            &quot;digit&quot;: &quot;9&quot;,
+            &quot;x&quot;: 148,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.985954999923706,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.985954999923706
+          },
+          {
+            &quot;digit&quot;: &quot;2&quot;,
+            &quot;x&quot;: 197,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.9849615693092346,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.9849615693092346
+          },
+          {
+            &quot;digit&quot;: &quot;8&quot;,
+            &quot;x&quot;: 224,
+            &quot;w&quot;: 25,
+            &quot;score&quot;: 0.9875895380973816,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.9875895380973816
+          },
+          {
+            &quot;digit&quot;: &quot;1&quot;,
+            &quot;x&quot;: 266,
+            &quot;w&quot;: 26,
+            &quot;score&quot;: 0.9887736439704895,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.9887736439704895
+          },
+          {
+            &quot;digit&quot;: &quot;0&quot;,
+            &quot;x&quot;: 294,
+            &quot;w&quot;: 26,
+            &quot;score&quot;: 0.987592875957489,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.987592875957489
+          },
+          {
+            &quot;digit&quot;: &quot;0&quot;,
+            &quot;x&quot;: 345,
+            &quot;w&quot;: 22,
+            &quot;score&quot;: 0.9288886785507202,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.9288886785507202
+          },
+          {
+            &quot;digit&quot;: &quot;9&quot;,
+            &quot;x&quot;: 364,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.9666115641593933,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.9666115641593933
+          }
+        ]
+      }
+    }
+  ],
+  &quot;ocr_values&quot;: [
+    &quot;2021-09-28 10:09:59&quot;
+  ],
+  &quot;template_values&quot;: []
+}</pre></details>
+<details><summary>ShixianRoadSection.mp4 end frame 10773 原影格</summary>
+<img src="ShixianRoadSection_end_10773.png"><pre>{
+  &quot;source&quot;: &quot;ShixianRoadSection.mp4&quot;,
+  &quot;end&quot;: &quot;end&quot;,
+  &quot;frame&quot;: 10773,
+  &quot;fps&quot;: 18.0,
+  &quot;offset_seconds&quot;: 1.5,
+  &quot;image&quot;: &quot;ShixianRoadSection_end_10773.png&quot;,
+  &quot;sha256&quot;: &quot;71c5dc13b216b40e222a9faf01e2c15d96994813850e7329de3f57e6fd4cc2a7&quot;,
+  &quot;seconds&quot;: 0.9690925270042499,
+  &quot;bands&quot;: [
+    {
+      &quot;box&quot;: [
+        1451,
+        58,
+        465,
+        46
+      ],
+      &quot;texts&quot;: {
+        &quot;original&quot;: [
+          &quot;2021 -09-28 10:09:58&quot;
+        ],
+        &quot;gray&quot;: [
+          &quot;2021 -09-28 10:09:58&quot;
+        ],
+        &quot;otsu&quot;: [
+          &quot;2021-09-28 10:09:58&quot;
+        ],
+        &quot;opponent_0&quot;: [
+          &quot;&quot;
+        ],
+        &quot;opponent_1&quot;: [
+          &quot;Y&quot;
+        ],
+        &quot;opponent_2&quot;: [
+          &quot;HUrDS6&quot;
+        ]
+      },
+      &quot;ocr_values&quot;: [
+        &quot;2021-09-28 10:09:58&quot;
+      ],
+      &quot;template&quot;: {
+        &quot;digits&quot;: &quot;11&quot;,
+        &quot;timestamp&quot;: null,
+        &quot;matches&quot;: [
+          {
+            &quot;digit&quot;: &quot;1&quot;,
+            &quot;x&quot;: 75,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.8628251552581787,
+            &quot;scale&quot;: 0.85,
+            &quot;margin&quot;: 0.8628251552581787
+          },
+          {
+            &quot;digit&quot;: &quot;1&quot;,
+            &quot;x&quot;: 265,
+            &quot;w&quot;: 28,
+            &quot;score&quot;: 0.8695330619812012,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.8695330619812012
+          }
+        ]
+      }
+    }
+  ],
+  &quot;ocr_values&quot;: [
+    &quot;2021-09-28 10:09:58&quot;
+  ],
+  &quot;template_values&quot;: []
+}</pre></details>
+<details><summary>ShixianRoadSection.mp4 end frame 10764 原影格</summary>
+<img src="ShixianRoadSection_end_10764.png"><pre>{
+  &quot;source&quot;: &quot;ShixianRoadSection.mp4&quot;,
+  &quot;end&quot;: &quot;end&quot;,
+  &quot;frame&quot;: 10764,
+  &quot;fps&quot;: 18.0,
+  &quot;offset_seconds&quot;: 2.0,
+  &quot;image&quot;: &quot;ShixianRoadSection_end_10764.png&quot;,
+  &quot;sha256&quot;: &quot;42c81bfa2c6f2a45b96b6a5351e519e6c58778077fb64ab30ff49ffb026c6d3e&quot;,
+  &quot;seconds&quot;: 1.0054308960025082,
+  &quot;bands&quot;: [
+    {
+      &quot;box&quot;: [
+        1451,
+        58,
+        465,
+        46
+      ],
+      &quot;texts&quot;: {
+        &quot;original&quot;: [
+          &quot;2021 -09-28 10:09:58&quot;
+        ],
+        &quot;gray&quot;: [
+          &quot;2021 -09-28 10:09:58&quot;
+        ],
+        &quot;otsu&quot;: [
+          &quot;2021-09-28 10:09:58&quot;
+        ],
+        &quot;opponent_0&quot;: [
+          &quot;&quot;
+        ],
+        &quot;opponent_1&quot;: [
+          &quot;Y&quot;
+        ],
+        &quot;opponent_2&quot;: [
+          &quot;HUorDs6&quot;
+        ]
+      },
+      &quot;ocr_values&quot;: [
+        &quot;2021-09-28 10:09:58&quot;
+      ],
+      &quot;template&quot;: {
+        &quot;digits&quot;: &quot;11&quot;,
+        &quot;timestamp&quot;: null,
+        &quot;matches&quot;: [
+          {
+            &quot;digit&quot;: &quot;1&quot;,
+            &quot;x&quot;: 75,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.8629224300384521,
+            &quot;scale&quot;: 0.85,
+            &quot;margin&quot;: 0.8629224300384521
+          },
+          {
+            &quot;digit&quot;: &quot;1&quot;,
+            &quot;x&quot;: 265,
+            &quot;w&quot;: 28,
+            &quot;score&quot;: 0.8702690005302429,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.8702690005302429
+          }
+        ]
+      }
+    }
+  ],
+  &quot;ocr_values&quot;: [
+    &quot;2021-09-28 10:09:58&quot;
+  ],
+  &quot;template_values&quot;: []
+}</pre></details>
+<details><summary>MinshengSouthRoad.mp4 start frame 0 原影格</summary>
+<img src="MinshengSouthRoad_start_0.png"><pre>{
+  &quot;source&quot;: &quot;MinshengSouthRoad.mp4&quot;,
+  &quot;end&quot;: &quot;start&quot;,
+  &quot;frame&quot;: 0,
+  &quot;fps&quot;: 18.0,
+  &quot;offset_seconds&quot;: 0.0,
+  &quot;image&quot;: &quot;MinshengSouthRoad_start_0.png&quot;,
+  &quot;sha256&quot;: &quot;ea511ef406d01755ea3884ddec45d21e3a08355672ac018f7163b76344996f56&quot;,
+  &quot;seconds&quot;: 0.8281012810039101,
+  &quot;bands&quot;: [
+    {
+      &quot;box&quot;: [
+        1452,
+        59,
+        463,
+        43
+      ],
+      &quot;texts&quot;: {
+        &quot;original&quot;: [
+          &quot;2021-09-2817:00:0D&quot;
+        ],
+        &quot;gray&quot;: [
+          &quot;2021-09-28 17:00:0D&quot;
+        ],
+        &quot;otsu&quot;: [
+          &quot;2021-09-28 17:00:00&quot;
+        ],
+        &quot;opponent_0&quot;: [
+          &quot;&quot;
+        ],
+        &quot;opponent_1&quot;: [
+          &quot;E—&quot;
+        ],
+        &quot;opponent_2&quot;: [
+          &quot;I  i&quot;
+        ]
+      },
+      &quot;ocr_values&quot;: [
+        &quot;2021-09-28 17:00:00&quot;
+      ],
+      &quot;template&quot;: {
+        &quot;digits&quot;: &quot;20210928100&quot;,
+        &quot;timestamp&quot;: null,
+        &quot;matches&quot;: [
+          {
+            &quot;digit&quot;: &quot;2&quot;,
+            &quot;x&quot;: 4,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.9817531704902649,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.9817531704902649
+          },
+          {
+            &quot;digit&quot;: &quot;0&quot;,
+            &quot;x&quot;: 27,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.9818164110183716,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.9818164110183716
+          },
+          {
+            &quot;digit&quot;: &quot;2&quot;,
+            &quot;x&quot;: 53,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.974402904510498,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.974402904510498
+          },
+          {
+            &quot;digit&quot;: &quot;1&quot;,
+            &quot;x&quot;: 76,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.9839727878570557,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.9839727878570557
+          },
+          {
+            &quot;digit&quot;: &quot;0&quot;,
+            &quot;x&quot;: 123,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.9827960729598999,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.9827960729598999
+          },
+          {
+            &quot;digit&quot;: &quot;9&quot;,
+            &quot;x&quot;: 147,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.9715210199356079,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.9715210199356079
+          },
+          {
+            &quot;digit&quot;: &quot;2&quot;,
+            &quot;x&quot;: 196,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.9655598998069763,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.9655598998069763
+          },
+          {
+            &quot;digit&quot;: &quot;8&quot;,
+            &quot;x&quot;: 223,
+            &quot;w&quot;: 25,
+            &quot;score&quot;: 0.958987832069397,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.958987832069397
+          },
+          {
+            &quot;digit&quot;: &quot;1&quot;,
+            &quot;x&quot;: 268,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.9922743439674377,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.9922743439674377
+          },
+          {
+            &quot;digit&quot;: &quot;0&quot;,
+            &quot;x&quot;: 339,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.9806848168373108,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.9806848168373108
+          },
+          {
+            &quot;digit&quot;: &quot;0&quot;,
+            &quot;x&quot;: 363,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.7635637521743774,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.7635637521743774
+          }
+        ]
+      }
+    }
+  ],
+  &quot;ocr_values&quot;: [
+    &quot;2021-09-28 17:00:00&quot;
+  ],
+  &quot;template_values&quot;: []
+}</pre></details>
+<details><summary>MinshengSouthRoad.mp4 start frame 9 原影格</summary>
+<img src="MinshengSouthRoad_start_9.png"><pre>{
+  &quot;source&quot;: &quot;MinshengSouthRoad.mp4&quot;,
+  &quot;end&quot;: &quot;start&quot;,
+  &quot;frame&quot;: 9,
+  &quot;fps&quot;: 18.0,
+  &quot;offset_seconds&quot;: 0.5,
+  &quot;image&quot;: &quot;MinshengSouthRoad_start_9.png&quot;,
+  &quot;sha256&quot;: &quot;9957545a71d15a4a63dfe2fe1f2452b060c38d4a714c352c302de78ad76d7fca&quot;,
+  &quot;seconds&quot;: 0.8208888849985669,
+  &quot;bands&quot;: [
+    {
+      &quot;box&quot;: [
+        1453,
+        60,
+        462,
+        43
+      ],
+      &quot;texts&quot;: {
+        &quot;original&quot;: [
+          &quot;2021-09-28 17:00:00&quot;
+        ],
+        &quot;gray&quot;: [
+          &quot;2021-09-28 17:00:00&quot;
+        ],
+        &quot;otsu&quot;: [
+          &quot;2021-09-28 17:00:00&quot;
+        ],
+        &quot;opponent_0&quot;: [
+          &quot;&quot;
+        ],
+        &quot;opponent_1&quot;: [
+          &quot;E&quot;
+        ],
+        &quot;opponent_2&quot;: [
+          &quot;&quot;
+        ]
+      },
+      &quot;ocr_values&quot;: [
+        &quot;2021-09-28 17:00:00&quot;
+      ],
+      &quot;template&quot;: {
+        &quot;digits&quot;: &quot;11&quot;,
+        &quot;timestamp&quot;: null,
+        &quot;matches&quot;: [
+          {
+            &quot;digit&quot;: &quot;1&quot;,
+            &quot;x&quot;: 75,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.8172839879989624,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.8172839879989624
+          },
+          {
+            &quot;digit&quot;: &quot;1&quot;,
+            &quot;x&quot;: 267,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.8190261721611023,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.8190261721611023
+          }
+        ]
+      }
+    }
+  ],
+  &quot;ocr_values&quot;: [
+    &quot;2021-09-28 17:00:00&quot;
+  ],
+  &quot;template_values&quot;: []
+}</pre></details>
+<details><summary>MinshengSouthRoad.mp4 start frame 18 原影格</summary>
+<img src="MinshengSouthRoad_start_18.png"><pre>{
+  &quot;source&quot;: &quot;MinshengSouthRoad.mp4&quot;,
+  &quot;end&quot;: &quot;start&quot;,
+  &quot;frame&quot;: 18,
+  &quot;fps&quot;: 18.0,
+  &quot;offset_seconds&quot;: 1.0,
+  &quot;image&quot;: &quot;MinshengSouthRoad_start_18.png&quot;,
+  &quot;sha256&quot;: &quot;b81a76f8ee3d2e889e55d9b26b95d95c9d736a655c93c4be9ff3eae7b353275d&quot;,
+  &quot;seconds&quot;: 0.9141366760013625,
+  &quot;bands&quot;: [
+    {
+      &quot;box&quot;: [
+        1452,
+        57,
+        457,
+        48
+      ],
+      &quot;texts&quot;: {
+        &quot;original&quot;: [
+          &quot;2021 -09-28 17:00:07&quot;
+        ],
+        &quot;gray&quot;: [
+          &quot;2021 -09-28 17:00:07&quot;
+        ],
+        &quot;otsu&quot;: [
+          &quot;2021-09-28 17:00:0]&quot;
+        ],
+        &quot;opponent_0&quot;: [
+          &quot;&quot;
+        ],
+        &quot;opponent_1&quot;: [
+          &quot;2&quot;
+        ],
+        &quot;opponent_2&quot;: [
+          &quot;I&quot;
+        ]
+      },
+      &quot;ocr_values&quot;: [
+        &quot;2021-09-28 17:00:07&quot;
+      ],
+      &quot;template&quot;: {
+        &quot;digits&quot;: &quot;2021092810&quot;,
+        &quot;timestamp&quot;: null,
+        &quot;matches&quot;: [
+          {
+            &quot;digit&quot;: &quot;2&quot;,
+            &quot;x&quot;: 5,
+            &quot;w&quot;: 23,
+            &quot;score&quot;: 0.73887038230896,
+            &quot;scale&quot;: 0.85,
+            &quot;margin&quot;: 0.73887038230896
+          },
+          {
+            &quot;digit&quot;: &quot;0&quot;,
+            &quot;x&quot;: 29,
+            &quot;w&quot;: 22,
+            &quot;score&quot;: 0.7362681031227112,
+            &quot;scale&quot;: 0.85,
+            &quot;margin&quot;: 0.7362681031227112
+          },
+          {
+            &quot;digit&quot;: &quot;2&quot;,
+            &quot;x&quot;: 53,
+            &quot;w&quot;: 23,
+            &quot;score&quot;: 0.7402175068855286,
+            &quot;scale&quot;: 0.85,
+            &quot;margin&quot;: 0.7402175068855286
+          },
+          {
+            &quot;digit&quot;: &quot;1&quot;,
+            &quot;x&quot;: 76,
+            &quot;w&quot;: 23,
+            &quot;score&quot;: 0.8329228162765503,
+            &quot;scale&quot;: 0.85,
+            &quot;margin&quot;: 0.8329228162765503
+          },
+          {
+            &quot;digit&quot;: &quot;0&quot;,
+            &quot;x&quot;: 125,
+            &quot;w&quot;: 22,
+            &quot;score&quot;: 0.7372990846633911,
+            &quot;scale&quot;: 0.85,
+            &quot;margin&quot;: 0.7372990846633911
+          },
+          {
+            &quot;digit&quot;: &quot;9&quot;,
+            &quot;x&quot;: 148,
+            &quot;w&quot;: 23,
+            &quot;score&quot;: 0.7585699558258057,
+            &quot;scale&quot;: 0.85,
+            &quot;margin&quot;: 0.7585699558258057
+          },
+          {
+            &quot;digit&quot;: &quot;2&quot;,
+            &quot;x&quot;: 197,
+            &quot;w&quot;: 23,
+            &quot;score&quot;: 0.7384068369865417,
+            &quot;scale&quot;: 0.85,
+            &quot;margin&quot;: 0.7384068369865417
+          },
+          {
+            &quot;digit&quot;: &quot;8&quot;,
+            &quot;x&quot;: 223,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.7749253511428833,
+            &quot;scale&quot;: 0.85,
+            &quot;margin&quot;: 0.7749253511428833
+          },
+          {
+            &quot;digit&quot;: &quot;1&quot;,
+            &quot;x&quot;: 268,
+            &quot;w&quot;: 23,
+            &quot;score&quot;: 0.8258232474327087,
+            &quot;scale&quot;: 0.85,
+            &quot;margin&quot;: 0.8258232474327087
+          },
+          {
+            &quot;digit&quot;: &quot;0&quot;,
+            &quot;x&quot;: 341,
+            &quot;w&quot;: 22,
+            &quot;score&quot;: 0.7134907841682434,
+            &quot;scale&quot;: 0.85,
+            &quot;margin&quot;: 0.7134907841682434
+          }
+        ]
+      }
+    },
+    {
+      &quot;box&quot;: [
+        1452,
+        59,
+        463,
+        43
+      ],
+      &quot;texts&quot;: {
+        &quot;original&quot;: [
+          &quot;2021 -09-28 17:00:01&quot;
+        ],
+        &quot;gray&quot;: [
+          &quot;2021 -09-28 17:00:01&quot;
+        ],
+        &quot;otsu&quot;: [
+          &quot;2021-09-28 17:00:01&quot;
+        ],
+        &quot;opponent_0&quot;: [
+          &quot;&quot;
+        ],
+        &quot;opponent_1&quot;: [
+          &quot;2&quot;
+        ],
+        &quot;opponent_2&quot;: [
+          &quot;I&quot;
+        ]
+      },
+      &quot;ocr_values&quot;: [
+        &quot;2021-09-28 17:00:01&quot;
+      ],
+      &quot;template&quot;: {
+        &quot;digits&quot;: &quot;20210928100&quot;,
+        &quot;timestamp&quot;: null,
+        &quot;matches&quot;: [
+          {
+            &quot;digit&quot;: &quot;2&quot;,
+            &quot;x&quot;: 4,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.9833886027336121,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.9833886027336121
+          },
+          {
+            &quot;digit&quot;: &quot;0&quot;,
+            &quot;x&quot;: 27,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.9819824695587158,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.9819824695587158
+          },
+          {
+            &quot;digit&quot;: &quot;2&quot;,
+            &quot;x&quot;: 53,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.9757989645004272,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.9757989645004272
+          },
+          {
+            &quot;digit&quot;: &quot;1&quot;,
+            &quot;x&quot;: 76,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.9846017360687256,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.9846017360687256
+          },
+          {
+            &quot;digit&quot;: &quot;0&quot;,
+            &quot;x&quot;: 123,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.9818459153175354,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.9818459153175354
+          },
+          {
+            &quot;digit&quot;: &quot;9&quot;,
+            &quot;x&quot;: 147,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.9738574624061584,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.9738574624061584
+          },
+          {
+            &quot;digit&quot;: &quot;2&quot;,
+            &quot;x&quot;: 196,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.9684420228004456,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.9684420228004456
+          },
+          {
+            &quot;digit&quot;: &quot;8&quot;,
+            &quot;x&quot;: 223,
+            &quot;w&quot;: 25,
+            &quot;score&quot;: 0.9587553143501282,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.9587553143501282
+          },
+          {
+            &quot;digit&quot;: &quot;1&quot;,
+            &quot;x&quot;: 268,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.9916849136352539,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.9916849136352539
+          },
+          {
+            &quot;digit&quot;: &quot;0&quot;,
+            &quot;x&quot;: 339,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.9742541909217834,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.9742541909217834
+          },
+          {
+            &quot;digit&quot;: &quot;0&quot;,
+            &quot;x&quot;: 363,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.7737564444541931,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.7737564444541931
+          }
+        ]
+      }
+    }
+  ],
+  &quot;ocr_values&quot;: [
+    &quot;2021-09-28 17:00:01&quot;,
+    &quot;2021-09-28 17:00:07&quot;
+  ],
+  &quot;template_values&quot;: []
+}</pre></details>
+<details><summary>MinshengSouthRoad.mp4 start frame 27 原影格</summary>
+<img src="MinshengSouthRoad_start_27.png"><pre>{
+  &quot;source&quot;: &quot;MinshengSouthRoad.mp4&quot;,
+  &quot;end&quot;: &quot;start&quot;,
+  &quot;frame&quot;: 27,
+  &quot;fps&quot;: 18.0,
+  &quot;offset_seconds&quot;: 1.5,
+  &quot;image&quot;: &quot;MinshengSouthRoad_start_27.png&quot;,
+  &quot;sha256&quot;: &quot;7089f15f5c4403914da8844622a83217000ad5d978a878f14057204b242bca09&quot;,
+  &quot;seconds&quot;: 0.9217901149968384,
+  &quot;bands&quot;: [
+    {
+      &quot;box&quot;: [
+        1451,
+        56,
+        459,
+        51
+      ],
+      &quot;texts&quot;: {
+        &quot;original&quot;: [
+          &quot;2021 -09-28 17:00:07)&quot;
+        ],
+        &quot;gray&quot;: [
+          &quot;2021 -09-28 17:06:0)&quot;
+        ],
+        &quot;otsu&quot;: [
+          &quot;2021-09-28 17:00:07&quot;
+        ],
+        &quot;opponent_0&quot;: [
+          &quot;-T&quot;
+        ],
+        &quot;opponent_1&quot;: [
+          &quot;EPY&quot;
+        ],
+        &quot;opponent_2&quot;: [
+          &quot;&quot;
+        ]
+      },
+      &quot;ocr_values&quot;: [
+        &quot;2021-09-28 17:00:07&quot;
+      ],
+      &quot;template&quot;: {
+        &quot;digits&quot;: &quot;20210928100&quot;,
+        &quot;timestamp&quot;: null,
+        &quot;matches&quot;: [
+          {
+            &quot;digit&quot;: &quot;2&quot;,
+            &quot;x&quot;: 5,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.9834970831871033,
+            &quot;scale&quot;: 0.85,
+            &quot;margin&quot;: 0.9834970831871033
+          },
+          {
+            &quot;digit&quot;: &quot;0&quot;,
+            &quot;x&quot;: 28,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.9812602400779724,
+            &quot;scale&quot;: 0.85,
+            &quot;margin&quot;: 0.9812602400779724
+          },
+          {
+            &quot;digit&quot;: &quot;2&quot;,
+            &quot;x&quot;: 54,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.9757789373397827,
+            &quot;scale&quot;: 0.85,
+            &quot;margin&quot;: 0.9757789373397827
+          },
+          {
+            &quot;digit&quot;: &quot;1&quot;,
+            &quot;x&quot;: 77,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.9845906496047974,
+            &quot;scale&quot;: 0.85,
+            &quot;margin&quot;: 0.9845906496047974
+          },
+          {
+            &quot;digit&quot;: &quot;0&quot;,
+            &quot;x&quot;: 124,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.9819229245185852,
+            &quot;scale&quot;: 0.85,
+            &quot;margin&quot;: 0.9819229245185852
+          },
+          {
+            &quot;digit&quot;: &quot;9&quot;,
+            &quot;x&quot;: 148,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.9738500714302063,
+            &quot;scale&quot;: 0.85,
+            &quot;margin&quot;: 0.9738500714302063
+          },
+          {
+            &quot;digit&quot;: &quot;2&quot;,
+            &quot;x&quot;: 197,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.9684638977050781,
+            &quot;scale&quot;: 0.85,
+            &quot;margin&quot;: 0.9684638977050781
+          },
+          {
+            &quot;digit&quot;: &quot;8&quot;,
+            &quot;x&quot;: 224,
+            &quot;w&quot;: 25,
+            &quot;score&quot;: 0.9574186205863953,
+            &quot;scale&quot;: 0.85,
+            &quot;margin&quot;: 0.9574186205863953
+          },
+          {
+            &quot;digit&quot;: &quot;1&quot;,
+            &quot;x&quot;: 269,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.9918795228004456,
+            &quot;scale&quot;: 0.85,
+            &quot;margin&quot;: 0.9918795228004456
+          },
+          {
+            &quot;digit&quot;: &quot;0&quot;,
+            &quot;x&quot;: 340,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.9786681532859802,
+            &quot;scale&quot;: 0.85,
+            &quot;margin&quot;: 0.9786681532859802
+          },
+          {
+            &quot;digit&quot;: &quot;0&quot;,
+            &quot;x&quot;: 364,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.7656793594360352,
+            &quot;scale&quot;: 0.85,
+            &quot;margin&quot;: 0.7656793594360352
+          }
+        ]
+      }
+    },
+    {
+      &quot;box&quot;: [
+        1452,
+        59,
+        463,
+        43
+      ],
+      &quot;texts&quot;: {
+        &quot;original&quot;: [
+          &quot;2021-09-28 17:00:01&quot;
+        ],
+        &quot;gray&quot;: [
+          &quot;2021-09-28 17:00:01&quot;
+        ],
+        &quot;otsu&quot;: [
+          &quot;2021-09-28 17:00:01&quot;
+        ],
+        &quot;opponent_0&quot;: [
+          &quot;&quot;
+        ],
+        &quot;opponent_1&quot;: [
+          &quot;EPY&quot;
+        ],
+        &quot;opponent_2&quot;: [
+          &quot;&quot;
+        ]
+      },
+      &quot;ocr_values&quot;: [
+        &quot;2021-09-28 17:00:01&quot;
+      ],
+      &quot;template&quot;: {
+        &quot;digits&quot;: &quot;20210928100&quot;,
+        &quot;timestamp&quot;: null,
+        &quot;matches&quot;: [
+          {
+            &quot;digit&quot;: &quot;2&quot;,
+            &quot;x&quot;: 4,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.9834985733032227,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.9834985733032227
+          },
+          {
+            &quot;digit&quot;: &quot;0&quot;,
+            &quot;x&quot;: 27,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.9812588691711426,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.9812588691711426
+          },
+          {
+            &quot;digit&quot;: &quot;2&quot;,
+            &quot;x&quot;: 53,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.9757773876190186,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.9757773876190186
+          },
+          {
+            &quot;digit&quot;: &quot;1&quot;,
+            &quot;x&quot;: 76,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.9845882058143616,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.9845882058143616
+          },
+          {
+            &quot;digit&quot;: &quot;0&quot;,
+            &quot;x&quot;: 123,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.9819222092628479,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.9819222092628479
+          },
+          {
+            &quot;digit&quot;: &quot;9&quot;,
+            &quot;x&quot;: 147,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.9738509654998779,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.9738509654998779
+          },
+          {
+            &quot;digit&quot;: &quot;2&quot;,
+            &quot;x&quot;: 196,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.968463122844696,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.968463122844696
+          },
+          {
+            &quot;digit&quot;: &quot;8&quot;,
+            &quot;x&quot;: 223,
+            &quot;w&quot;: 25,
+            &quot;score&quot;: 0.957416832447052,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.957416832447052
+          },
+          {
+            &quot;digit&quot;: &quot;1&quot;,
+            &quot;x&quot;: 268,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.9918795228004456,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.9918795228004456
+          },
+          {
+            &quot;digit&quot;: &quot;0&quot;,
+            &quot;x&quot;: 339,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.9786681532859802,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.9786681532859802
+          },
+          {
+            &quot;digit&quot;: &quot;0&quot;,
+            &quot;x&quot;: 363,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.7656787037849426,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.7656787037849426
+          }
+        ]
+      }
+    }
+  ],
+  &quot;ocr_values&quot;: [
+    &quot;2021-09-28 17:00:01&quot;,
+    &quot;2021-09-28 17:00:07&quot;
+  ],
+  &quot;template_values&quot;: []
+}</pre></details>
+<details><summary>MinshengSouthRoad.mp4 start frame 36 原影格</summary>
+<img src="MinshengSouthRoad_start_36.png"><pre>{
+  &quot;source&quot;: &quot;MinshengSouthRoad.mp4&quot;,
+  &quot;end&quot;: &quot;start&quot;,
+  &quot;frame&quot;: 36,
+  &quot;fps&quot;: 18.0,
+  &quot;offset_seconds&quot;: 2.0,
+  &quot;image&quot;: &quot;MinshengSouthRoad_start_36.png&quot;,
+  &quot;sha256&quot;: &quot;0a597c126a5e69aa6824c8a89b4db43c483bf54c04c4634886b6a3dc525bb8b7&quot;,
+  &quot;seconds&quot;: 0.8186807269958081,
+  &quot;bands&quot;: [
+    {
+      &quot;box&quot;: [
+        1453,
+        61,
+        459,
+        40
+      ],
+      &quot;texts&quot;: {
+        &quot;original&quot;: [
+          &quot;2021-09-28 17:00:02&quot;
+        ],
+        &quot;gray&quot;: [
+          &quot;2021 -09-28 17:00702&quot;
+        ],
+        &quot;otsu&quot;: [
+          &quot;2021-09-28 17:00:02&quot;
+        ],
+        &quot;opponent_0&quot;: [
+          &quot;-T&quot;
+        ],
+        &quot;opponent_1&quot;: [
+          &quot;-T&quot;
+        ],
+        &quot;opponent_2&quot;: [
+          &quot;Ia3&quot;
+        ]
+      },
+      &quot;ocr_values&quot;: [
+        &quot;2021-09-28 17:00:02&quot;
+      ],
+      &quot;template&quot;: {
+        &quot;digits&quot;: &quot;11&quot;,
+        &quot;timestamp&quot;: null,
+        &quot;matches&quot;: [
+          {
+            &quot;digit&quot;: &quot;1&quot;,
+            &quot;x&quot;: 76,
+            &quot;w&quot;: 22,
+            &quot;score&quot;: 0.8074520230293274,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.8074520230293274
+          },
+          {
+            &quot;digit&quot;: &quot;1&quot;,
+            &quot;x&quot;: 265,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.8038997054100037,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.8038997054100037
+          }
+        ]
+      }
+    }
+  ],
+  &quot;ocr_values&quot;: [
+    &quot;2021-09-28 17:00:02&quot;
+  ],
+  &quot;template_values&quot;: []
+}</pre></details>
+<details><summary>MinshengSouthRoad.mp4 end frame 10800 原影格</summary>
+<img src="MinshengSouthRoad_end_10800.png"><pre>{
+  &quot;source&quot;: &quot;MinshengSouthRoad.mp4&quot;,
+  &quot;end&quot;: &quot;end&quot;,
+  &quot;frame&quot;: 10800,
+  &quot;fps&quot;: 18.0,
+  &quot;offset_seconds&quot;: 0.0,
+  &quot;image&quot;: &quot;MinshengSouthRoad_end_10800.png&quot;,
+  &quot;sha256&quot;: &quot;db55ffc1a37b90eeda473317ad5813444b5bee1ebadca6233f5b4ed6b40dd43c&quot;,
+  &quot;seconds&quot;: 0.8198719459978747,
+  &quot;bands&quot;: [
+    {
+      &quot;box&quot;: [
+        1453,
+        60,
+        462,
+        43
+      ],
+      &quot;texts&quot;: {
+        &quot;original&quot;: [
+          &quot;2021-09-28 17:10:00&quot;
+        ],
+        &quot;gray&quot;: [
+          &quot;2021-09-28 17:10:00&quot;
+        ],
+        &quot;otsu&quot;: [
+          &quot;2021-09-28 17:10:00&quot;
+        ],
+        &quot;opponent_0&quot;: [
+          &quot;TA&quot;
+        ],
+        &quot;opponent_1&quot;: [
+          &quot;ME&quot;
+        ],
+        &quot;opponent_2&quot;: [
+          &quot;BahiatM&quot;
+        ]
+      },
+      &quot;ocr_values&quot;: [
+        &quot;2021-09-28 17:10:00&quot;
+      ],
+      &quot;template&quot;: {
+        &quot;digits&quot;: &quot;111&quot;,
+        &quot;timestamp&quot;: null,
+        &quot;matches&quot;: [
+          {
+            &quot;digit&quot;: &quot;1&quot;,
+            &quot;x&quot;: 75,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.8067683577537537,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.8067683577537537
+          },
+          {
+            &quot;digit&quot;: &quot;1&quot;,
+            &quot;x&quot;: 267,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.8111867308616638,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.8111867308616638
+          },
+          {
+            &quot;digit&quot;: &quot;1&quot;,
+            &quot;x&quot;: 339,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.7791742086410522,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.7791742086410522
+          }
+        ]
+      }
+    }
+  ],
+  &quot;ocr_values&quot;: [
+    &quot;2021-09-28 17:10:00&quot;
+  ],
+  &quot;template_values&quot;: []
+}</pre></details>
+<details><summary>MinshengSouthRoad.mp4 end frame 10791 原影格</summary>
+<img src="MinshengSouthRoad_end_10791.png"><pre>{
+  &quot;source&quot;: &quot;MinshengSouthRoad.mp4&quot;,
+  &quot;end&quot;: &quot;end&quot;,
+  &quot;frame&quot;: 10791,
+  &quot;fps&quot;: 18.0,
+  &quot;offset_seconds&quot;: 0.5,
+  &quot;image&quot;: &quot;MinshengSouthRoad_end_10791.png&quot;,
+  &quot;sha256&quot;: &quot;ae46ecc3bf5f349e7fcaef1ad9667b47d1d4e7cd4e1e71697563a115a781b577&quot;,
+  &quot;seconds&quot;: 0.8889171369955875,
+  &quot;bands&quot;: [
+    {
+      &quot;box&quot;: [
+        1453,
+        60,
+        425,
+        43
+      ],
+      &quot;texts&quot;: {
+        &quot;original&quot;: [
+          &quot;2021-09-28 17:09%1&quot;
+        ],
+        &quot;gray&quot;: [
+          &quot;2021-09-28 17:09%9&quot;
+        ],
+        &quot;otsu&quot;: [
+          &quot;2021-09-28 17:09%i&quot;
+        ],
+        &quot;opponent_0&quot;: [
+          &quot;&quot;
+        ],
+        &quot;opponent_1&quot;: [
+          &quot;EY&quot;
+        ],
+        &quot;opponent_2&quot;: [
+          &quot;H&quot;
+        ]
+      },
+      &quot;ocr_values&quot;: [],
+      &quot;template&quot;: {
+        &quot;digits&quot;: &quot;11&quot;,
+        &quot;timestamp&quot;: null,
+        &quot;matches&quot;: [
+          {
+            &quot;digit&quot;: &quot;1&quot;,
+            &quot;x&quot;: 75,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.8064742088317871,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.8064742088317871
+          },
+          {
+            &quot;digit&quot;: &quot;1&quot;,
+            &quot;x&quot;: 267,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.8136345744132996,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.8136345744132996
+          }
+        ]
+      }
+    },
+    {
+      &quot;box&quot;: [
+        1452,
+        59,
+        463,
+        43
+      ],
+      &quot;texts&quot;: {
+        &quot;original&quot;: [
+          &quot;2021-09-28 17:09:59&quot;
+        ],
+        &quot;gray&quot;: [
+          &quot;2021-09-28 17:09:59&quot;
+        ],
+        &quot;otsu&quot;: [
+          &quot;2021-09-28 17:09:59&quot;
+        ],
+        &quot;opponent_0&quot;: [
+          &quot;&quot;
+        ],
+        &quot;opponent_1&quot;: [
+          &quot;MPA&quot;
+        ],
+        &quot;opponent_2&quot;: [
+          &quot;mmdmS&quot;
+        ]
+      },
+      &quot;ocr_values&quot;: [
+        &quot;2021-09-28 17:09:59&quot;
+      ],
+      &quot;template&quot;: {
+        &quot;digits&quot;: &quot;20210928109&quot;,
+        &quot;timestamp&quot;: null,
+        &quot;matches&quot;: [
+          {
+            &quot;digit&quot;: &quot;2&quot;,
+            &quot;x&quot;: 4,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.9697051644325256,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.9697051644325256
+          },
+          {
+            &quot;digit&quot;: &quot;0&quot;,
+            &quot;x&quot;: 27,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.9677168130874634,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.9677168130874634
+          },
+          {
+            &quot;digit&quot;: &quot;2&quot;,
+            &quot;x&quot;: 53,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.9609858393669128,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.9609858393669128
+          },
+          {
+            &quot;digit&quot;: &quot;1&quot;,
+            &quot;x&quot;: 76,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.9728009104728699,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.9728009104728699
+          },
+          {
+            &quot;digit&quot;: &quot;0&quot;,
+            &quot;x&quot;: 123,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.9690744280815125,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.9690744280815125
+          },
+          {
+            &quot;digit&quot;: &quot;9&quot;,
+            &quot;x&quot;: 147,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.9573392868041992,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.9573392868041992
+          },
+          {
+            &quot;digit&quot;: &quot;2&quot;,
+            &quot;x&quot;: 196,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.9455992579460144,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.9455992579460144
+          },
+          {
+            &quot;digit&quot;: &quot;8&quot;,
+            &quot;x&quot;: 223,
+            &quot;w&quot;: 25,
+            &quot;score&quot;: 0.926460325717926,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.926460325717926
+          },
+          {
+            &quot;digit&quot;: &quot;1&quot;,
+            &quot;x&quot;: 268,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.9776755571365356,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.9776755571365356
+          },
+          {
+            &quot;digit&quot;: &quot;0&quot;,
+            &quot;x&quot;: 339,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.9652111530303955,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.9652111530303955
+          },
+          {
+            &quot;digit&quot;: &quot;9&quot;,
+            &quot;x&quot;: 363,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.7526094913482666,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.7526094913482666
+          }
+        ]
+      }
+    }
+  ],
+  &quot;ocr_values&quot;: [
+    &quot;2021-09-28 17:09:59&quot;
+  ],
+  &quot;template_values&quot;: []
+}</pre></details>
+<details><summary>MinshengSouthRoad.mp4 end frame 10782 原影格</summary>
+<img src="MinshengSouthRoad_end_10782.png"><pre>{
+  &quot;source&quot;: &quot;MinshengSouthRoad.mp4&quot;,
+  &quot;end&quot;: &quot;end&quot;,
+  &quot;frame&quot;: 10782,
+  &quot;fps&quot;: 18.0,
+  &quot;offset_seconds&quot;: 1.0,
+  &quot;image&quot;: &quot;MinshengSouthRoad_end_10782.png&quot;,
+  &quot;sha256&quot;: &quot;6ee1977c7e8d1f42055be3e4d1aa1b92a0f447d42f5c030310a45eaffd2c0338&quot;,
+  &quot;seconds&quot;: 0.8771531439997489,
+  &quot;bands&quot;: [
+    {
+      &quot;box&quot;: [
+        1451,
+        56,
+        460,
+        51
+      ],
+      &quot;texts&quot;: {
+        &quot;original&quot;: [
+          &quot;2021-09-28 17:09:58&quot;
+        ],
+        &quot;gray&quot;: [
+          &quot;2021-09-28 17:09:58&quot;
+        ],
+        &quot;otsu&quot;: [
+          &quot;2021-09-28 17:09.58&quot;
+        ],
+        &quot;opponent_0&quot;: [
+          &quot;&quot;
+        ],
+        &quot;opponent_1&quot;: [
+          &quot;EY&quot;
+        ],
+        &quot;opponent_2&quot;: [
+          &quot;CaBR&quot;
+        ]
+      },
+      &quot;ocr_values&quot;: [
+        &quot;2021-09-28 17:09:58&quot;
+      ],
+      &quot;template&quot;: {
+        &quot;digits&quot;: &quot;20210928109&quot;,
+        &quot;timestamp&quot;: null,
+        &quot;matches&quot;: [
+          {
+            &quot;digit&quot;: &quot;2&quot;,
+            &quot;x&quot;: 5,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.9696817398071289,
+            &quot;scale&quot;: 0.85,
+            &quot;margin&quot;: 0.9696817398071289
+          },
+          {
+            &quot;digit&quot;: &quot;0&quot;,
+            &quot;x&quot;: 28,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.9677076935768127,
+            &quot;scale&quot;: 0.85,
+            &quot;margin&quot;: 0.9677076935768127
+          },
+          {
+            &quot;digit&quot;: &quot;2&quot;,
+            &quot;x&quot;: 54,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.9609851241111755,
+            &quot;scale&quot;: 0.85,
+            &quot;margin&quot;: 0.9609851241111755
+          },
+          {
+            &quot;digit&quot;: &quot;1&quot;,
+            &quot;x&quot;: 77,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.9728043079376221,
+            &quot;scale&quot;: 0.85,
+            &quot;margin&quot;: 0.9728043079376221
+          },
+          {
+            &quot;digit&quot;: &quot;0&quot;,
+            &quot;x&quot;: 124,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.9690737724304199,
+            &quot;scale&quot;: 0.85,
+            &quot;margin&quot;: 0.9690737724304199
+          },
+          {
+            &quot;digit&quot;: &quot;9&quot;,
+            &quot;x&quot;: 148,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.9573871493339539,
+            &quot;scale&quot;: 0.85,
+            &quot;margin&quot;: 0.9573871493339539
+          },
+          {
+            &quot;digit&quot;: &quot;2&quot;,
+            &quot;x&quot;: 197,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.9455710053443909,
+            &quot;scale&quot;: 0.85,
+            &quot;margin&quot;: 0.9455710053443909
+          },
+          {
+            &quot;digit&quot;: &quot;8&quot;,
+            &quot;x&quot;: 224,
+            &quot;w&quot;: 25,
+            &quot;score&quot;: 0.9267553687095642,
+            &quot;scale&quot;: 0.85,
+            &quot;margin&quot;: 0.9267553687095642
+          },
+          {
+            &quot;digit&quot;: &quot;1&quot;,
+            &quot;x&quot;: 269,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.9777095317840576,
+            &quot;scale&quot;: 0.85,
+            &quot;margin&quot;: 0.9777095317840576
+          },
+          {
+            &quot;digit&quot;: &quot;0&quot;,
+            &quot;x&quot;: 340,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.9658213257789612,
+            &quot;scale&quot;: 0.85,
+            &quot;margin&quot;: 0.9658213257789612
+          },
+          {
+            &quot;digit&quot;: &quot;9&quot;,
+            &quot;x&quot;: 364,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.7630594968795776,
+            &quot;scale&quot;: 0.85,
+            &quot;margin&quot;: 0.7630594968795776
+          }
+        ]
+      }
+    },
+    {
+      &quot;box&quot;: [
+        1452,
+        59,
+        463,
+        43
+      ],
+      &quot;texts&quot;: {
+        &quot;original&quot;: [
+          &quot;2021-09-28 17:09:58&quot;
+        ],
+        &quot;gray&quot;: [
+          &quot;2021-09-28 17:09:58&quot;
+        ],
+        &quot;otsu&quot;: [
+          &quot;2021-09-28 17:09:58&quot;
+        ],
+        &quot;opponent_0&quot;: [
+          &quot;&quot;
+        ],
+        &quot;opponent_1&quot;: [
+          &quot;E&quot;
+        ],
+        &quot;opponent_2&quot;: [
+          &quot;EmdW&quot;
+        ]
+      },
+      &quot;ocr_values&quot;: [
+        &quot;2021-09-28 17:09:58&quot;
+      ],
+      &quot;template&quot;: {
+        &quot;digits&quot;: &quot;20210928109&quot;,
+        &quot;timestamp&quot;: null,
+        &quot;matches&quot;: [
+          {
+            &quot;digit&quot;: &quot;2&quot;,
+            &quot;x&quot;: 4,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.9696824550628662,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.9696824550628662
+          },
+          {
+            &quot;digit&quot;: &quot;0&quot;,
+            &quot;x&quot;: 27,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.9677076935768127,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.9677076935768127
+          },
+          {
+            &quot;digit&quot;: &quot;2&quot;,
+            &quot;x&quot;: 53,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.9609858393669128,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.9609858393669128
+          },
+          {
+            &quot;digit&quot;: &quot;1&quot;,
+            &quot;x&quot;: 76,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.9728054404258728,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.9728054404258728
+          },
+          {
+            &quot;digit&quot;: &quot;0&quot;,
+            &quot;x&quot;: 123,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.9690744280815125,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.9690744280815125
+          },
+          {
+            &quot;digit&quot;: &quot;9&quot;,
+            &quot;x&quot;: 147,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.957386314868927,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.957386314868927
+          },
+          {
+            &quot;digit&quot;: &quot;2&quot;,
+            &quot;x&quot;: 196,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.9455702900886536,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.9455702900886536
+          },
+          {
+            &quot;digit&quot;: &quot;8&quot;,
+            &quot;x&quot;: 223,
+            &quot;w&quot;: 25,
+            &quot;score&quot;: 0.9267545342445374,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.9267545342445374
+          },
+          {
+            &quot;digit&quot;: &quot;1&quot;,
+            &quot;x&quot;: 268,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.9777107238769531,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.9777107238769531
+          },
+          {
+            &quot;digit&quot;: &quot;0&quot;,
+            &quot;x&quot;: 339,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.9658213257789612,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.9658213257789612
+          },
+          {
+            &quot;digit&quot;: &quot;9&quot;,
+            &quot;x&quot;: 363,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.7630594968795776,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.7630594968795776
+          }
+        ]
+      }
+    }
+  ],
+  &quot;ocr_values&quot;: [
+    &quot;2021-09-28 17:09:58&quot;
+  ],
+  &quot;template_values&quot;: []
+}</pre></details>
+<details><summary>MinshengSouthRoad.mp4 end frame 10773 原影格</summary>
+<img src="MinshengSouthRoad_end_10773.png"><pre>{
+  &quot;source&quot;: &quot;MinshengSouthRoad.mp4&quot;,
+  &quot;end&quot;: &quot;end&quot;,
+  &quot;frame&quot;: 10773,
+  &quot;fps&quot;: 18.0,
+  &quot;offset_seconds&quot;: 1.5,
+  &quot;image&quot;: &quot;MinshengSouthRoad_end_10773.png&quot;,
+  &quot;sha256&quot;: &quot;e0bb4a5ed149cd66ee5f5d55f561c817b21f694dd69089102975adb9a2ecfd4b&quot;,
+  &quot;seconds&quot;: 0.8524636479996843,
+  &quot;bands&quot;: [
+    {
+      &quot;box&quot;: [
+        1450,
+        53,
+        463,
+        55
+      ],
+      &quot;texts&quot;: {
+        &quot;original&quot;: [
+          &quot;2021 -09-28 17:09:58&quot;
+        ],
+        &quot;gray&quot;: [
+          &quot;2021 -09-28 17:09:58&quot;
+        ],
+        &quot;otsu&quot;: [
+          &quot;2021 -09-28 17:09:58&quot;
+        ],
+        &quot;opponent_0&quot;: [
+          &quot;M&quot;
+        ],
+        &quot;opponent_1&quot;: [
+          &quot;-IH&quot;
+        ],
+        &quot;opponent_2&quot;: [
+          &quot;caBR&quot;
+        ]
+      },
+      &quot;ocr_values&quot;: [
+        &quot;2021-09-28 17:09:58&quot;
+      ],
+      &quot;template&quot;: {
+        &quot;digits&quot;: &quot;11&quot;,
+        &quot;timestamp&quot;: null,
+        &quot;matches&quot;: [
+          {
+            &quot;digit&quot;: &quot;1&quot;,
+            &quot;x&quot;: 77,
+            &quot;w&quot;: 26,
+            &quot;score&quot;: 0.7923198938369751,
+            &quot;scale&quot;: 0.85,
+            &quot;margin&quot;: 0.7923198938369751
+          },
+          {
+            &quot;digit&quot;: &quot;1&quot;,
+            &quot;x&quot;: 269,
+            &quot;w&quot;: 26,
+            &quot;score&quot;: 0.8011182546615601,
+            &quot;scale&quot;: 0.85,
+            &quot;margin&quot;: 0.8011182546615601
+          }
+        ]
+      }
+    },
+    {
+      &quot;box&quot;: [
+        1452,
+        59,
+        463,
+        43
+      ],
+      &quot;texts&quot;: {
+        &quot;original&quot;: [
+          &quot;2021-09-28 17:09:58&quot;
+        ],
+        &quot;gray&quot;: [
+          &quot;2021-09-28 17:09:58&quot;
+        ],
+        &quot;otsu&quot;: [
+          &quot;2021-09-28 17:09:5:&quot;
+        ],
+        &quot;opponent_0&quot;: [
+          &quot;M&quot;
+        ],
+        &quot;opponent_1&quot;: [
+          &quot;EMIPH&quot;
+        ],
+        &quot;opponent_2&quot;: [
+          &quot;Emd&quot;
+        ]
+      },
+      &quot;ocr_values&quot;: [
+        &quot;2021-09-28 17:09:58&quot;
+      ],
+      &quot;template&quot;: {
+        &quot;digits&quot;: &quot;20210928109&quot;,
+        &quot;timestamp&quot;: null,
+        &quot;matches&quot;: [
+          {
+            &quot;digit&quot;: &quot;2&quot;,
+            &quot;x&quot;: 4,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.9696831703186035,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.9696831703186035
+          },
+          {
+            &quot;digit&quot;: &quot;0&quot;,
+            &quot;x&quot;: 27,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.9676831960678101,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.9676831960678101
+          },
+          {
+            &quot;digit&quot;: &quot;2&quot;,
+            &quot;x&quot;: 53,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.9609851241111755,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.9609851241111755
+          },
+          {
+            &quot;digit&quot;: &quot;1&quot;,
+            &quot;x&quot;: 76,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.9728054404258728,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.9728054404258728
+          },
+          {
+            &quot;digit&quot;: &quot;0&quot;,
+            &quot;x&quot;: 123,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.9690737724304199,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.9690737724304199
+          },
+          {
+            &quot;digit&quot;: &quot;9&quot;,
+            &quot;x&quot;: 147,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.9573879837989807,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.9573879837989807
+          },
+          {
+            &quot;digit&quot;: &quot;2&quot;,
+            &quot;x&quot;: 196,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.9456823468208313,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.9456823468208313
+          },
+          {
+            &quot;digit&quot;: &quot;8&quot;,
+            &quot;x&quot;: 223,
+            &quot;w&quot;: 25,
+            &quot;score&quot;: 0.9266078472137451,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.9266078472137451
+          },
+          {
+            &quot;digit&quot;: &quot;1&quot;,
+            &quot;x&quot;: 268,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.9777107238769531,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.9777107238769531
+          },
+          {
+            &quot;digit&quot;: &quot;0&quot;,
+            &quot;x&quot;: 339,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.9682844281196594,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.9682844281196594
+          },
+          {
+            &quot;digit&quot;: &quot;9&quot;,
+            &quot;x&quot;: 363,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.7311782836914062,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.7311782836914062
+          }
+        ]
+      }
+    }
+  ],
+  &quot;ocr_values&quot;: [
+    &quot;2021-09-28 17:09:58&quot;
+  ],
+  &quot;template_values&quot;: []
+}</pre></details>
+<details><summary>MinshengSouthRoad.mp4 end frame 10764 原影格</summary>
+<img src="MinshengSouthRoad_end_10764.png"><pre>{
+  &quot;source&quot;: &quot;MinshengSouthRoad.mp4&quot;,
+  &quot;end&quot;: &quot;end&quot;,
+  &quot;frame&quot;: 10764,
+  &quot;fps&quot;: 18.0,
+  &quot;offset_seconds&quot;: 2.0,
+  &quot;image&quot;: &quot;MinshengSouthRoad_end_10764.png&quot;,
+  &quot;sha256&quot;: &quot;c90064e97a8e22b29029f594505033b460cf2a7ad10e555607560aa8784270a8&quot;,
+  &quot;seconds&quot;: 0.8417631869961042,
+  &quot;bands&quot;: [
+    {
+      &quot;box&quot;: [
+        1450,
+        55,
+        463,
+        53
+      ],
+      &quot;texts&quot;: {
+        &quot;original&quot;: [
+          &quot;2021-09-28 17:09:57&quot;
+        ],
+        &quot;gray&quot;: [
+          &quot;2021-09-28 17:09:57&quot;
+        ],
+        &quot;otsu&quot;: [
+          &quot;2021-09-28 17:09.57&quot;
+        ],
+        &quot;opponent_0&quot;: [
+          &quot;&quot;
+        ],
+        &quot;opponent_1&quot;: [
+          &quot;E&quot;
+        ],
+        &quot;opponent_2&quot;: [
+          &quot;E0BI2&quot;
+        ]
+      },
+      &quot;ocr_values&quot;: [
+        &quot;2021-09-28 17:09:57&quot;
+      ],
+      &quot;template&quot;: {
+        &quot;digits&quot;: &quot;021092810&quot;,
+        &quot;timestamp&quot;: null,
+        &quot;matches&quot;: [
+          {
+            &quot;digit&quot;: &quot;0&quot;,
+            &quot;x&quot;: 30,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.7162889242172241,
+            &quot;scale&quot;: 0.85,
+            &quot;margin&quot;: 0.7162889242172241
+          },
+          {
+            &quot;digit&quot;: &quot;2&quot;,
+            &quot;x&quot;: 55,
+            &quot;w&quot;: 25,
+            &quot;score&quot;: 0.7250799536705017,
+            &quot;scale&quot;: 0.85,
+            &quot;margin&quot;: 0.7250799536705017
+          },
+          {
+            &quot;digit&quot;: &quot;1&quot;,
+            &quot;x&quot;: 78,
+            &quot;w&quot;: 25,
+            &quot;score&quot;: 0.8298368453979492,
+            &quot;scale&quot;: 0.85,
+            &quot;margin&quot;: 0.8298368453979492
+          },
+          {
+            &quot;digit&quot;: &quot;0&quot;,
+            &quot;x&quot;: 126,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.7178778648376465,
+            &quot;scale&quot;: 0.85,
+            &quot;margin&quot;: 0.7178778648376465
+          },
+          {
+            &quot;digit&quot;: &quot;9&quot;,
+            &quot;x&quot;: 148,
+            &quot;w&quot;: 25,
+            &quot;score&quot;: 0.7473233938217163,
+            &quot;scale&quot;: 0.85,
+            &quot;margin&quot;: 0.7473233938217163
+          },
+          {
+            &quot;digit&quot;: &quot;2&quot;,
+            &quot;x&quot;: 197,
+            &quot;w&quot;: 25,
+            &quot;score&quot;: 0.7187153697013855,
+            &quot;scale&quot;: 0.85,
+            &quot;margin&quot;: 0.7187153697013855
+          },
+          {
+            &quot;digit&quot;: &quot;8&quot;,
+            &quot;x&quot;: 225,
+            &quot;w&quot;: 26,
+            &quot;score&quot;: 0.725043773651123,
+            &quot;scale&quot;: 0.85,
+            &quot;margin&quot;: 0.725043773651123
+          },
+          {
+            &quot;digit&quot;: &quot;1&quot;,
+            &quot;x&quot;: 270,
+            &quot;w&quot;: 25,
+            &quot;score&quot;: 0.806376576423645,
+            &quot;scale&quot;: 0.85,
+            &quot;margin&quot;: 0.806376576423645
+          },
+          {
+            &quot;digit&quot;: &quot;0&quot;,
+            &quot;x&quot;: 341,
+            &quot;w&quot;: 25,
+            &quot;score&quot;: 0.7214890718460083,
+            &quot;scale&quot;: 0.85,
+            &quot;margin&quot;: 0.7214890718460083
+          }
+        ]
+      }
+    },
+    {
+      &quot;box&quot;: [
+        1452,
+        59,
+        463,
+        43
+      ],
+      &quot;texts&quot;: {
+        &quot;original&quot;: [
+          &quot;2021-09-28 17:09:57&quot;
+        ],
+        &quot;gray&quot;: [
+          &quot;2021-09-28 17:09:57&quot;
+        ],
+        &quot;otsu&quot;: [
+          &quot;2021-09-28 17:09:57&quot;
+        ],
+        &quot;opponent_0&quot;: [
+          &quot;&quot;
+        ],
+        &quot;opponent_1&quot;: [
+          &quot;EY&quot;
+        ],
+        &quot;opponent_2&quot;: [
+          &quot;EmdI&quot;
+        ]
+      },
+      &quot;ocr_values&quot;: [
+        &quot;2021-09-28 17:09:57&quot;
+      ],
+      &quot;template&quot;: {
+        &quot;digits&quot;: &quot;20210928109&quot;,
+        &quot;timestamp&quot;: null,
+        &quot;matches&quot;: [
+          {
+            &quot;digit&quot;: &quot;2&quot;,
+            &quot;x&quot;: 4,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.9696817398071289,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.9696817398071289
+          },
+          {
+            &quot;digit&quot;: &quot;0&quot;,
+            &quot;x&quot;: 27,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.9676825404167175,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.9676825404167175
+          },
+          {
+            &quot;digit&quot;: &quot;2&quot;,
+            &quot;x&quot;: 53,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.9609851241111755,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.9609851241111755
+          },
+          {
+            &quot;digit&quot;: &quot;1&quot;,
+            &quot;x&quot;: 76,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.9728043079376221,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.9728043079376221
+          },
+          {
+            &quot;digit&quot;: &quot;0&quot;,
+            &quot;x&quot;: 123,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.9690737724304199,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.9690737724304199
+          },
+          {
+            &quot;digit&quot;: &quot;9&quot;,
+            &quot;x&quot;: 147,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.9573879837989807,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.9573879837989807
+          },
+          {
+            &quot;digit&quot;: &quot;2&quot;,
+            &quot;x&quot;: 196,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.9456823468208313,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.9456823468208313
+          },
+          {
+            &quot;digit&quot;: &quot;8&quot;,
+            &quot;x&quot;: 223,
+            &quot;w&quot;: 25,
+            &quot;score&quot;: 0.9266070127487183,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.9266070127487183
+          },
+          {
+            &quot;digit&quot;: &quot;1&quot;,
+            &quot;x&quot;: 268,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.9777095317840576,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.9777095317840576
+          },
+          {
+            &quot;digit&quot;: &quot;0&quot;,
+            &quot;x&quot;: 339,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.9678416848182678,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.9678416848182678
+          },
+          {
+            &quot;digit&quot;: &quot;9&quot;,
+            &quot;x&quot;: 363,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.7425806522369385,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.7425806522369385
+          }
+        ]
+      }
+    }
+  ],
+  &quot;ocr_values&quot;: [
+    &quot;2021-09-28 17:09:57&quot;
+  ],
+  &quot;template_values&quot;: []
+}</pre></details>
+<details><summary>songshan13.mp4 start frame 2 人工遮擋</summary>
+<img src="songshan13_start_2_synthetic_occlusion.png"><pre>{
+  &quot;source&quot;: &quot;songshan13.mp4&quot;,
+  &quot;end&quot;: &quot;start&quot;,
+  &quot;frame&quot;: 2,
+  &quot;synthetic_occlusion&quot;: true,
+  &quot;image&quot;: &quot;songshan13_start_2_synthetic_occlusion.png&quot;,
+  &quot;bands&quot;: [
+    {
+      &quot;box&quot;: [
+        17,
+        0,
+        313,
+        47
+      ],
+      &quot;texts&quot;: {
+        &quot;original&quot;: [
+          &quot;2022-07-12:58:99&quot;
+        ],
+        &quot;gray&quot;: [
+          &quot;2022-07-12:58:89&quot;
+        ],
+        &quot;otsu&quot;: [
+          &quot;2022-07- 12:58:09&quot;
+        ],
+        &quot;opponent_0&quot;: [
+          &quot;EM&quot;
+        ],
+        &quot;opponent_1&quot;: [
+          &quot;M93Os9M5ga0&quot;
+        ],
+        &quot;opponent_2&quot;: [
+          &quot;202207 12:58:09.&quot;
+        ]
+      },
+      &quot;ocr_values&quot;: [],
+      &quot;template&quot;: {
+        &quot;digits&quot;: &quot;2022072&quot;,
+        &quot;timestamp&quot;: null,
+        &quot;matches&quot;: [
+          {
+            &quot;digit&quot;: &quot;2&quot;,
+            &quot;x&quot;: 9,
+            &quot;w&quot;: 17,
+            &quot;score&quot;: 0.8521302938461304,
+            &quot;scale&quot;: 0.7,
+            &quot;margin&quot;: 0.8521302938461304
+          },
+          {
+            &quot;digit&quot;: &quot;0&quot;,
+            &quot;x&quot;: 25,
+            &quot;w&quot;: 18,
+            &quot;score&quot;: 0.8268048763275146,
+            &quot;scale&quot;: 0.7,
+            &quot;margin&quot;: 0.8268048763275146
+          },
+          {
+            &quot;digit&quot;: &quot;2&quot;,
+            &quot;x&quot;: 42,
+            &quot;w&quot;: 14,
+            &quot;score&quot;: 0.8375549912452698,
+            &quot;scale&quot;: 0.7,
+            &quot;margin&quot;: 0.8375549912452698
+          },
+          {
+            &quot;digit&quot;: &quot;2&quot;,
+            &quot;x&quot;: 58,
+            &quot;w&quot;: 14,
+            &quot;score&quot;: 0.8371199369430542,
+            &quot;scale&quot;: 0.7,
+            &quot;margin&quot;: 0.8371199369430542
+          },
+          {
+            &quot;digit&quot;: &quot;0&quot;,
+            &quot;x&quot;: 91,
+            &quot;w&quot;: 17,
+            &quot;score&quot;: 0.8170903921127319,
+            &quot;scale&quot;: 0.7,
+            &quot;margin&quot;: 0.8170903921127319
+          },
+          {
+            &quot;digit&quot;: &quot;7&quot;,
+            &quot;x&quot;: 105,
+            &quot;w&quot;: 18,
+            &quot;score&quot;: 0.8359935879707336,
+            &quot;scale&quot;: 0.7,
+            &quot;margin&quot;: 0.8359935879707336
+          },
+          {
+            &quot;digit&quot;: &quot;2&quot;,
+            &quot;x&quot;: 204,
+            &quot;w&quot;: 17,
+            &quot;score&quot;: 0.7951706051826477,
+            &quot;scale&quot;: 0.7,
+            &quot;margin&quot;: 0.7951706051826477
+          }
+        ]
+      }
+    }
+  ],
+  &quot;ocr_values&quot;: [],
+  &quot;template_values&quot;: []
+}</pre></details>
+<details><summary>songshan13.mp4 end frame 13440 人工遮擋</summary>
+<img src="songshan13_end_13440_synthetic_occlusion.png"><pre>{
+  &quot;source&quot;: &quot;songshan13.mp4&quot;,
+  &quot;end&quot;: &quot;end&quot;,
+  &quot;frame&quot;: 13440,
+  &quot;synthetic_occlusion&quot;: true,
+  &quot;image&quot;: &quot;songshan13_end_13440_synthetic_occlusion.png&quot;,
+  &quot;bands&quot;: [
+    {
+      &quot;box&quot;: [
+        17,
+        0,
+        313,
+        47
+      ],
+      &quot;texts&quot;: {
+        &quot;original&quot;: [
+          &quot;2022-07-13:58:87t&quot;
+        ],
+        &quot;gray&quot;: [
+          &quot;2022-07-13:58:87t&quot;
+        ],
+        &quot;otsu&quot;: [
+          &quot;2022-07- 174&quot;
+        ],
+        &quot;opponent_0&quot;: [
+          &quot;A&quot;
+        ],
+        &quot;opponent_1&quot;: [
+          &quot;Si 2tx&quot;
+        ],
+        &quot;opponent_2&quot;: [
+          &quot;202207 13:58:07&quot;
+        ]
+      },
+      &quot;ocr_values&quot;: [],
+      &quot;template&quot;: {
+        &quot;digits&quot;: &quot;20220758&quot;,
+        &quot;timestamp&quot;: null,
+        &quot;matches&quot;: [
+          {
+            &quot;digit&quot;: &quot;2&quot;,
+            &quot;x&quot;: 9,
+            &quot;w&quot;: 17,
+            &quot;score&quot;: 0.8520375490188599,
+            &quot;scale&quot;: 0.7,
+            &quot;margin&quot;: 0.8520375490188599
+          },
+          {
+            &quot;digit&quot;: &quot;0&quot;,
+            &quot;x&quot;: 23,
+            &quot;w&quot;: 17,
+            &quot;score&quot;: 0.821983277797699,
+            &quot;scale&quot;: 0.7,
+            &quot;margin&quot;: 0.821983277797699
+          },
+          {
+            &quot;digit&quot;: &quot;2&quot;,
+            &quot;x&quot;: 42,
+            &quot;w&quot;: 14,
+            &quot;score&quot;: 0.83357173204422,
+            &quot;scale&quot;: 0.7,
+            &quot;margin&quot;: 0.83357173204422
+          },
+          {
+            &quot;digit&quot;: &quot;2&quot;,
+            &quot;x&quot;: 58,
+            &quot;w&quot;: 14,
+            &quot;score&quot;: 0.8349654078483582,
+            &quot;scale&quot;: 0.7,
+            &quot;margin&quot;: 0.8349654078483582
+          },
+          {
+            &quot;digit&quot;: &quot;0&quot;,
+            &quot;x&quot;: 91,
+            &quot;w&quot;: 17,
+            &quot;score&quot;: 0.8095518946647644,
+            &quot;scale&quot;: 0.7,
+            &quot;margin&quot;: 0.8095518946647644
+          },
+          {
+            &quot;digit&quot;: &quot;7&quot;,
+            &quot;x&quot;: 105,
+            &quot;w&quot;: 18,
+            &quot;score&quot;: 0.82114177942276,
+            &quot;scale&quot;: 0.7,
+            &quot;margin&quot;: 0.82114177942276
+          },
+          {
+            &quot;digit&quot;: &quot;5&quot;,
+            &quot;x&quot;: 231,
+            &quot;w&quot;: 17,
+            &quot;score&quot;: 0.7279650568962097,
+            &quot;scale&quot;: 0.7,
+            &quot;margin&quot;: 0.7279650568962097
+          },
+          {
+            &quot;digit&quot;: &quot;8&quot;,
+            &quot;x&quot;: 247,
+            &quot;w&quot;: 14,
+            &quot;score&quot;: 0.7147444486618042,
+            &quot;scale&quot;: 0.7,
+            &quot;margin&quot;: 0.7147444486618042
+          }
+        ]
+      }
+    }
+  ],
+  &quot;ocr_values&quot;: [],
+  &quot;template_values&quot;: []
+}</pre></details>
+<details><summary>ShixianRoadSection.mp4 start frame 9 人工遮擋</summary>
+<img src="ShixianRoadSection_start_9_synthetic_occlusion.png"><pre>{
+  &quot;source&quot;: &quot;ShixianRoadSection.mp4&quot;,
+  &quot;end&quot;: &quot;start&quot;,
+  &quot;frame&quot;: 9,
+  &quot;synthetic_occlusion&quot;: true,
+  &quot;image&quot;: &quot;ShixianRoadSection_start_9_synthetic_occlusion.png&quot;,
+  &quot;bands&quot;: [
+    {
+      &quot;box&quot;: [
+        1449,
+        57,
+        470,
+        50
+      ],
+      &quot;texts&quot;: {
+        &quot;original&quot;: [
+          &quot;2021 -09 -10.00 : 00&quot;
+        ],
+        &quot;gray&quot;: [
+          &quot;2021 -09 -s 10.00 : 00&quot;
+        ],
+        &quot;otsu&quot;: [
+          &quot;2021 -09 -S 10: 00 : 00&quot;
+        ],
+        &quot;opponent_0&quot;: [
+          &quot;E&quot;
+        ],
+        &quot;opponent_1&quot;: [
+          &quot;——ow&quot;
+        ],
+        &quot;opponent_2&quot;: [
+          &quot;PD&quot;
+        ]
+      },
+      &quot;ocr_values&quot;: [],
+      &quot;template&quot;: {
+        &quot;digits&quot;: &quot;202109100000&quot;,
+        &quot;timestamp&quot;: null,
+        &quot;matches&quot;: [
+          {
+            &quot;digit&quot;: &quot;2&quot;,
+            &quot;x&quot;: 8,
+            &quot;w&quot;: 23,
+            &quot;score&quot;: 0.7648047208786011,
+            &quot;scale&quot;: 0.85,
+            &quot;margin&quot;: 0.7648047208786011
+          },
+          {
+            &quot;digit&quot;: &quot;0&quot;,
+            &quot;x&quot;: 32,
+            &quot;w&quot;: 22,
+            &quot;score&quot;: 0.7488206028938293,
+            &quot;scale&quot;: 0.85,
+            &quot;margin&quot;: 0.7488206028938293
+          },
+          {
+            &quot;digit&quot;: &quot;2&quot;,
+            &quot;x&quot;: 56,
+            &quot;w&quot;: 23,
+            &quot;score&quot;: 0.7649595141410828,
+            &quot;scale&quot;: 0.85,
+            &quot;margin&quot;: 0.7649595141410828
+          },
+          {
+            &quot;digit&quot;: &quot;1&quot;,
+            &quot;x&quot;: 79,
+            &quot;w&quot;: 23,
+            &quot;score&quot;: 0.8474498391151428,
+            &quot;scale&quot;: 0.85,
+            &quot;margin&quot;: 0.8474498391151428
+          },
+          {
+            &quot;digit&quot;: &quot;0&quot;,
+            &quot;x&quot;: 128,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.7415557503700256,
+            &quot;scale&quot;: 0.85,
+            &quot;margin&quot;: 0.7415557503700256
+          },
+          {
+            &quot;digit&quot;: &quot;9&quot;,
+            &quot;x&quot;: 151,
+            &quot;w&quot;: 23,
+            &quot;score&quot;: 0.7161878347396851,
+            &quot;scale&quot;: 0.85,
+            &quot;margin&quot;: 0.7161878347396851
+          },
+          {
+            &quot;digit&quot;: &quot;1&quot;,
+            &quot;x&quot;: 271,
+            &quot;w&quot;: 23,
+            &quot;score&quot;: 0.8173060417175293,
+            &quot;scale&quot;: 0.85,
+            &quot;margin&quot;: 0.8173060417175293
+          },
+          {
+            &quot;digit&quot;: &quot;0&quot;,
+            &quot;x&quot;: 296,
+            &quot;w&quot;: 25,
+            &quot;score&quot;: 0.7821040749549866,
+            &quot;scale&quot;: 0.85,
+            &quot;margin&quot;: 0.7821040749549866
+          },
+          {
+            &quot;digit&quot;: &quot;0&quot;,
+            &quot;x&quot;: 348,
+            &quot;w&quot;: 21,
+            &quot;score&quot;: 0.7694085836410522,
+            &quot;scale&quot;: 0.85,
+            &quot;margin&quot;: 0.7694085836410522
+          },
+          {
+            &quot;digit&quot;: &quot;0&quot;,
+            &quot;x&quot;: 368,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.7781276106834412,
+            &quot;scale&quot;: 0.85,
+            &quot;margin&quot;: 0.7781276106834412
+          },
+          {
+            &quot;digit&quot;: &quot;0&quot;,
+            &quot;x&quot;: 419,
+            &quot;w&quot;: 23,
+            &quot;score&quot;: 0.7538235187530518,
+            &quot;scale&quot;: 0.85,
+            &quot;margin&quot;: 0.7538235187530518
+          },
+          {
+            &quot;digit&quot;: &quot;0&quot;,
+            &quot;x&quot;: 445,
+            &quot;w&quot;: 23,
+            &quot;score&quot;: 0.8987717628479004,
+            &quot;scale&quot;: 0.85,
+            &quot;margin&quot;: 0.8987717628479004
+          }
+        ]
+      }
+    }
+  ],
+  &quot;ocr_values&quot;: [],
+  &quot;template_values&quot;: []
+}</pre></details>
+<details><summary>ShixianRoadSection.mp4 end frame 10791 人工遮擋</summary>
+<img src="ShixianRoadSection_end_10791_synthetic_occlusion.png"><pre>{
+  &quot;source&quot;: &quot;ShixianRoadSection.mp4&quot;,
+  &quot;end&quot;: &quot;end&quot;,
+  &quot;frame&quot;: 10791,
+  &quot;synthetic_occlusion&quot;: true,
+  &quot;image&quot;: &quot;ShixianRoadSection_end_10791_synthetic_occlusion.png&quot;,
+  &quot;bands&quot;: [
+    {
+      &quot;box&quot;: [
+        1452,
+        60,
+        464,
+        43
+      ],
+      &quot;texts&quot;: {
+        &quot;original&quot;: [
+          &quot;2021-09-110:09:59&quot;
+        ],
+        &quot;gray&quot;: [
+          &quot;2021 -09 -110:09:59&quot;
+        ],
+        &quot;otsu&quot;: [
+          &quot;2021-09-110;09:59&quot;
+        ],
+        &quot;opponent_0&quot;: [
+          &quot;mM&quot;
+        ],
+        &quot;opponent_1&quot;: [
+          &quot;&quot;
+        ],
+        &quot;opponent_2&quot;: [
+          &quot;chahrmE&quot;
+        ]
+      },
+      &quot;ocr_values&quot;: [],
+      &quot;template&quot;: {
+        &quot;digits&quot;: &quot;11&quot;,
+        &quot;timestamp&quot;: null,
+        &quot;matches&quot;: [
+          {
+            &quot;digit&quot;: &quot;1&quot;,
+            &quot;x&quot;: 76,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.8160302639007568,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.8160302639007568
+          },
+          {
+            &quot;digit&quot;: &quot;1&quot;,
+            &quot;x&quot;: 265,
+            &quot;w&quot;: 26,
+            &quot;score&quot;: 0.818323016166687,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.818323016166687
+          }
+        ]
+      }
+    }
+  ],
+  &quot;ocr_values&quot;: [],
+  &quot;template_values&quot;: []
+}</pre></details>
+<details><summary>MinshengSouthRoad.mp4 start frame 9 人工遮擋</summary>
+<img src="MinshengSouthRoad_start_9_synthetic_occlusion.png"><pre>{
+  &quot;source&quot;: &quot;MinshengSouthRoad.mp4&quot;,
+  &quot;end&quot;: &quot;start&quot;,
+  &quot;frame&quot;: 9,
+  &quot;synthetic_occlusion&quot;: true,
+  &quot;image&quot;: &quot;MinshengSouthRoad_start_9_synthetic_occlusion.png&quot;,
+  &quot;bands&quot;: [
+    {
+      &quot;box&quot;: [
+        1452,
+        59,
+        463,
+        43
+      ],
+      &quot;texts&quot;: {
+        &quot;original&quot;: [
+          &quot;2021 -09-117: 00:00&quot;
+        ],
+        &quot;gray&quot;: [
+          &quot;2021 -09-117:00:00&quot;
+        ],
+        &quot;otsu&quot;: [
+          &quot;2021 -09-9 17: 00:00&quot;
+        ],
+        &quot;opponent_0&quot;: [
+          &quot;-I&quot;
+        ],
+        &quot;opponent_1&quot;: [
+          &quot;EY&quot;
+        ],
+        &quot;opponent_2&quot;: [
+          &quot;&quot;
+        ]
+      },
+      &quot;ocr_values&quot;: [],
+      &quot;template&quot;: {
+        &quot;digits&quot;: &quot;202109100&quot;,
+        &quot;timestamp&quot;: null,
+        &quot;matches&quot;: [
+          {
+            &quot;digit&quot;: &quot;2&quot;,
+            &quot;x&quot;: 4,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.9833959341049194,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.9833959341049194
+          },
+          {
+            &quot;digit&quot;: &quot;0&quot;,
+            &quot;x&quot;: 27,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.9812626838684082,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.9812626838684082
+          },
+          {
+            &quot;digit&quot;: &quot;2&quot;,
+            &quot;x&quot;: 53,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.9758768081665039,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.9758768081665039
+          },
+          {
+            &quot;digit&quot;: &quot;1&quot;,
+            &quot;x&quot;: 76,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.9849579930305481,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.9849579930305481
+          },
+          {
+            &quot;digit&quot;: &quot;0&quot;,
+            &quot;x&quot;: 123,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.9824721813201904,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.9824721813201904
+          },
+          {
+            &quot;digit&quot;: &quot;9&quot;,
+            &quot;x&quot;: 147,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.9733923077583313,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.9733923077583313
+          },
+          {
+            &quot;digit&quot;: &quot;1&quot;,
+            &quot;x&quot;: 268,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.9909960031509399,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.9909960031509399
+          },
+          {
+            &quot;digit&quot;: &quot;0&quot;,
+            &quot;x&quot;: 339,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.9766568541526794,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.9766568541526794
+          },
+          {
+            &quot;digit&quot;: &quot;0&quot;,
+            &quot;x&quot;: 363,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.7610225081443787,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.7610225081443787
+          }
+        ]
+      }
+    }
+  ],
+  &quot;ocr_values&quot;: [],
+  &quot;template_values&quot;: []
+}</pre></details>
+<details><summary>MinshengSouthRoad.mp4 end frame 10791 人工遮擋</summary>
+<img src="MinshengSouthRoad_end_10791_synthetic_occlusion.png"><pre>{
+  &quot;source&quot;: &quot;MinshengSouthRoad.mp4&quot;,
+  &quot;end&quot;: &quot;end&quot;,
+  &quot;frame&quot;: 10791,
+  &quot;synthetic_occlusion&quot;: true,
+  &quot;image&quot;: &quot;MinshengSouthRoad_end_10791_synthetic_occlusion.png&quot;,
+  &quot;bands&quot;: [
+    {
+      &quot;box&quot;: [
+        1452,
+        59,
+        463,
+        43
+      ],
+      &quot;texts&quot;: {
+        &quot;original&quot;: [
+          &quot;2021 -09-17:09:59&quot;
+        ],
+        &quot;gray&quot;: [
+          &quot;2021 -09-17:09:59&quot;
+        ],
+        &quot;otsu&quot;: [
+          &quot;2021 -09-117: 09:59&quot;
+        ],
+        &quot;opponent_0&quot;: [
+          &quot;&quot;
+        ],
+        &quot;opponent_1&quot;: [
+          &quot;MPA&quot;
+        ],
+        &quot;opponent_2&quot;: [
+          &quot;cYanmaGeentaYelowblYetaYel&quot;
+        ]
+      },
+      &quot;ocr_values&quot;: [],
+      &quot;template&quot;: {
+        &quot;digits&quot;: &quot;202109109&quot;,
+        &quot;timestamp&quot;: null,
+        &quot;matches&quot;: [
+          {
+            &quot;digit&quot;: &quot;2&quot;,
+            &quot;x&quot;: 4,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.9697051644325256,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.9697051644325256
+          },
+          {
+            &quot;digit&quot;: &quot;0&quot;,
+            &quot;x&quot;: 27,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.9677168130874634,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.9677168130874634
+          },
+          {
+            &quot;digit&quot;: &quot;2&quot;,
+            &quot;x&quot;: 53,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.9609858393669128,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.9609858393669128
+          },
+          {
+            &quot;digit&quot;: &quot;1&quot;,
+            &quot;x&quot;: 76,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.9728009104728699,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.9728009104728699
+          },
+          {
+            &quot;digit&quot;: &quot;0&quot;,
+            &quot;x&quot;: 123,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.9690731167793274,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.9690731167793274
+          },
+          {
+            &quot;digit&quot;: &quot;9&quot;,
+            &quot;x&quot;: 147,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.9573401212692261,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.9573401212692261
+          },
+          {
+            &quot;digit&quot;: &quot;1&quot;,
+            &quot;x&quot;: 268,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.9776755571365356,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.9776755571365356
+          },
+          {
+            &quot;digit&quot;: &quot;0&quot;,
+            &quot;x&quot;: 339,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.9652111530303955,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.9652111530303955
+          },
+          {
+            &quot;digit&quot;: &quot;9&quot;,
+            &quot;x&quot;: 363,
+            &quot;w&quot;: 24,
+            &quot;score&quot;: 0.7526094913482666,
+            &quot;scale&quot;: 1.0,
+            &quot;margin&quot;: 0.7526094913482666
+          }
+        ]
+      }
+    }
+  ],
+  &quot;ocr_values&quot;: [],
+  &quot;template_values&quot;: []
+}</pre></details>

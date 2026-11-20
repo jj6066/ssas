@@ -14,6 +14,8 @@ import {
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
+import { rememberAnalysisJob } from "@/lib/analysisJobTracking";
+import { mayFollowCalibration } from "@/lib/calibrationFollowup";
 import { api } from "@/api/client";
 import { Button } from "@/components/ui/button";
 import PngExportButton from "@/components/ui/PngExportButton";
@@ -66,7 +68,7 @@ function calibrationOutputStatus(calibration) {
 }
 
 const ACTIVE_ANALYSIS_STATUSES = new Set(["queued", "running"]);
-const ANALYSIS_POLL_MILLISECONDS = 60000;
+const ANALYSIS_POLL_MILLISECONDS = 3000;
 
 export default function SiteCalibrationTab({ site, initialCalibration, projectVideo, autoRequestAnalysis = true, readOnly = false }) {
   const [calibration, setCalibration] = useState(initialCalibration);
@@ -101,6 +103,7 @@ export default function SiteCalibrationTab({ site, initialCalibration, projectVi
   const aerialViewportRef = useRef(null);
   const aerialDragRef = useRef(null);
   const requestedAnalysisRef = useRef(new Set());
+  const submittedCalibrationJobRef = useRef(null);
   const analysisIsActive = Boolean(calibration.pending_run_id) || ACTIVE_ANALYSIS_STATUSES.has(analysisFollowup.status);
   const interactionLocked = readOnly || outputStatus === "processing" || analysisIsActive;
 
@@ -131,6 +134,8 @@ export default function SiteCalibrationTab({ site, initialCalibration, projectVi
   const requestProjectAnalysis = useCallback(async (currentCalibration) => {
     if (
       !autoRequestAnalysis
+      || Boolean(projectVideo?.physical_time && projectVideo.physical_time.reason?.code !== "video_validation_required")
+      || !mayFollowCalibration(currentCalibration, submittedCalibrationJobRef.current)
       || !currentCalibration.project_id
       || currentCalibration.pending_run_id
       || (currentCalibration.current_run_id && !currentCalibration.analysis_stale)
@@ -143,13 +148,14 @@ export default function SiteCalibrationTab({ site, initialCalibration, projectVi
       const job = await api.request(`/api/projects/${currentCalibration.project_id}/analysis`, {
         method: "POST",
       });
+      rememberAnalysisJob(currentCalibration.project_id, job.analysis_job_id);
       setAnalysisFollowup({ jobId: job.analysis_job_id, status: job.status, error: "" });
       await reloadCalibration().catch(() => null);
     } catch (error) {
       setAnalysisFollowup({ jobId: "", status: "failed", error: error.message || "無法建立完整分析工作" });
       if (error.status === 409) await reloadCalibration().catch(() => null);
     }
-  }, [autoRequestAnalysis, reloadCalibration]);
+  }, [autoRequestAnalysis, reloadCalibration, projectVideo]);
 
   useEffect(() => {
     if (!calibration.project_id) return undefined;
@@ -205,7 +211,7 @@ export default function SiteCalibrationTab({ site, initialCalibration, projectVi
           await reloadCalibration().catch(() => null);
         }
       } catch {
-        // Project and Calibration polling remain authoritative if this optional status lookup fails.
+        if (active) timer = window.setTimeout(poll, ANALYSIS_POLL_MILLISECONDS);
       }
     };
     poll();
@@ -309,11 +315,12 @@ export default function SiteCalibrationTab({ site, initialCalibration, projectVi
           return [earthKey, { latitude: points[key].lat, longitude: points[key].lng }];
         })),
       };
-      await api.request(`/api/projects/${calibration.project_id}/calibration`, {
+      const submitted = await api.request(`/api/projects/${calibration.project_id}/calibration`, {
         method: "PUT",
         headers: { "If-Match": `"${calibration.etag}"` },
         body: JSON.stringify(payload),
       });
+      submittedCalibrationJobRef.current = submitted.job_id;
       await reloadCalibration().catch(() => null);
     } catch (error) {
       if (error.status === 412) {

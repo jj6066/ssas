@@ -45,7 +45,7 @@ export default function ImageOverlayViewer({
     <div
       ref={viewerRef}
       className={cn(
-        "relative min-h-0 overflow-hidden bg-slate-950 touch-none",
+        "relative min-h-0 overflow-hidden bg-[#E8EEF3] touch-none",
         fullscreen ? "h-screen rounded-none" : "h-full rounded-lg",
         className,
       )}

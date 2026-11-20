@@ -7,6 +7,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 
+import BirdEyeBackgroundSelector from "./BirdEyeBackgroundSelector";
+
 const TOOLS = [
   { key: "counting", label: "正式偵測線", type: "line", color: "#22c55e" },
   { key: "entry", label: "入口線", type: "line", color: "#38bdf8" },
@@ -170,8 +172,9 @@ export default function TrafficGeometryEditor({ open, onOpenChange, project, sit
           <div className="flex gap-2"><Button className="flex-1" onClick={save} disabled={state.saving || !mapReady}>{state.saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} 儲存</Button><Button variant="outline" onClick={() => onOpenChange(false)}>關閉</Button></div>
         </aside>
         <main className="min-w-0 p-5">
+          <BirdEyeBackgroundSelector project={project} />
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><div className="flex items-center gap-2 text-sm"><MousePointer2 className="h-4 w-4 text-accent" /><span>在圖上{selectedTool.type === "line" ? "點兩點" : "逐點圈選範圍"}：<strong>{selectedTool.label}</strong></span></div><div className="flex gap-2">{draft.length > 0 && <Button size="sm" variant="outline" onClick={() => setDraft((current) => current.slice(0, -1))}>復原一點</Button>}{draft.length > 0 && <Button size="sm" variant="ghost" onClick={() => setDraft([])}><X className="h-4 w-4" /> 取消</Button>}{canFinish && <Button size="sm" onClick={finishPolygon}><Check className="h-4 w-4" /> 完成多邊形</Button>}</div></div>
-          {!mapReady ? <div className="flex min-h-[560px] flex-col items-center justify-center rounded-xl border-2 border-dashed border-border bg-muted/25 text-center"><MapPinned className="h-10 w-10 text-muted-foreground/40" /><p className="mt-3 text-sm font-semibold">無法載入 v4 鳥瞰圖或尺寸</p><p className="mt-1 text-xs text-muted-foreground">請確認 calibration_aerialmap Artifact 與 calibration grid metadata。</p></div> : <div className="flex min-h-[560px] items-start justify-center overflow-auto rounded-xl border border-border bg-slate-950/95 p-3"><div className="relative inline-block"><img src={project.aerialmapUrl} alt="v4 鳥瞰校正底圖" className="block max-h-[72vh] max-w-full select-none" draggable={false} /><svg viewBox={`0 0 ${width} ${height}`} onClick={addPoint} className="absolute inset-0 h-full w-full cursor-crosshair" role="img" aria-label="交通幾何繪製圖層">
+          {!mapReady ? <div className="flex min-h-[560px] flex-col items-center justify-center rounded-xl border-2 border-dashed border-border bg-muted/25 text-center"><MapPinned className="h-10 w-10 text-muted-foreground/40" /><p className="mt-3 text-sm font-semibold">無法載入 v4 鳥瞰圖或尺寸</p><p className="mt-1 text-xs text-muted-foreground">請確認 calibration_aerialmap Artifact 與 calibration grid metadata。</p></div> : <div className="flex min-h-[560px] items-start justify-center overflow-auto rounded-xl border border-border bg-[#E8EEF3] p-3"><div className="relative inline-block"><img src={project.aerialmapUrl} alt={project.birdEyeLabel || "鳥瞰底圖"} className="block max-h-[72vh] max-w-full select-none" draggable={false} /><svg viewBox={`0 0 ${width} ${height}`} onClick={addPoint} className="absolute inset-0 h-full w-full cursor-crosshair" role="img" aria-label="交通幾何繪製圖層">
             {shapes.areas.map((area) => <polygon key={area.key} points={pointString(area.polygon, grid)} fill="#f472b633" stroke="#f472b6" strokeWidth="5" vectorEffect="non-scaling-stroke" />)}
             {shapes.lanes.map((lane) => <polygon key={lane.key} points={pointString(lane.polygon, grid)} fill="#a78bfa26" stroke="#a78bfa" strokeWidth="4" vectorEffect="non-scaling-stroke" />)}
             {shapes.lines.map((line) => <polyline key={line.key} points={pointString(line.points, grid)} fill="none" stroke={toolMeta(line.type).color} strokeWidth="7" vectorEffect="non-scaling-stroke" />)}

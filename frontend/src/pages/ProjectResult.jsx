@@ -3,16 +3,20 @@ import { useNavigate, useParams } from "react-router-dom";
 import { AlertTriangle, CheckCircle2, Clock3, Crosshair, FolderKanban, Loader2 } from "lucide-react";
 import { api } from "@/api/client";
 import PagePlaceholder from "@/components/PagePlaceholder";
+import AnalysisFailureActions from "@/components/sites/project/AnalysisFailureActions";
+import PhysicalTimePanel from "@/components/sites/PhysicalTimePanel";
 import ProjectWorkspace from "@/components/sites/ProjectWorkspace";
 import { Button } from "@/components/ui/button";
 import {
   ANALYSIS_STAGE_LABELS,
   ANALYSIS_STAGE_TOTAL,
   analysisIsReady,
+  latestAnalysisJob,
   analysisProgress,
   analysisStatusLabel,
   analysisViewStatus,
 } from "@/lib/analysisStatus";
+import { buildBirdEyeBackgrounds } from "@/lib/birdEyeBackgrounds";
 import { runMediaUrls } from "@/lib/runStreams";
 import { hydrateReplacementAnalysis } from "@/lib/projectAnalysis";
 
@@ -28,6 +32,7 @@ function buildProject(site, result, artifacts = [], artifactCatalog = { status: 
     aerialmapUrl: result.run?.aerialmap_artifact_id
       ? `/api/artifacts/${result.run.aerialmap_artifact_id}/content`
       : "",
+    birdEyeBackgrounds: buildBirdEyeBackgrounds(site.casename, runId, result.run?.aerialmap_artifact_id, artifacts),
     sizeBytes: artifact.size_bytes,
     source: "project",
     status: result.run?.status || artifact.project_status,
@@ -55,6 +60,7 @@ function buildProject(site, result, artifacts = [], artifactCatalog = { status: 
 export default function ProjectResult() {
   const { siteId, projectId } = useParams();
   const navigate = useNavigate();
+  const [refreshKey, setRefreshKey] = useState(0);
   const [state, setState] = useState({ loading: true, site: null, result: null, project: null, error: "" });
 
   useEffect(() => {
@@ -87,7 +93,7 @@ export default function ProjectResult() {
         if (!active) return;
         const viewStatus = analysisViewStatus(result);
         setState({ loading: false, site, result, project: buildProject(site, result, artifacts, artifactCatalog), error: "" });
-        if (["checking", "queued", "running", "calibration_processing", "calibration_processing_ready", "recalculating_ready"].includes(viewStatus)) {
+        if (result.physical_time?.status === "recognizing_time" || (result.physical_time?.status === "time_confirmed" && !latestAnalysisJob(result)) || ["checking", "queued", "running", "calibration_processing", "calibration_processing_ready", "recalculating_ready"].includes(viewStatus)) {
           timer = window.setTimeout(load, document.hidden ? 10000 : 3000);
         }
       } catch (error) {
@@ -106,7 +112,7 @@ export default function ProjectResult() {
       active = false;
       window.clearTimeout(timer);
     };
-  }, [projectId, siteId]);
+  }, [projectId, siteId, refreshKey]);
 
   if (state.loading) {
     return <div className="flex items-center justify-center py-24"><div className="h-8 w-8 animate-spin rounded-full border-4 border-muted border-t-primary" /></div>;
@@ -116,37 +122,44 @@ export default function ProjectResult() {
     return <div className="space-y-4"><PagePlaceholder icon={FolderKanban} title="無法開啟分析結果" description={state.error} /><div className="flex justify-center"><Button onClick={() => navigate(`/sites/${siteId}`)}>返回調查地點</Button></div></div>;
   }
 
+  const timePanel = <PhysicalTimePanel videoId={state.result.project.video_asset_id} time={state.result.physical_time} canWrite={["owner", "admin", "analyst"].includes(state.site.membership_role)} onSaved={() => setRefreshKey((value) => value + 1)} />;
+  const timeBlocked = state.result.physical_time && state.result.physical_time.status !== "time_confirmed";
+  if (timeBlocked && !analysisIsReady(analysisViewStatus(state.result))) {
+    return <div className="mx-auto max-w-4xl space-y-4"><h1 className="text-xl font-bold">{state.project.name}</h1>{timePanel}<Button variant="outline" onClick={() => navigate(`/sites/${siteId}?tab=projects`)}>返回專案影片</Button></div>;
+  }
+  const failureActions = <AnalysisFailureActions site={state.site} result={state.result} onRefresh={() => setRefreshKey((value) => value + 1)} onDeleted={() => navigate(`/sites/${siteId}?tab=projects`)} />;
   const viewStatus = analysisViewStatus(state.result);
   if (["calibration_required", "calibration_processing", "calibration_failed"].includes(viewStatus)) {
-    return <CalibrationGatePage
+    return <div className="space-y-4">{timePanel}<CalibrationGatePage
       result={state.result}
       status={viewStatus}
       onBack={() => navigate(`/sites/${siteId}?tab=projects`)}
       onConfigure={() => navigate(`/sites/${siteId}/projects/${state.result.project.project_id}/calibration`)}
-    />;
+    /></div>;
   }
   if (!analysisIsReady(viewStatus)) {
-    return <AnalysisProgressPage
+    return <div className="space-y-4">{timePanel}{failureActions}<AnalysisProgressPage
       result={state.result}
       status={viewStatus}
       transientError={state.error}
       onBack={() => navigate(`/sites/${siteId}?tab=projects`)}
-    />;
+    /></div>;
   }
 
   return (
-    <ProjectWorkspace
+    <div className="space-y-4">{timePanel}{failureActions}<ProjectWorkspace
+      key={state.project.run || state.project.projectId}
       site={state.site}
       project={state.project}
       onEditCalibration={() => navigate(`/sites/${siteId}/projects/${state.project.projectId}/calibration`)}
-    />
+    /></div>
   );
 }
 
 function AnalysisProgressPage({ result, status, transientError, onBack }) {
   const { latest, completed, current } = analysisProgress(result.stages);
-  const job = result.pending_analysis_job || result.analysis_job;
-  const terminalError = ["failed", "cancelled", "inconsistent"].includes(status);
+  const job = latestAnalysisJob(result);
+  const terminalError = ["failed", "cancelled", "inconsistent", "unavailable"].includes(status);
   const title = terminalError ? analysisStatusLabel(status) : status === "queued" ? "影片已上傳，等待分析" : "正在執行完整分析";
   const description = terminalError
     ? job?.error_summary || (status === "inconsistent" ? "分析 Job 已完成，但 Run 尚未進入待人工 QA 狀態。" : analysisStatusLabel(status))

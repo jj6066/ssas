@@ -9,6 +9,7 @@ import SiteCalibrationEntry from "@/components/sites/SiteCalibrationEntry";
 import SiteProjectsTab from "@/components/sites/SiteProjectsTab";
 import SiteLongtermTab from "@/components/sites/SiteLongtermTab";
 import { Button } from "@/components/ui/button";
+import useSiteVideoTimeSettings from "@/hooks/useSiteVideoTimeSettings";
 import { useToast } from "@/components/ui/use-toast";
 
 const TABS = [
@@ -32,6 +33,9 @@ export default function SiteDetail() {
     const requestedTab = searchParams.get("tab");
     return TABS.some((item) => item.key === requestedTab) ? requestedTab : "overview";
   });
+
+  const [uploadBusy, setUploadBusy] = useState(false);
+  const timeSetting = useSiteVideoTimeSettings(site?.id === id ? id : null, tab === "projects" && !loading);
 
   const loadSite = () => {
     setLoading(true);
@@ -89,6 +93,11 @@ export default function SiteDetail() {
           </button>
           <div className="mt-1 flex flex-wrap items-center gap-2">
             <h1 className="font-display text-2xl font-bold tracking-tight">{site.name}</h1>
+            {tab === "projects" && <div className="flex flex-wrap items-center gap-2 text-sm">
+              <label className="inline-flex items-center gap-2"><input type="checkbox" checked={timeSetting.checked} disabled={timeSetting.busy || uploadBusy || Boolean(timeSetting.error)} onChange={(event) => timeSetting.save(event.target.checked)} />自動辨識日期時間</label>
+              {timeSetting.busy && <span role="status" className="text-xs text-muted-foreground">處理中…</span>}
+              {timeSetting.error && <><span role="alert" className="text-xs text-destructive">{timeSetting.error}</span><button type="button" onClick={timeSetting.load} className="text-xs underline">重新讀取</button></>}
+            </div>}
           </div>
           {site.address && <p className="mt-0.5 text-xs text-muted-foreground">{site.address}</p>}
         </div>
@@ -121,7 +130,7 @@ export default function SiteDetail() {
       <div className="min-w-0">
           {tab === "overview" && <SiteOverviewTab site={site} onNavigate={openTab} onSiteUpdated={setSite} />}
           {tab === "calibration" && <SiteCalibrationEntry site={site} onNavigate={openTab} />}
-          {tab === "projects" && <SiteProjectsTab site={site} />}
+          {tab === "projects" && <SiteProjectsTab site={site} uploadEnabled={timeSetting.ready} onUploadBusyChange={setUploadBusy} />}
           {tab === "longterm" && <SiteLongtermTab site={site} />}
       </div>
 

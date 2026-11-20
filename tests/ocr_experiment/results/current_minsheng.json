@@ -1,0 +1,37 @@
+{
+  "label_status": "pending_user_confirmation",
+  "engine": "current",
+  "versions": {},
+  "device": "cpu",
+  "threads": 2,
+  "initialization_seconds": 0.168,
+  "samples": 2,
+  "scored_samples": 0,
+  "correct": 0,
+  "false_timestamp": 0,
+  "mean_inference_seconds": 1.4125,
+  "results": [
+    {
+      "image": "minsheng_end.png",
+      "sha256": "db55ffc1a37b90eeda473317ad5813444b5bee1ebadca6233f5b4ed6b40dd43c",
+      "texts": [],
+      "scores": [],
+      "timestamps": [],
+      "seconds": 1.676,
+      "expected": null,
+      "correct": null,
+      "false_timestamp": null
+    },
+    {
+      "image": "minsheng_start.png",
+      "sha256": "ea511ef406d01755ea3884ddec45d21e3a08355672ac018f7163b76344996f56",
+      "texts": [],
+      "scores": [],
+      "timestamps": [],
+      "seconds": 1.149,
+      "expected": null,
+      "correct": null,
+      "false_timestamp": null
+    }
+  ]
+}

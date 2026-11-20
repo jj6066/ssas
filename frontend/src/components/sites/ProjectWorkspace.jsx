@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import {
   Activity,
   CarFront,
@@ -9,6 +9,8 @@ import {
   Route,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import BirdEyeBackgroundSelector from "./project/BirdEyeBackgroundSelector";
+import { selectBirdEyeBackground } from "@/lib/birdEyeBackgrounds";
 import AnalysisOverview from "./project/AnalysisOverview";
 import VideoTrajectory from "./project/VideoTrajectory";
 import TrafficAnalysis from "./project/TrafficAnalysis";
@@ -16,6 +18,8 @@ import ConflictAnalysis from "./project/ConflictAnalysis";
 import ConflictZones from "./project/ConflictZones";
 import SurrogateSafety from "./project/SurrogateSafety";
 import AnalysisReport from "./project/AnalysisReport";
+import SumoExportButton from "./project/SumoExportButton";
+import VissimExportButton from "./project/VissimExportButton";
 
 const TABS = [
   { key: "overview", icon: Activity, label: "分析總覽" },
@@ -28,6 +32,18 @@ const TABS = [
 ];
 
 export default function ProjectWorkspace({ site, project, onEditCalibration }) {
+  const [background, setBackground] = useState("aerial");
+  const displayProject = useMemo(() => {
+    const selected = selectBirdEyeBackground(project, background);
+    return {
+      ...project,
+      aerialmapUrl: selected.imageUrl,
+      streams: { ...project.streams, aerial: selected.streams },
+      birdEyeStyle: selected.key,
+      birdEyeLabel: selected.label,
+      onBirdEyeStyleChange: setBackground,
+    };
+  }, [project, background]);
   const [tab, setTab] = useState("overview");
   const [conflictTarget, setConflictTarget] = useState(null);
 
@@ -38,6 +54,13 @@ export default function ProjectWorkspace({ site, project, onEditCalibration }) {
 
   return (
     <div className="space-y-5">
+      <section aria-label="模擬格式匯出" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-4 shadow-soft">
+        <h2 className="text-sm font-semibold">模擬格式匯出</h2>
+        <div className="grid w-full grid-cols-2 gap-3 sm:w-auto">
+          <SumoExportButton key={`sumo-${project.run || "no-run"}`} runId={project.run} />
+          <VissimExportButton key={`vissim-${project.run || "no-run"}`} runId={project.run} />
+        </div>
+      </section>
       <nav aria-label="專案分析結果" className="flex flex-wrap gap-1 rounded-xl border border-border bg-card p-1.5 shadow-soft">
         {TABS.map((item) => {
           const Icon = item.icon;
@@ -60,11 +83,13 @@ export default function ProjectWorkspace({ site, project, onEditCalibration }) {
         </button>
       </nav>
 
-      {tab === "overview" && <AnalysisOverview project={project} onOpenTab={setTab} />}
-      {tab === "video" && <VideoTrajectory project={project} />}
-      {tab === "traffic" && <TrafficAnalysis project={project} site={site} />}
-      {tab === "conflicts" && <ConflictAnalysis project={project} targetEvent={conflictTarget} />}
-      {tab === "conflict-zones" && <ConflictZones project={project} onOpenConflict={openConflictEvidence} />}
+      {["video", "traffic", "conflicts", "conflict-zones"].includes(tab) && <BirdEyeBackgroundSelector project={displayProject} />}
+
+      {tab === "overview" && <AnalysisOverview project={displayProject} onOpenTab={setTab} />}
+      {tab === "video" && <VideoTrajectory project={displayProject} />}
+      {tab === "traffic" && <TrafficAnalysis project={displayProject} site={site} />}
+      {tab === "conflicts" && <ConflictAnalysis project={displayProject} targetEvent={conflictTarget} />}
+      {tab === "conflict-zones" && <ConflictZones project={displayProject} onOpenConflict={openConflictEvidence} />}
       {tab === "surrogate" && <SurrogateSafety project={project} onOpenConflict={openConflictEvidence} />}
       {tab === "report" && <AnalysisReport project={project} site={site} />}
     </div>

@@ -20,7 +20,7 @@ def draw_road(
     table: str = "aerialdata",
     jpeg_quality: int = 95,
     batch_size: int = 50_000,
-) -> dict[str, int | float | str]:
+) -> dict[str, object]:
     """Preserve the former drawroad.py programmatic API."""
     transformation = RoadTransformation.from_database(database)
     return draw_aerialmap(

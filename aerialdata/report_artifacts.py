@@ -1223,9 +1223,15 @@ def generate_report(
     connection: Any,
     run_id: UUID,
     output_directory: Path,
+    *,
+    aerialmap: Path | None = None,
 ) -> dict[str, Any]:
     output_directory.mkdir(parents=True, exist_ok=True)
     data = collect_report_data(connection, run_id)
+    if aerialmap is not None:
+        if not aerialmap.is_file():
+            raise FileNotFoundError(f"Report aerial background is missing: {aerialmap}")
+        data["aerial_image_path"] = aerialmap.resolve()
     data_path = output_directory / "report-data.json"
     data_path.write_text(
         json.dumps(data, ensure_ascii=False, indent=2, sort_keys=True, default=str) + "\n",
@@ -1260,6 +1266,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--run-id", type=UUID, required=True)
     parser.add_argument("--output-dir", type=Path, required=True)
+    parser.add_argument("--aerialmap", type=Path)
     parser.add_argument(
         "--postgres-dsn",
         default=os.environ.get("SSAS_DATABASE_DSN", "dbname=ssas host=127.0.0.1"),
@@ -1279,7 +1286,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             password=password,
             row_factory=dict_row,
         ) as connection:
-            result = generate_report(connection, arguments.run_id, arguments.output_dir)
+            result = generate_report(connection, arguments.run_id, arguments.output_dir,
+                                     aerialmap=arguments.aerialmap)
         print(json.dumps(result, ensure_ascii=False, indent=2, sort_keys=True))
         return 0
     except (OSError, RuntimeError, ValueError, psycopg.Error) as exc:

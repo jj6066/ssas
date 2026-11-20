@@ -1,0 +1,75 @@
+{
+  "label_status": "pending_user_confirmation",
+  "engine": "rapidocr",
+  "versions": {
+    "model_config": {
+      "Global.model_root_dir": "/tmp/ssas-ocr-models/rapidocr",
+      "EngineConfig.onnxruntime.intra_op_num_threads": 2,
+      "EngineConfig.onnxruntime.inter_op_num_threads": 2
+    },
+    "rapidocr": "3.10.0",
+    "onnxruntime": "1.32.0"
+  },
+  "device": "cpu",
+  "threads": 2,
+  "initialization_seconds": 0.199,
+  "samples": 2,
+  "scored_samples": 0,
+  "correct": 0,
+  "false_timestamp": 0,
+  "mean_inference_seconds": 1.506,
+  "results": [
+    {
+      "image": "minsheng_end.png",
+      "sha256": "db55ffc1a37b90eeda473317ad5813444b5bee1ebadca6233f5b4ed6b40dd43c",
+      "texts": [
+        "2021-09-28 17:10",
+        "自助餐",
+        "能尾",
+        "美源",
+        "AI CAM"
+      ],
+      "scores": [
+        0.98607,
+        0.99968,
+        0.94574,
+        0.87622,
+        0.98709
+      ],
+      "timestamps": [],
+      "seconds": 1.619,
+      "expected": null,
+      "correct": null,
+      "false_timestamp": null
+    },
+    {
+      "image": "minsheng_start.png",
+      "sha256": "ea511ef406d01755ea3884ddec45d21e3a08355672ac018f7163b76344996f56",
+      "texts": [
+        "2021-09-28 17:0040",
+        "自助餐",
+        "能尾",
+        "美源",
+        "四商婴委",
+        "勿亭章",
+        "58",
+        "AI CAM"
+      ],
+      "scores": [
+        0.94337,
+        0.98713,
+        0.92467,
+        0.98661,
+        0.57221,
+        0.66922,
+        0.99114,
+        0.9897
+      ],
+      "timestamps": [],
+      "seconds": 1.393,
+      "expected": null,
+      "correct": null,
+      "false_timestamp": null
+    }
+  ]
+}

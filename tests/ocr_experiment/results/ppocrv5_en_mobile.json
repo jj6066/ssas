@@ -1,0 +1,135 @@
+{
+  "label_status": "user_confirmed",
+  "engine": "rapidocr",
+  "versions": {
+    "model_config": {
+      "Det.ocr_version": "PP-OCRv5",
+      "Det.model_type": "mobile",
+      "Det.lang_type": "ch",
+      "Rec.ocr_version": "PP-OCRv5",
+      "Rec.model_type": "mobile",
+      "Rec.lang_type": "en",
+      "Global.model_root_dir": "/tmp/ssas-ocr-models/ppocrv5_en_mobile",
+      "EngineConfig.onnxruntime.intra_op_num_threads": 2,
+      "EngineConfig.onnxruntime.inter_op_num_threads": 2
+    },
+    "rapidocr": "3.10.0",
+    "onnxruntime": "1.32.0"
+  },
+  "device": "cpu",
+  "threads": 2,
+  "initialization_seconds": 0.192,
+  "samples": 5,
+  "correct": 0,
+  "false_timestamp": 1,
+  "mean_inference_seconds": 3.5218,
+  "results": [
+    {
+      "image": "shixian_end.png",
+      "sha256": "3050a6ec2dd7ed93fcf86e11f24d715cc0a610af57247bc3a43d2ede416ae25a",
+      "texts": [
+        "0",
+        "2021-09-2810:10:00",
+        "102523",
+        "05-2338799",
+        "13",
+        "AI CAM"
+      ],
+      "scores": [
+        0.6202,
+        0.97709,
+        0.56473,
+        0.92632,
+        0.58645,
+        0.99749
+      ],
+      "timestamps": [],
+      "seconds": 14.92,
+      "expected": "2021-09-28 10:10:00",
+      "correct": false,
+      "false_timestamp": false
+    },
+    {
+      "image": "shixian_start.png",
+      "sha256": "40ed5748bfb93ad10d7d920b78afa8984a402579439069cc232f51800960cd45",
+      "texts": [
+        "2021-09-2810:00:00",
+        "0",
+        "05-2338798",
+        "B3",
+        "AI CAM"
+      ],
+      "scores": [
+        0.98432,
+        0.57282,
+        0.88549,
+        0.58478,
+        0.99851
+      ],
+      "timestamps": [],
+      "seconds": 0.715,
+      "expected": "2021-09-28 10:00:00",
+      "correct": false,
+      "false_timestamp": false
+    },
+    {
+      "image": "songshan13_end.png",
+      "sha256": "dce4715104350e3b4605e74127c4f76546f7c871a0faf202c1f5c3fa080ec6a0",
+      "texts": [
+        "PHAEM"
+      ],
+      "scores": [
+        0.51058
+      ],
+      "timestamps": [],
+      "seconds": 0.626,
+      "expected": "2022-07-29 13:58:07",
+      "correct": false,
+      "false_timestamp": false
+    },
+    {
+      "image": "songshan13_start.png",
+      "sha256": "b7c78b07fb54cb2e8a1794b33f423c4ff9c3de46545bf493a974fe281901f92b",
+      "texts": [
+        "2022-07-29 12:58:0"
+      ],
+      "scores": [
+        0.97566
+      ],
+      "timestamps": [],
+      "seconds": 0.597,
+      "expected": "2022-07-29 12:58:08",
+      "correct": false,
+      "false_timestamp": false
+    },
+    {
+      "image": "user_image.png",
+      "sha256": "69e7151c32b3500ea83048b60db1b48676cd9cf4a8869cf8094ae2e346c46b51",
+      "texts": [
+        "2021-09-28 17:00:09",
+        "BB",
+        "A",
+        "181",
+        "JE",
+        "ERD",
+        "741"
+      ],
+      "scores": [
+        0.95515,
+        0.50995,
+        0.67887,
+        0.51182,
+        0.83502,
+        0.59052,
+        0.58156
+      ],
+      "timestamps": [
+        "2021-09-28 17:00:09"
+      ],
+      "seconds": 0.751,
+      "expected": "2021-09-28 17:00:00",
+      "correct": false,
+      "false_timestamp": true
+    }
+  ]
+}

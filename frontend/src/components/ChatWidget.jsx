@@ -1,8 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Bot, MessageCircle, Send, X } from "lucide-react";
+import { Bot, MessageCircle, Mic, Square, Loader2, Send, X } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import { useLocation } from "react-router-dom";
 import { api } from "@/api/client";
+import { useVoiceInput } from "@/hooks/useVoiceInput";
 
 const SESSION_KEY = "ssas_chat_session_id";
 
@@ -52,6 +53,10 @@ export default function ChatWidget() {
   const sessionId = useMemo(getSessionId, []);
   const endRef = useRef(null);
   const inputRef = useRef(null);
+  const voice = useVoiceInput(open, (text) => {
+    setInput((current) => current ? `${current}${/\s$/.test(current) ? "" : " "}${text}` : text);
+    inputRef.current?.focus();
+  });
 
   useEffect(() => {
     if (!open) return;
@@ -64,7 +69,7 @@ export default function ChatWidget() {
 
   async function sendMessage() {
     const message = input.trim();
-    if (!message || sending) return;
+    if (!message || sending || voice.busy) return;
 
     setMessages((current) => [...current, { role: "user", content: message }]);
     setInput("");
@@ -93,7 +98,7 @@ export default function ChatWidget() {
   }
 
   function handleKeyDown(event) {
-    if (event.key === "Enter" && !event.shiftKey) {
+    if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
       event.preventDefault();
       sendMessage();
     }
@@ -141,6 +146,13 @@ export default function ChatWidget() {
             <div ref={endRef} />
           </div>
 
+          <div className="ssas-chat-voice-status" role="status" aria-live="polite">
+            {voice.status === "permission" && "請允許瀏覽器使用麥克風…"}
+            {voice.status === "recording" && "錄音中，點停止即可辨識。"}
+            {voice.status === "transcribing" && "正在辨識國語／臺語，完成後會填入輸入框。"}
+            {voice.error && <span className="text-red-600">{voice.error}</span>}
+            {voice.busy && <button type="button" onClick={voice.cancel}>取消語音輸入</button>}
+          </div>
           <form className="ssas-chat-composer" onSubmit={(event) => { event.preventDefault(); sendMessage(); }}>
             <textarea
               ref={inputRef}
@@ -151,7 +163,18 @@ export default function ChatWidget() {
               onChange={(event) => setInput(event.target.value)}
               onKeyDown={handleKeyDown}
             />
-            <button type="submit" disabled={sending || !input.trim()} aria-label="傳送訊息">
+            <button
+              type="button"
+              className={`ssas-chat-mic ${voice.status === "recording" ? "ssas-chat-mic--recording" : ""}`}
+              onClick={voice.status === "recording" ? voice.stop : voice.start}
+              disabled={sending || ["permission", "transcribing"].includes(voice.status)}
+              aria-label={voice.status === "recording" ? "停止錄音並辨識" : "語音輸入（國語／臺語）"}
+              title={voice.status === "recording" ? "停止錄音並辨識" : "語音輸入（國語／臺語）"}
+              aria-pressed={voice.status === "recording"}
+            >
+              {voice.status === "recording" ? <Square size={18} /> : voice.busy ? <Loader2 size={18} className="animate-spin" /> : <Mic size={18} />}
+            </button>
+            <button type="submit" disabled={sending || voice.busy || !input.trim()} aria-label="傳送訊息">
               <Send size={18} />
               <span>傳送</span>
             </button>

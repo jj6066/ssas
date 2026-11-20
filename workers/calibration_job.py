@@ -789,36 +789,19 @@ def main(argv: Sequence[str] | None = None) -> int:
     if arguments.poll_seconds <= 0 or arguments.poll_seconds > 60:
         print("--poll-seconds 必須介於 0 與 60 秒", file=sys.stderr)
         return 2
-    worker_id = _worker_id()
-    stop = False
+    from ssas_api.job_scheduler import run_scheduler
+    stop = Event()
+    signal.signal(signal.SIGTERM,lambda *_:stop.set())
+    signal.signal(signal.SIGINT,lambda *_:stop.set())
 
-    def request_stop(_signum: int, _frame: Any) -> None:
-        nonlocal stop
-        stop = True
+    def handle(connection,job,token):
+        result = run_one(job['job_id'],worker_id=_worker_id()+':'+token)
+        if result:
+            print(json.dumps(result,ensure_ascii=False),flush=True)
+        return True
 
-    signal.signal(signal.SIGTERM, request_stop)
-    signal.signal(signal.SIGINT, request_stop)
-    while not stop:
-        try:
-            result = run_one(arguments.job_id, worker_id=worker_id)
-        except Exception as error:
-            print(
-                f"calibration job failed: {type(error).__name__}: {error}",
-                file=sys.stderr,
-                flush=True,
-            )
-            if arguments.once or arguments.job_id:
-                return 1
-            continue
-        if result is None:
-            if arguments.once or arguments.job_id:
-                return 0
-            time.sleep(arguments.poll_seconds)
-            continue
-        print(json.dumps(result, ensure_ascii=False), flush=True)
-        if arguments.once or arguments.job_id:
-            return 0
-    return 0
+    return run_scheduler(lambda:connect(_dsn(),row_factory=dict_row),('calibration',),handle,stop,
+        poll_seconds=arguments.poll_seconds,once=arguments.once,job_id=arguments.job_id)
 
 
 if __name__ == "__main__":

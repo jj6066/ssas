@@ -4,6 +4,7 @@ import { ArrowRight, Clock3 } from "lucide-react";
 import { api } from "@/api/client";
 import PngExportButton from "@/components/ui/PngExportButton";
 import { cn } from "@/lib/utils";
+import BirdEyeBackgroundSelector from "./BirdEyeBackgroundSelector";
 import SynchronizedHlsPlayer from "./SynchronizedHlsPlayer";
 
 const SEVERITY_ORDER = { critical: 4, high: 3, moderate: 2, low: 1 };
@@ -22,6 +23,25 @@ function timecode(seconds) {
 }
 
 export default function AnalysisOverview({ project, onOpenTab }) {
+  const [showObservation, setShowObservation] = useState(false);
+  const [observation, setObservation] = useState(null);
+  const [observationError, setObservationError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    setObservation(null);
+    setObservationError("");
+    if (!project.projectId) return undefined;
+    api.request(`/api/projects/${project.projectId}/calibration`).then((data) => {
+      if (!active) return;
+      if (data.calibration_id !== project.calibrationId) throw new Error("校正資料已變更，無法顯示此分析的觀察區域");
+      const points = ["lt", "rt", "rb", "lb"].map((key) => data.image_control_points?.[key]);
+      if (!points.every((p) => p && Number.isFinite(p.x) && Number.isFinite(p.y))) throw new Error("缺少觀察區域校正座標");
+      setObservation({ points });
+    }).catch((error) => { if (active) setObservationError(error.message || "無法載入觀察區域"); });
+    return () => { active = false; };
+  }, [project.projectId, project.calibrationId]);
+
   const trendRef = useRef(null);
   const riskRef = useRef(null);
   const [state, setState] = useState({ loading: true, error: "", warning: "", traffic: null, conflicts: null });
@@ -66,15 +86,19 @@ export default function AnalysisOverview({ project, onOpenTab }) {
   const artifactCatalog = project.artifactCatalog || { status: "success", error: "" };
   const aerialEmptyMessage = artifactCatalog.status === "error"
     ? "無法載入播放清單"
-    : "鳥瞰圖尚未發布";
+    : `${project.birdEyeLabel || "鳥瞰圖"}影片尚未發布`;
 
   if (state.loading) return <OverviewState>正在載入分析總覽…</OverviewState>;
   if (state.error) return <OverviewState tone="error">{state.error}</OverviewState>;
 
   return (
+    <>
+      <BirdEyeBackgroundSelector project={project}>
+      <div className="flex shrink-0 items-center gap-3 text-xs"><label className="flex cursor-pointer items-center gap-2"><input type="checkbox" checked={showObservation} onChange={(event) => setShowObservation(event.target.checked)} disabled={!observation} className="accent-primary" />觀察區域</label>{observationError && <span className="text-amber-700">{observationError}</span>}</div>
+      </BirdEyeBackgroundSelector>
     <div className="flex h-[calc(100dvh-110px)] min-h-0 flex-col gap-3 overflow-hidden">
       {state.warning && <div className="shrink-0 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">部分總覽資料無法載入：{state.warning}</div>}
-      <div className="h-[60%] min-h-[390px] shrink-0"><SynchronizedHlsPlayer leftUrl={tracking} rightUrl={aerial} leftTitle="車輛 ID 影片" rightTitle="鳥瞰圖" rightStream="aerial" rightEmptyMessage={aerialEmptyMessage} frameRate={project.fps} selectedId={null} compact /></div>
+      <div className="h-[60%] min-h-[390px] shrink-0"><SynchronizedHlsPlayer leftUrl={tracking} rightUrl={aerial} leftTitle="車輛 ID 影片" rightTitle={`鳥瞰圖 · ${project.birdEyeLabel || "模擬空拍圖"}`} rightStream={project.birdEyeStyle || "aerial"} rightEmptyMessage={aerialEmptyMessage} frameRate={project.fps} sourceWidth={project.width} sourceHeight={project.height} observationRegion={showObservation ? observation : null} selectedId={null} compact /></div>
       <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1.35fr)_minmax(230px,.7fr)_minmax(270px,.78fr)] gap-3">
         <section ref={trendRef} className="flex min-h-0 flex-col rounded-xl border border-border bg-card p-3.5 shadow-soft">
           <div className="flex shrink-0 items-start justify-between gap-3"><div><h3 className="font-display text-base font-bold">全時段交通量趨勢</h3><p className="mt-0.5 text-xs text-muted-foreground">15 分鐘彙整 · 正式計數線</p></div><div className="flex items-center gap-2"><Clock3 className="h-4 w-4 text-accent" /><PngExportButton targetRef={trendRef} filename="analysis-overview-flow" /></div></div>
@@ -91,6 +115,7 @@ export default function AnalysisOverview({ project, onOpenTab }) {
         </section>
       </div>
     </div>
+    </>
   );
 }
 

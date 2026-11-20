@@ -1,0 +1,63 @@
+{
+  "label_status": "pending_user_confirmation",
+  "engine": "easyocr",
+  "versions": {
+    "easyocr": "1.7.2"
+  },
+  "device": "cpu",
+  "threads": 2,
+  "initialization_seconds": 2.052,
+  "samples": 2,
+  "scored_samples": 0,
+  "correct": 0,
+  "false_timestamp": 0,
+  "mean_inference_seconds": 7.516500000000001,
+  "results": [
+    {
+      "image": "minsheng_end.png",
+      "sha256": "db55ffc1a37b90eeda473317ad5813444b5bee1ebadca6233f5b4ed6b40dd43c",
+      "texts": [
+        "2021",
+        "09 -28",
+        "17*1",
+        "hadx",
+        "AI CAM"
+      ],
+      "scores": [
+        0.9286778569221497,
+        0.6499024315169473,
+        0.4524054229259491,
+        0.19289250671863556,
+        0.9245292751796164
+      ],
+      "timestamps": [],
+      "seconds": 7.492,
+      "expected": null,
+      "correct": null,
+      "false_timestamp": null
+    },
+    {
+      "image": "minsheng_start.png",
+      "sha256": "ea511ef406d01755ea3884ddec45d21e3a08355672ac018f7163b76344996f56",
+      "texts": [
+        "2021",
+        "09 -28",
+        "17,00",
+        "J002",
+        "Ai CaM"
+      ],
+      "scores": [
+        0.9977976607850095,
+        0.909444437475741,
+        0.3516646261720266,
+        0.044047944247722626,
+        0.631556775334906
+      ],
+      "timestamps": [],
+      "seconds": 7.541,
+      "expected": null,
+      "correct": null,
+      "false_timestamp": null
+    }
+  ]
+}

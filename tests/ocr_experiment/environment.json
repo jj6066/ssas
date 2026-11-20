@@ -1,0 +1,20 @@
+{
+  "versions": {
+    "rapidocr": "3.10.0",
+    "onnxruntime": "1.32.0",
+    "easyocr": "1.7.2",
+    "torch": "2.13.0",
+    "torchvision": "0.28.0",
+    "opencv-python-headless": "5.0.0.93"
+  },
+  "model_sha256": {
+    "/tmp/ssas-ocr-models/rapidocr/ch_ppocr_mobile_v2.0_cls_mobile.onnx": "e47acedf663230f8863ff1ab0e64dd2d82b838fceb5957146dab185a89d6215c",
+    "/tmp/ssas-ocr-models/rapidocr/PP-OCRv6_det_small.onnx": "090f04abcd9d9a7498bc4ebf677e4cb9bdce1fe4197ddb7e529f1ef44e1ff94f",
+    "/tmp/ssas-ocr-models/rapidocr/PP-OCRv6_rec_small.onnx": "6f327246b50388f3c176ae304bd95767ea6dc0c9ae92153ef8cbe210b3c14884",
+    "/tmp/ssas-ocr-models/easyocr/craft_mlt_25k.pth": "4a5efbfb48b4081100544e75e1e2b57f8de3d84f213004b14b85fd4b3748db17",
+    "/tmp/ssas-ocr-models/easyocr/english_g2.pth": "e2272681d9d67a04e2dff396b6e95077bc19001f8f6d3593c307b9852e1c29e8",
+    "/tmp/ssas-ocr-models/ppocrv5_en_mobile/en_PP-OCRv5_rec_mobile.onnx": "c3461add59bb4323ecba96a492ab75e06dda42467c9e3d0c18db5d1d21924be8",
+    "/tmp/ssas-ocr-models/ppocrv5_en_mobile/ch_ppocr_mobile_v2.0_cls_mobile.onnx": "e47acedf663230f8863ff1ab0e64dd2d82b838fceb5957146dab185a89d6215c",
+    "/tmp/ssas-ocr-models/ppocrv5_en_mobile/ch_PP-OCRv5_det_mobile.onnx": "4d97c44a20d30a81aad087d6a396b08f786c4635742afc391f6621f5c6ae78ae"
+  }
+}

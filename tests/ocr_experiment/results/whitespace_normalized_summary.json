@@ -1,0 +1,208 @@
+{
+  "current": {
+    "scored_samples": 5,
+    "correct": 1,
+    "results": [
+      {
+        "image": "shixian_end.png",
+        "timestamps": [],
+        "correct": false
+      },
+      {
+        "image": "shixian_start.png",
+        "timestamps": [],
+        "correct": false
+      },
+      {
+        "image": "songshan13_end.png",
+        "timestamps": [],
+        "correct": false
+      },
+      {
+        "image": "songshan13_start.png",
+        "timestamps": [
+          "2022-07-29 12:58:08"
+        ],
+        "correct": true
+      },
+      {
+        "image": "user_image.png",
+        "timestamps": [],
+        "correct": false
+      }
+    ]
+  },
+  "rapidocr": {
+    "scored_samples": 5,
+    "correct": 3,
+    "results": [
+      {
+        "image": "shixian_end.png",
+        "timestamps": [
+          "2021-09-28 10:10:00"
+        ],
+        "correct": true
+      },
+      {
+        "image": "shixian_start.png",
+        "timestamps": [
+          "2021-09-28 10:00:00"
+        ],
+        "correct": true
+      },
+      {
+        "image": "songshan13_end.png",
+        "timestamps": [],
+        "correct": false
+      },
+      {
+        "image": "songshan13_start.png",
+        "timestamps": [
+          "2022-07-29 12:58:08"
+        ],
+        "correct": true
+      },
+      {
+        "image": "user_image.png",
+        "timestamps": [],
+        "correct": false
+      }
+    ]
+  },
+  "easyocr": {
+    "scored_samples": 5,
+    "correct": 0,
+    "results": [
+      {
+        "image": "shixian_end.png",
+        "timestamps": [],
+        "correct": false
+      },
+      {
+        "image": "shixian_start.png",
+        "timestamps": [],
+        "correct": false
+      },
+      {
+        "image": "songshan13_end.png",
+        "timestamps": [],
+        "correct": false
+      },
+      {
+        "image": "songshan13_start.png",
+        "timestamps": [],
+        "correct": false
+      },
+      {
+        "image": "user_image.png",
+        "timestamps": [],
+        "correct": false
+      }
+    ]
+  },
+  "ppocrv5_en_mobile": {
+    "scored_samples": 5,
+    "correct": 2,
+    "results": [
+      {
+        "image": "shixian_end.png",
+        "timestamps": [
+          "2021-09-28 10:10:00"
+        ],
+        "correct": true
+      },
+      {
+        "image": "shixian_start.png",
+        "timestamps": [
+          "2021-09-28 10:00:00"
+        ],
+        "correct": true
+      },
+      {
+        "image": "songshan13_end.png",
+        "timestamps": [],
+        "correct": false
+      },
+      {
+        "image": "songshan13_start.png",
+        "timestamps": [],
+        "correct": false
+      },
+      {
+        "image": "user_image.png",
+        "timestamps": [
+          "2021-09-28 17:00:09"
+        ],
+        "correct": false
+      }
+    ]
+  },
+  "current_minsheng": {
+    "scored_samples": 0,
+    "correct": 0,
+    "results": [
+      {
+        "image": "minsheng_end.png",
+        "timestamps": [],
+        "correct": null
+      },
+      {
+        "image": "minsheng_start.png",
+        "timestamps": [],
+        "correct": null
+      }
+    ]
+  },
+  "rapidocr_minsheng": {
+    "scored_samples": 0,
+    "correct": 0,
+    "results": [
+      {
+        "image": "minsheng_end.png",
+        "timestamps": [],
+        "correct": null
+      },
+      {
+        "image": "minsheng_start.png",
+        "timestamps": [],
+        "correct": null
+      }
+    ]
+  },
+  "easyocr_minsheng": {
+    "scored_samples": 0,
+    "correct": 0,
+    "results": [
+      {
+        "image": "minsheng_end.png",
+        "timestamps": [],
+        "correct": null
+      },
+      {
+        "image": "minsheng_start.png",
+        "timestamps": [],
+        "correct": null
+      }
+    ]
+  },
+  "ppocrv5_en_mobile_minsheng": {
+    "scored_samples": 0,
+    "correct": 0,
+    "results": [
+      {
+        "image": "minsheng_end.png",
+        "timestamps": [
+          "2021-09-28 17:10:08"
+        ],
+        "correct": null
+      },
+      {
+        "image": "minsheng_start.png",
+        "timestamps": [
+          "2021-09-28 17:00:00"
+        ],
+        "correct": null
+      }
+    ]
+  }
+}

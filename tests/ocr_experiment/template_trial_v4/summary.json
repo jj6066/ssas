@@ -1,0 +1,72 @@
+{
+  "held_out_images": 28,
+  "excluded_training_images": 2,
+  "template_complete": 0,
+  "ocr_any_complete": 22,
+  "ocr_ambiguous": 2,
+  "synthetic_occlusions": 6,
+  "synthetic_occlusion_false_complete_ocr": 0,
+  "synthetic_occlusion_false_complete_template": 0,
+  "endpoints": [
+    {
+      "source": "songshan13.mp4",
+      "end": "start",
+      "supporting_frames": 4,
+      "monotonic": true,
+      "candidate": "2022-07-29 12:58:09",
+      "frame": 2,
+      "image": "songshan13_start_2.png",
+      "status": "needs_visual_confirmation"
+    },
+    {
+      "source": "songshan13.mp4",
+      "end": "end",
+      "supporting_frames": 1,
+      "monotonic": true,
+      "candidate": "2022-07-29 13:58:06",
+      "frame": 13438,
+      "image": "songshan13_end_13438.png",
+      "status": "needs_visual_confirmation"
+    },
+    {
+      "source": "ShixianRoadSection.mp4",
+      "end": "start",
+      "supporting_frames": 2,
+      "monotonic": true,
+      "candidate": "2021-09-28 10:00:01",
+      "frame": 18,
+      "image": "ShixianRoadSection_start_18.png",
+      "status": "needs_visual_confirmation"
+    },
+    {
+      "source": "ShixianRoadSection.mp4",
+      "end": "end",
+      "supporting_frames": 5,
+      "monotonic": true,
+      "candidate": "2021-09-28 10:10:00",
+      "frame": 10800,
+      "image": "ShixianRoadSection_end_10800.png",
+      "status": "needs_visual_confirmation"
+    },
+    {
+      "source": "MinshengSouthRoad.mp4",
+      "end": "start",
+      "supporting_frames": 3,
+      "monotonic": true,
+      "candidate": "2021-09-28 17:00:00",
+      "frame": 0,
+      "image": "MinshengSouthRoad_start_0.png",
+      "status": "needs_visual_confirmation"
+    },
+    {
+      "source": "MinshengSouthRoad.mp4",
+      "end": "end",
+      "supporting_frames": 5,
+      "monotonic": true,
+      "candidate": "2021-09-28 17:10:00",
+      "frame": 10800,
+      "image": "MinshengSouthRoad_end_10800.png",
+      "status": "needs_visual_confirmation"
+    }
+  ]
+}

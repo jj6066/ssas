@@ -21,7 +21,8 @@ from uuid import UUID, uuid4
 import httpx
 import jwt
 from fastapi import Cookie, Depends, FastAPI, HTTPException, Request, Response, status
-from fastapi.responses import RedirectResponse
+from fastapi.responses import RedirectResponse, JSONResponse
+from fastapi.encoders import jsonable_encoder
 from pydantic import BaseModel, EmailStr, Field
 from psycopg.rows import dict_row
 from psycopg_pool import ConnectionPool
@@ -29,9 +30,8 @@ from psycopg.types.json import Jsonb
 
 from .analysis_jobs import (
     AnalysisNotReadyError,
-    create_project_upload,
+    PhysicalTimeRequiredError,
     enqueue_project_reanalysis,
-    parse_ffprobe,
 )
 from .config import Settings
 from .emailer import MailUnavailable, send_verification_code
@@ -75,7 +75,14 @@ async def same_origin_for_mutations(request: Request, call_next):
                 forwarded_proto=forwarded_proto,
                 public_origin=settings.public_origin,
             ):
+                if request.url.path == "/api/system/resources" or re.fullmatch(r"/api/sites/[^/]+/video-time-settings",request.url.path):
+                    return JSONResponse(status_code=403,content={"detail":"不允許跨來源修改系統設定"})
                 return Response("Cross-origin request rejected", status_code=403)
+    if request.url.path == "/api/system/resources" or re.fullmatch(r"/api/sites/[^/]+/video-time-settings",request.url.path):
+        try:
+            return await call_next(request)
+        except Exception:
+            return JSONResponse(status_code=500,content={"detail":"系統工作與資源服務暫時無法使用"})
     return await call_next(request)
 
 
@@ -96,12 +103,6 @@ class ResendRequest(BaseModel):
 class LoginRequest(BaseModel):
     email: EmailStr
     password: str = Field(min_length=1, max_length=128)
-
-
-class ChatRequest(BaseModel):
-    message: str
-    session_id: str | None = None
-    page_path: str | None = None
 
 
 class SiteCreateRequest(BaseModel):
@@ -276,6 +277,7 @@ def public_user(row: dict) -> dict:
         "email": row["email"],
         "full_name": row.get("display_name"),
         "role": "user",
+        "is_system_admin": bool(row.get("is_system_admin", False)),
         "status": row["status"],
     }
 
@@ -293,7 +295,7 @@ def current_user(ssas_session: Annotated[str | None, Cookie()] = None) -> dict:
     with pool.connection() as conn, conn.cursor() as cur:
         cur.execute(
             """
-            SELECT u.id, u.email, u.display_name, u.status
+            SELECT u.id, u.email, u.display_name, u.status, u.is_system_admin
             FROM iam.auth_session s
             JOIN iam.app_user u ON u.id = s.user_id
             WHERE s.jti = %s AND s.user_id = %s AND s.revoked_at IS NULL
@@ -320,82 +322,6 @@ def maps_config(user: Annotated[dict, Depends(current_user)]) -> dict:
     if not settings.google_maps_api_key:
         raise HTTPException(status_code=503, detail="Google Maps API key 尚未設定")
     return {"api_key": settings.google_maps_api_key}
-
-
-@app.post("/api/chat")
-async def chat(
-    payload: ChatRequest,
-    user: Annotated[dict, Depends(current_user)],
-) -> dict:
-    message = payload.message.strip()
-    if not message:
-        raise HTTPException(status_code=422, detail="請輸入問題")
-
-    browser_session = (payload.session_id or str(uuid4())).strip()
-    gateway_user = f"ssas-{user['id']}-{browser_session}"
-    upstream_payload = {
-        "model": settings.chat_backend_model,
-        "user": gateway_user,
-        "stream": False,
-        "messages": [{"role": "user", "content": message}],
-    }
-    headers = (
-        {"Authorization": f"Bearer {settings.chat_backend_token}"}
-        if settings.chat_backend_token
-        else {}
-    )
-
-    try:
-        async with httpx.AsyncClient(timeout=settings.chat_backend_timeout_seconds) as client:
-            upstream = await client.post(
-                settings.chat_backend_url,
-                json=upstream_payload,
-                headers=headers,
-            )
-            upstream.raise_for_status()
-    except httpx.ConnectError as exc:
-        raise HTTPException(status_code=503, detail="AI 服務正在啟動中，請稍後再試") from exc
-    except httpx.TimeoutException as exc:
-        raise HTTPException(status_code=504, detail="AI 回覆逾時，請稍後再試") from exc
-    except httpx.HTTPStatusError as exc:
-        raise HTTPException(status_code=502, detail="AI 服務暫時無法完成請求") from exc
-
-    content_type = upstream.headers.get("content-type", "")
-    if "application/json" in content_type:
-        try:
-            result = upstream.json()
-        except ValueError as exc:
-            raise HTTPException(status_code=502, detail="OpenClaw 回覆格式無效") from exc
-        if isinstance(result, dict) and result.get("ok") is False:
-            raise HTTPException(status_code=502, detail=str(result.get("error") or "AI 服務回覆錯誤"))
-        choices = result.get("choices") if isinstance(result, dict) else None
-        first_choice = choices[0] if isinstance(choices, list) and choices else None
-        assistant_message = (
-            first_choice.get("message") if isinstance(first_choice, dict) else None
-        )
-        answer = (
-            assistant_message.get("content")
-            if isinstance(assistant_message, dict)
-            else None
-        )
-        if isinstance(answer, list):
-            answer = "".join(
-                item.get("text", "")
-                for item in answer
-                if isinstance(item, dict) and item.get("type") == "text"
-            )
-    else:
-        answer = upstream.text
-
-    if not isinstance(answer, str) or not answer.strip():
-        raise HTTPException(status_code=502, detail="AI 服務沒有傳回可顯示的內容")
-
-    return {
-        "ok": True,
-        "answer": answer.strip(),
-        "reply": answer.strip(),
-        "session_id": browser_session,
-    }
 
 
 @app.get("/api/auth/providers")
@@ -526,7 +452,7 @@ def login(payload: LoginRequest, request: Request, response: Response) -> dict:
             raise HTTPException(status_code=429, detail="登入失敗次數過多，請稍後再試")
 
         cur.execute(
-            "SELECT id, email, password_hash, display_name, status FROM iam.app_user WHERE lower(email) = %s FOR UPDATE",
+            "SELECT id, email, password_hash, display_name, status, is_system_admin FROM iam.app_user WHERE lower(email) = %s FOR UPDATE",
             (email,),
         )
         user = cur.fetchone()
@@ -630,7 +556,8 @@ SITE_SUMMARY_SQL = """
     LEFT JOIN LATERAL (
         SELECT count(*)::bigint AS trajectory_count
         FROM tracking.normalized_track track
-        JOIN core.processing_run run ON run.id = track.run_id AND run.status = 'approved'
+        JOIN core.processing_run run
+          ON run.id = track.run_id AND run.status IN ('approved', 'qa_required')
         JOIN core.project project ON project.id = run.project_id
         WHERE project.site_id = s.id
     ) tracks ON true
@@ -888,13 +815,15 @@ def start_project_analysis(project_id: UUID, user: Annotated[dict, Depends(curre
                 cur, project_id=project_id, created_by=user["id"],
                 calibration_etag=calibration["etag"], calibration_snapshot=snapshot,
             )
+        except PhysicalTimeRequiredError as exc:
+            raise problem("physical_time_required", str(exc), fields={"physical_time_status": exc.state}) from exc
         except AnalysisNotReadyError as exc:
             raise HTTPException(status_code=409, detail=str(exc)) from exc
         return {"project_id": queued.project_id, "run_id": queued.run_id,
                 "analysis_job_id": queued.job_id, "status": "queued"}
 
 
-@app.put("/api/sites/{site_id}/project-video", status_code=status.HTTP_201_CREATED)
+@app.put("/api/sites/{site_id}/project-video", status_code=status.HTTP_202_ACCEPTED)
 @app.put("/api/sites/{site_id}/calibration/reference-video", status_code=status.HTTP_201_CREATED)
 async def upload_calibration_reference_video(
     site_id: UUID,
@@ -905,10 +834,14 @@ async def upload_calibration_reference_video(
     is_project_video = request.url.path.endswith("/project-video")
     safe_name = re.sub(r"[^A-Za-z0-9._-]+", "_", Path(filename).name).strip("._") or "reference-video.mp4"
     extension = Path(safe_name).suffix.lower()
-    if extension not in {".mp4", ".mov", ".m4v", ".webm", ".avi", ".mkv"}:
+    if extension not in {".mp4", ".mov", ".m4v", ".webm", ".avi", ".mkv", ".3gp"}:
+        if is_project_video:
+            raise problem("unsupported_video_format", "只允許上傳影片檔案", 415)
         raise HTTPException(status_code=415, detail="只允許上傳影片檔案")
     content_type = request.headers.get("content-type", "application/octet-stream").split(";", 1)[0]
     if content_type != "application/octet-stream" and not content_type.startswith("video/"):
+        if is_project_video:
+            raise problem("unsupported_video_format", "檔案類型不是影片", 415)
         raise HTTPException(status_code=415, detail="檔案類型不是影片")
 
     with pool.connection() as conn, conn.cursor() as cur:
@@ -918,8 +851,10 @@ async def upload_calibration_reference_video(
         cur.execute("SELECT config_key, config_value #>> '{}' AS value FROM public._systeminfo WHERE config_key IN ('root_path', 'trans_directory')")
         system_config = {row["config_key"]: row["value"] for row in cur.fetchall()}
 
-    root_path = Path(system_config.get("root_path") or "/home/eric/data").resolve()
-    relative_directory = (Path(system_config.get("trans_directory") or "trans") / site["casename"] /
+    if not system_config.get("root_path") or not system_config.get("trans_directory"):
+        raise HTTPException(status_code=500, detail="影片儲存路徑尚未設定")
+    root_path = Path(system_config["root_path"]).resolve()
+    relative_directory = (Path(system_config["trans_directory"]) / site["casename"] /
                           (Path("projects/uploads") if is_project_video else Path("calibration/reference-video")))
     destination_directory = (root_path / relative_directory).resolve()
     if root_path not in destination_directory.parents:
@@ -932,6 +867,7 @@ async def upload_calibration_reference_video(
     thumbnail = destination_directory / f"{thumbnail_id}-frame-000000.jpg"
     digest = hashlib.sha256()
     size_bytes = 0
+    committed = False
     try:
         with temporary.open("wb") as output:
             async for chunk in request.stream():
@@ -940,27 +876,49 @@ async def upload_calibration_reference_video(
                     digest.update(chunk)
                     output.write(chunk)
         if size_bytes == 0:
+            if is_project_video:
+                raise problem("empty_video", "影片檔案是空的", 400)
             raise HTTPException(status_code=400, detail="影片檔案是空的")
+        if is_project_video:
+            raw_size = request.headers.get("x-upload-size")
+            if raw_size is None:
+                raise problem("upload_size_required", "請提供原始檔案大小 X-Upload-Size", 422)
+            try:
+                expected_size = int(raw_size)
+                if expected_size <= 0:
+                    raise ValueError()
+            except ValueError:
+                raise problem("invalid_upload_size", "原始檔案大小必須是正整數", 422)
+            if expected_size != size_bytes:
+                raise problem("upload_size_mismatch", "收到的檔案大小與原始檔案不一致", 400)
+            expected_digest = request.headers.get("x-upload-sha256")
+            if expected_digest is not None:
+                if not re.fullmatch(r"[0-9a-fA-F]{64}", expected_digest):
+                    raise problem("invalid_upload_checksum", "SHA-256 格式無效", 422)
+                if not hmac.compare_digest(expected_digest.lower(), digest.hexdigest()):
+                    raise problem("upload_checksum_mismatch", "收到的檔案 SHA-256 與原始檔案不一致", 400)
         os.replace(temporary, destination)
         relative_path = str(destination.relative_to(root_path))
         stored_mime_type = content_type
         if stored_mime_type == "application/octet-stream":
             stored_mime_type = mimetypes.guess_type(safe_name)[0] or "video/mp4"
-        video_metadata = None
         if is_project_video:
-            probe = await asyncio.create_subprocess_exec(
-                "ffprobe", "-v", "error", "-select_streams", "v:0",
-                "-show_streams", "-show_format", "-of", "json", str(destination),
-                stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE,
-            )
-            probe_stdout, probe_stderr = await probe.communicate()
-            if probe.returncode != 0:
-                detail = probe_stderr.decode("utf-8", "replace")[-1000:].strip()
-                raise HTTPException(status_code=422, detail=detail or "FFprobe 無法讀取上傳影片")
-            try:
-                video_metadata = parse_ffprobe(json.loads(probe_stdout))
-            except (json.JSONDecodeError, ValueError) as exc:
-                raise HTTPException(status_code=422, detail=str(exc)) from exc
+            with pool.connection() as conn, conn.transaction(), conn.cursor() as cur:
+                cur.execute("""
+                    INSERT INTO storage.artifact (
+                        id,site_id,artifact_type,stage,storage_backend,relative_path,
+                        checksum_sha256,size_bytes,mime_type,access_level,retention_class,metadata,created_by)
+                    VALUES (%s,%s,'project_source_video','project_upload','local',%s,%s,%s,%s,
+                            'workspace','source',%s,%s)
+                    """, (artifact_id,site_id,relative_path,digest.hexdigest(),size_bytes,stored_mime_type,
+                          Jsonb({"original_filename": filename,"purpose":"project_analysis"}),user["id"]))
+                intake = create_intake(cur,site_id=site_id,artifact_id=artifact_id,user_id=user["id"],
+                    metadata={"expected_size":expected_size,"client_checksum_verified":expected_digest is not None})
+                result = upload_view(cur,intake)
+                _audit_site(cur,request,user["id"],site["workspace_id"],"video.intake_received",
+                            site_id,{"upload_id":str(intake["id"]),"artifact_id":str(artifact_id)})
+            committed = True
+            return JSONResponse(status_code=202, content=jsonable_encoder(result))
         thumbnail_error = None
         process = await asyncio.create_subprocess_exec(
             "ffmpeg", "-y", "-loglevel", "error", "-ss", "0.04", "-i", str(destination),
@@ -982,10 +940,9 @@ async def upload_calibration_reference_video(
                           %s, %s, %s, 'workspace', 'source', %s, %s)
                 """,
                 (artifact_id, site_id,
-                 "project_source_video" if is_project_video else "calibration_reference_video",
-                 "project_upload" if is_project_video else "calibration",
+                 "calibration_reference_video", "calibration",
                  relative_path, digest.hexdigest(), size_bytes, stored_mime_type,
-                 Jsonb({"original_filename": filename, "purpose": "project_analysis" if is_project_video else "frame_zero_control_points"}), user["id"]),
+                 Jsonb({"original_filename": filename, "purpose": "frame_zero_control_points"}), user["id"]),
             )
             if thumbnail_error is None:
                 thumbnail_bytes = thumbnail.read_bytes()
@@ -998,68 +955,22 @@ async def upload_calibration_reference_video(
                     ) VALUES (%s, %s, 'video_thumbnail', %s, 'local', %s, %s, %s,
                               'image/jpeg', 'workspace', 'derived', %s, %s)
                     """,
-                    (thumbnail_id, site_id, "project_upload" if is_project_video else "calibration",
+                    (thumbnail_id, site_id, "calibration",
                      str(thumbnail.relative_to(root_path)), hashlib.sha256(thumbnail_bytes).hexdigest(), len(thumbnail_bytes),
                      Jsonb({"source_artifact_id": str(artifact_id), "frame_number": 0}), user["id"]),
                 )
-            project = None
-            if is_project_video:
-                assert video_metadata is not None
-                try:
-                    project = create_project_upload(
-                        cur,
-                        site_id=site_id,
-                        video_artifact_id=artifact_id,
-                        original_filename=filename,
-                        checksum_sha256=digest.hexdigest(),
-                        size_bytes=size_bytes,
-                        mime_type=stored_mime_type,
-                        video=video_metadata,
-                        created_by=user["id"],
-                    )
-                except AnalysisNotReadyError as exc:
-                    raise HTTPException(status_code=409, detail=str(exc)) from exc
-                cur.execute(
-                    """
-                    UPDATE storage.artifact
-                    SET project_id=%s,
-                        metadata=metadata || %s
-                    WHERE id = ANY(%s)
-                    """,
-                    (
-                        project.project_id,
-                        Jsonb({
-                            "project_id": str(project.project_id),
-                            "calibration_id": str(project.calibration_id),
-                        }),
-                        [artifact_id] + ([thumbnail_id] if thumbnail_error is None else []),
-                    ),
-                )
             _audit_site(cur, request, user["id"], site["workspace_id"],
-                        "project.video_uploaded" if is_project_video else "calibration.reference_video_uploaded", site_id,
-                        {"artifact_id": str(artifact_id), "size_bytes": size_bytes} | (
-                            {
-                                "project_id": str(project.project_id),
-                                "calibration_id": str(project.calibration_id),
-                            } if project else {}
-                        ))
+                        "calibration.reference_video_uploaded", site_id,
+                        {"artifact_id": str(artifact_id), "size_bytes": size_bytes})
         response = {"artifact_id": artifact_id, "filename": safe_name, "relative_path": relative_path,
                     "size_bytes": size_bytes, "checksum_sha256": digest.hexdigest(),
                     "thumbnail_artifact_id": thumbnail_id if thumbnail_error is None else None,
                     "thumbnail_error": thumbnail_error}
-        if project:
-            response.update({
-                "project_id": project.project_id,
-                "video_asset_id": project.video_asset_id,
-                "calibration_id": project.calibration_id,
-                "calibration_etag": str(project.calibration_etag),
-                "calibration_status": project.calibration_status,
-                "run_id": None,
-                "analysis_job_id": None,
-                "analysis_status": "calibration_required",
-            })
+        committed = True
         return response
-    except Exception:
+    except BaseException:
+        if committed:
+            raise
         temporary.unlink(missing_ok=True)
         if destination.exists():
             destination.unlink(missing_ok=True)
@@ -1073,7 +984,7 @@ def list_project_videos(site_id: UUID, user: Annotated[dict, Depends(current_use
         _site_row(cur, user["id"], site_id)
         cur.execute(
             """
-            SELECT video.id AS artifact_id,asset.project_id,
+            SELECT video.id AS artifact_id,asset.project_id,asset.id AS video_id,
                    project.calibration_id,project.analysis_stale,
                    calibration.status AS calibration_status,
                    calibration.etag AS calibration_etag,
@@ -1094,7 +1005,12 @@ def list_project_videos(site_id: UUID, user: Annotated[dict, Depends(current_use
             """,
             (site_id,),
     )
-        return cur.fetchall()
+        rows = cur.fetchall()
+        cur.execute("SELECT timezone FROM core.site WHERE id=%s", (site_id,))
+        timezone_name = cur.fetchone()["timezone"]
+        for row in rows:
+            row["physical_time"] = time_status(cur,row["video_id"],timezone_name)
+        return rows
 
 
 @app.get("/api/sites/{site_id}/project-results/{video_artifact_id}")
@@ -1231,6 +1147,7 @@ def get_project_result(
         return {
             "site": {"id": site["id"], "name": site["name"]},
             "project": project,
+            "physical_time": time_status(cur,project["video_asset_id"],site["timezone"]),
             "run": run,
             "analysis_job": analysis_job,
             "pending_run": pending_run,
@@ -1959,7 +1876,7 @@ async def oauth_callback(provider: str, request: Request, code: str, state: str)
     with pool.connection() as conn, conn.transaction(), conn.cursor() as cur:
         cur.execute(
             """
-            SELECT u.id, u.email, u.display_name, u.status
+            SELECT u.id, u.email, u.display_name, u.status, u.is_system_admin
             FROM iam.external_identity e JOIN iam.app_user u ON u.id = e.user_id
             WHERE e.provider = %s AND e.provider_user_id = %s
             FOR UPDATE OF u
@@ -2017,3 +1934,29 @@ register_project_calibration_routes(app, pool, current_user, _audit_site)
 register_conflict_routes(app, pool, current_user, _authorized_run)
 register_surrogate_routes(app, pool, current_user, _authorized_run)
 register_run_artifact_routes(app, pool, current_user, _authorized_run)
+
+from .video_intake import register_video_intake_routes, problem, upload_view, time_status
+register_video_intake_routes(app, pool, current_user, _site_row)
+
+from .system_resources import register_system_resources_routes
+register_system_resources_routes(app,pool,current_user)
+
+from .site_video_time_settings import create_intake, register_site_video_time_settings
+register_site_video_time_settings(app,pool,current_user,_site_row)
+
+
+from fastapi.exceptions import RequestValidationError
+from fastapi.exception_handlers import request_validation_exception_handler
+
+
+@app.exception_handler(RequestValidationError)
+async def physical_time_request_validation(request, exc):
+    if re.fullmatch(r"/api/sites/[^/]+/video-time-settings",request.url.path):
+        return JSONResponse(status_code=422,content={"detail":"輸入格式錯誤：site_id 須為 UUID，auto_recognize_time 須為布林值且不可含額外欄位"})
+    if request.url.path == "/api/system/resources":
+        return JSONResponse(status_code=422,content={"detail":"輸入格式錯誤：並行上限須為正整數，時間取得方式須為允許值，且不可含額外欄位"})
+    if request.method == "PUT" and re.fullmatch(r"/api/videos/[^/]+/physical-time", request.url.path):
+        fields = {".".join(str(part) for part in error["loc"]): error["type"] for error in exc.errors()}
+        return JSONResponse(status_code=422, content={"detail": {
+            "code":"invalid_physical_time","message":"物理時間輸入格式無效","fields":fields}})
+    return await request_validation_exception_handler(request, exc)

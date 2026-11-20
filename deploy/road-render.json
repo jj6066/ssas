@@ -1,0 +1,11 @@
+{
+  "model_path": "../aerialdata/models/sam3",
+  "device": "cuda",
+  "prompts": {
+    "road": ["road"],
+    "markings": ["road markings"],
+    "islands": ["traffic island", "sidewalk"],
+    "occluders": ["vehicle", "pole", "traffic sign", "tree"]
+  },
+  "surface_fill_prompts": ["vehicle", "pole", "traffic sign"]
+}

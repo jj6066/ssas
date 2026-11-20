@@ -93,7 +93,7 @@ function useHls(videoRef, url, onError) {
   }, [onError, url, videoRef]);
 }
 
-export default function SynchronizedHlsPlayer({ leftUrl, rightUrl, leftTitle = "車輛 ID 影片", rightTitle = "同步影片", rightStream = "secondary", rightEmptyMessage = "", compact = false, highlight = null, highlights = null, sourceWidth = 1920, sourceHeight = 1080, frameRate = 30, events = [], selectedId, onSelectEvent = () => {}, seekToSeconds = null, onTimeChange = () => {}, onExpandedChange = () => {} }) {
+export default function SynchronizedHlsPlayer({ leftUrl, rightUrl, leftTitle = "車輛 ID 影片", rightTitle = "同步影片", rightStream = "secondary", rightEmptyMessage = "", compact = false, observationRegion = null, highlight = null, highlights = null, sourceWidth = 1920, sourceHeight = 1080, frameRate = 30, events = [], selectedId, onSelectEvent = () => {}, seekToSeconds = null, onTimeChange = () => {}, onExpandedChange = () => {} }) {
   const playerRef = useRef(null);
   const leftVideoRef = useRef(null);
   const rightVideoRef = useRef(null);
@@ -226,7 +226,17 @@ export default function SynchronizedHlsPlayer({ leftUrl, rightUrl, leftTitle = "
     if (!left || syncingRef.current) return;
     setCurrentTime(left.currentTime);
     onTimeChange(left.currentTime);
-    if (right && Math.abs(right.currentTime - left.currentTime) > 0.18) right.currentTime = left.currentTime;
+    if (right?.readyState >= 1 && Math.abs(right.currentTime - left.currentTime) > 0.18) right.currentTime = left.currentTime;
+  };
+
+  const synchronizeRightSource = () => {
+    const left = leftVideoRef.current;
+    const right = rightVideoRef.current;
+    if (!left || !right || right.readyState < 1) return;
+    right.currentTime = left.currentTime;
+    right.playbackRate = left.playbackRate;
+    if (!left.paused && !left.ended) right.play().catch(() => setRightError("影片無法播放，請重新按播放"));
+    else right.pause();
   };
 
   const handleDuration = () => {
@@ -270,6 +280,7 @@ export default function SynchronizedHlsPlayer({ leftUrl, rightUrl, leftTitle = "
       <div className={cn("grid gap-px bg-border", (compact || fullscreenPane) && "min-h-0 flex-1", hasRightPane && !expandedPane && !fullscreenPane && "grid-rows-2 lg:grid-cols-2 lg:grid-rows-1")}>
         <StreamPane ref={leftPaneRef} title={leftTitle} stream="tracking" compact={compact} multiple={hasRightPane} expanded={expandedPane === "left"} fullscreen={fullscreenPane === "left"} hidden={expandedPane === "right" || fullscreenPane === "right"} onExpand={() => toggleExpanded("left")} onFullscreen={() => toggleFullscreen("left")} error={errors.left}>
           <video ref={leftVideoRef} playsInline preload="metadata" className="h-full w-full bg-black object-contain" onTimeUpdate={handleTimeUpdate} onDurationChange={handleDuration} onLoadedMetadata={handleDuration} onEnded={() => setPlaying(false)} />
+          {observationRegion && <ObservationOverlay width={sourceWidth} height={sourceHeight} points={observationRegion.points} />}
           {visibleHighlights.length > 0 && <svg viewBox={`0 0 ${sourceWidth} ${sourceHeight}`} preserveAspectRatio="xMidYMid meet" className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden="true">
             {visibleHighlights.map((item, index) => {
               const color = item.color || (index === 0 ? "#22d3ee" : "#fbbf24");
@@ -284,7 +295,7 @@ export default function SynchronizedHlsPlayer({ leftUrl, rightUrl, leftTitle = "
           </svg>}
         </StreamPane>
         {hasRightPane && <StreamPane ref={rightPaneRef} title={rightTitle} stream={rightStream} compact={compact} multiple expanded={expandedPane === "right"} fullscreen={fullscreenPane === "right"} hidden={expandedPane === "left" || fullscreenPane === "left"} onExpand={() => toggleExpanded("right")} onFullscreen={() => toggleFullscreen("right")} error={errors.right} emptyMessage={hasRightUrl ? "" : rightEmptyMessage}>
-          {hasRightUrl && <video ref={rightVideoRef} playsInline muted preload="metadata" className="h-full w-full bg-black object-contain" />}
+          {hasRightUrl && <video ref={rightVideoRef} onLoadedMetadata={synchronizeRightSource} playsInline muted preload="metadata" className={cn("h-full w-full object-contain", ["aerial", "sumo"].includes(rightStream) ? "bg-[#E8EEF3]" : "bg-black")} />}
         </StreamPane>}
       </div>
 
@@ -329,7 +340,7 @@ const StreamPane = React.forwardRef(function StreamPane({ title, stream, compact
           <button type="button" onClick={onFullscreen} className="rounded-md p-1.5 text-white/65 hover:bg-white/10 hover:text-white" aria-label={`${title}${fullscreen ? "退出全螢幕" : "全螢幕"}`} title={fullscreen ? "退出全螢幕" : "瀏覽器全螢幕"}>{fullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}</button>
         </div>
       </div>
-      <div className={cn("ssas-stream-video relative overflow-hidden bg-black", fullscreen ? "min-h-0 flex-1" : expanded ? "h-[clamp(320px,calc(100dvh-22rem),620px)]" : compact ? "min-h-0 flex-1" : "h-[clamp(300px,48vh,520px)]")}>
+      <div className={cn("ssas-stream-video relative overflow-hidden", ["aerial", "sumo"].includes(stream) ? "bg-[#E8EEF3]" : "bg-black", fullscreen ? "min-h-0 flex-1" : expanded ? "h-[clamp(320px,calc(100dvh-22rem),620px)]" : compact ? "min-h-0 flex-1" : "h-[clamp(300px,48vh,520px)]")}>
         {children}
         {emptyMessage && !error && <div className="absolute inset-0 flex items-center justify-center bg-slate-950 px-6 text-center text-sm text-slate-300">{emptyMessage}</div>}
         {error && <div className="absolute inset-0 flex items-center justify-center bg-slate-950/85 px-6 text-center text-sm text-red-200">{error}</div>}
@@ -340,4 +351,11 @@ const StreamPane = React.forwardRef(function StreamPane({ title, stream, compact
 
 function Control({ label, onClick, children, primary, disabled, compact = false }) {
   return <button type="button" onClick={onClick} disabled={disabled} aria-label={label} title={label} className={cn("inline-flex items-center justify-center gap-0.5 rounded-lg border transition-colors disabled:cursor-not-allowed disabled:opacity-35", compact ? "h-8 min-w-8 px-1.5" : "h-9 min-w-9 px-2", primary ? "border-primary bg-primary text-primary-foreground hover:bg-primary/90" : "border-border bg-card text-foreground hover:bg-muted")}>{children}</button>;
+}
+
+function ObservationOverlay({ width, height, points }) {
+  if (!(width > 0 && height > 0)) return null;
+  return <svg viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="xMidYMid meet" className="pointer-events-none absolute inset-0 h-full w-full" role="img" aria-label="觀察區域">
+    <polygon points={points.map(({ x, y }) => `${x},${y}`).join(" ")} fill="#38bdf8" fillOpacity="0.15" stroke="#38bdf8" strokeOpacity="0.85" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+  </svg>;
 }

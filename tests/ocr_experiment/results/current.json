@@ -1,0 +1,73 @@
+{
+  "engine": "current",
+  "versions": {},
+  "device": "cpu",
+  "threads": 2,
+  "initialization_seconds": 0.147,
+  "samples": 5,
+  "correct": 1,
+  "false_timestamp": 0,
+  "mean_inference_seconds": 1.7366,
+  "results": [
+    {
+      "image": "shixian_end.png",
+      "sha256": "3050a6ec2dd7ed93fcf86e11f24d715cc0a610af57247bc3a43d2ede416ae25a",
+      "texts": [],
+      "scores": [],
+      "timestamps": [],
+      "seconds": 1.764,
+      "expected": "2021-09-28 10:10:00",
+      "correct": false,
+      "false_timestamp": false
+    },
+    {
+      "image": "shixian_start.png",
+      "sha256": "40ed5748bfb93ad10d7d920b78afa8984a402579439069cc232f51800960cd45",
+      "texts": [],
+      "scores": [],
+      "timestamps": [],
+      "seconds": 2.209,
+      "expected": "2021-09-28 10:00:00",
+      "correct": false,
+      "false_timestamp": false
+    },
+    {
+      "image": "songshan13_end.png",
+      "sha256": "dce4715104350e3b4605e74127c4f76546f7c871a0faf202c1f5c3fa080ec6a0",
+      "texts": [],
+      "scores": [],
+      "timestamps": [],
+      "seconds": 1.258,
+      "expected": "2022-07-29 13:58:07",
+      "correct": false,
+      "false_timestamp": false
+    },
+    {
+      "image": "songshan13_start.png",
+      "sha256": "b7c78b07fb54cb2e8a1794b33f423c4ff9c3de46545bf493a974fe281901f92b",
+      "texts": [
+        "2022-07-29 12:58:08"
+      ],
+      "scores": [],
+      "timestamps": [
+        "2022-07-29 12:58:08"
+      ],
+      "seconds": 2.393,
+      "expected": "2022-07-29 12:58:08",
+      "correct": true,
+      "false_timestamp": false
+    },
+    {
+      "image": "user_image.png",
+      "sha256": "69e7151c32b3500ea83048b60db1b48676cd9cf4a8869cf8094ae2e346c46b51",
+      "texts": [],
+      "scores": [],
+      "timestamps": [],
+      "seconds": 1.059,
+      "expected": "2021-09-28 17:00:00",
+      "correct": false,
+      "false_timestamp": false
+    }
+  ],
+  "label_status": "pending_user_confirmation"
+}

@@ -6,6 +6,7 @@
 /.codex/
 /tmp/
 **/__pycache__/
+/aerialdata/models/sam3/
 *.py[cod]
 
 # Logs

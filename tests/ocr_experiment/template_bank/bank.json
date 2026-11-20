@@ -1,0 +1,366 @@
+{
+  "sources": [
+    {
+      "image": "tests/ocr_experiment/fixtures/shixian_start.png",
+      "sha256": "40ed5748bfb93ad10d7d920b78afa8984a402579439069cc232f51800960cd45",
+      "accepted": true
+    },
+    {
+      "image": "tests/ocr_experiment/fixtures/songshan13_start.png",
+      "sha256": "b7c78b07fb54cb2e8a1794b33f423c4ff9c3de46545bf493a974fe281901f92b",
+      "accepted": true
+    },
+    {
+      "image": "tests/ocr_experiment/fixtures/user_image.png",
+      "sha256": "69e7151c32b3500ea83048b60db1b48676cd9cf4a8869cf8094ae2e346c46b51",
+      "accepted": false
+    }
+  ],
+  "templates": [
+    {
+      "digit": "2",
+      "path": "shixian_start_000_2.png",
+      "source": "tests/ocr_experiment/fixtures/shixian_start.png",
+      "box": [
+        1456,
+        59,
+        24,
+        43
+      ],
+      "ocr_score": 0.99937
+    },
+    {
+      "digit": "0",
+      "path": "shixian_start_001_0.png",
+      "source": "tests/ocr_experiment/fixtures/shixian_start.png",
+      "box": [
+        1479,
+        59,
+        24,
+        43
+      ],
+      "ocr_score": 0.99931
+    },
+    {
+      "digit": "2",
+      "path": "shixian_start_002_2.png",
+      "source": "tests/ocr_experiment/fixtures/shixian_start.png",
+      "box": [
+        1505,
+        59,
+        24,
+        43
+      ],
+      "ocr_score": 0.99925
+    },
+    {
+      "digit": "1",
+      "path": "shixian_start_003_1.png",
+      "source": "tests/ocr_experiment/fixtures/shixian_start.png",
+      "box": [
+        1528,
+        59,
+        24,
+        43
+      ],
+      "ocr_score": 0.99934
+    },
+    {
+      "digit": "0",
+      "path": "shixian_start_004_0.png",
+      "source": "tests/ocr_experiment/fixtures/shixian_start.png",
+      "box": [
+        1577,
+        59,
+        23,
+        43
+      ],
+      "ocr_score": 0.99162
+    },
+    {
+      "digit": "9",
+      "path": "shixian_start_005_9.png",
+      "source": "tests/ocr_experiment/fixtures/shixian_start.png",
+      "box": [
+        1599,
+        59,
+        24,
+        43
+      ],
+      "ocr_score": 0.99989
+    },
+    {
+      "digit": "2",
+      "path": "shixian_start_006_2.png",
+      "source": "tests/ocr_experiment/fixtures/shixian_start.png",
+      "box": [
+        1648,
+        59,
+        24,
+        43
+      ],
+      "ocr_score": 0.99903
+    },
+    {
+      "digit": "8",
+      "path": "shixian_start_007_8.png",
+      "source": "tests/ocr_experiment/fixtures/shixian_start.png",
+      "box": [
+        1675,
+        59,
+        25,
+        43
+      ],
+      "ocr_score": 0.99889
+    },
+    {
+      "digit": "1",
+      "path": "shixian_start_008_1.png",
+      "source": "tests/ocr_experiment/fixtures/shixian_start.png",
+      "box": [
+        1717,
+        59,
+        26,
+        43
+      ],
+      "ocr_score": 0.97069
+    },
+    {
+      "digit": "0",
+      "path": "shixian_start_009_0.png",
+      "source": "tests/ocr_experiment/fixtures/shixian_start.png",
+      "box": [
+        1745,
+        59,
+        26,
+        43
+      ],
+      "ocr_score": 0.9988
+    },
+    {
+      "digit": "0",
+      "path": "shixian_start_010_0.png",
+      "source": "tests/ocr_experiment/fixtures/shixian_start.png",
+      "box": [
+        1796,
+        59,
+        22,
+        43
+      ],
+      "ocr_score": 0.74858
+    },
+    {
+      "digit": "0",
+      "path": "shixian_start_011_0.png",
+      "source": "tests/ocr_experiment/fixtures/shixian_start.png",
+      "box": [
+        1817,
+        59,
+        25,
+        43
+      ],
+      "ocr_score": 0.99566
+    },
+    {
+      "digit": "0",
+      "path": "shixian_start_012_0.png",
+      "source": "tests/ocr_experiment/fixtures/shixian_start.png",
+      "box": [
+        1867,
+        59,
+        24,
+        43
+      ],
+      "ocr_score": 0.98303
+    },
+    {
+      "digit": "0",
+      "path": "shixian_start_013_0.png",
+      "source": "tests/ocr_experiment/fixtures/shixian_start.png",
+      "box": [
+        1894,
+        59,
+        24,
+        43
+      ],
+      "ocr_score": 0.98659
+    },
+    {
+      "digit": "2",
+      "path": "songshan13_start_014_2.png",
+      "source": "tests/ocr_experiment/fixtures/songshan13_start.png",
+      "box": [
+        27,
+        6,
+        16,
+        31
+      ],
+      "ocr_score": 0.99999
+    },
+    {
+      "digit": "0",
+      "path": "songshan13_start_015_0.png",
+      "source": "tests/ocr_experiment/fixtures/songshan13_start.png",
+      "box": [
+        42,
+        6,
+        17,
+        31
+      ],
+      "ocr_score": 0.99997
+    },
+    {
+      "digit": "2",
+      "path": "songshan13_start_016_2.png",
+      "source": "tests/ocr_experiment/fixtures/songshan13_start.png",
+      "box": [
+        58,
+        6,
+        16,
+        31
+      ],
+      "ocr_score": 1.0
+    },
+    {
+      "digit": "2",
+      "path": "songshan13_start_017_2.png",
+      "source": "tests/ocr_experiment/fixtures/songshan13_start.png",
+      "box": [
+        73,
+        6,
+        16,
+        31
+      ],
+      "ocr_score": 0.99999
+    },
+    {
+      "digit": "0",
+      "path": "songshan13_start_018_0.png",
+      "source": "tests/ocr_experiment/fixtures/songshan13_start.png",
+      "box": [
+        108,
+        6,
+        16,
+        31
+      ],
+      "ocr_score": 0.99996
+    },
+    {
+      "digit": "7",
+      "path": "songshan13_start_019_7.png",
+      "source": "tests/ocr_experiment/fixtures/songshan13_start.png",
+      "box": [
+        123,
+        6,
+        17,
+        31
+      ],
+      "ocr_score": 0.99997
+    },
+    {
+      "digit": "2",
+      "path": "songshan13_start_020_2.png",
+      "source": "tests/ocr_experiment/fixtures/songshan13_start.png",
+      "box": [
+        163,
+        6,
+        16,
+        32
+      ],
+      "ocr_score": 0.99999
+    },
+    {
+      "digit": "9",
+      "path": "songshan13_start_021_9.png",
+      "source": "tests/ocr_experiment/fixtures/songshan13_start.png",
+      "box": [
+        178,
+        7,
+        17,
+        31
+      ],
+      "ocr_score": 0.99998
+    },
+    {
+      "digit": "1",
+      "path": "songshan13_start_022_1.png",
+      "source": "tests/ocr_experiment/fixtures/songshan13_start.png",
+      "box": [
+        203,
+        7,
+        17,
+        31
+      ],
+      "ocr_score": 0.54591
+    },
+    {
+      "digit": "2",
+      "path": "songshan13_start_023_2.png",
+      "source": "tests/ocr_experiment/fixtures/songshan13_start.png",
+      "box": [
+        224,
+        7,
+        13,
+        31
+      ],
+      "ocr_score": 0.99999
+    },
+    {
+      "digit": "5",
+      "path": "songshan13_start_024_5.png",
+      "source": "tests/ocr_experiment/fixtures/songshan13_start.png",
+      "box": [
+        249,
+        7,
+        16,
+        31
+      ],
+      "ocr_score": 0.9999
+    },
+    {
+      "digit": "8",
+      "path": "songshan13_start_025_8.png",
+      "source": "tests/ocr_experiment/fixtures/songshan13_start.png",
+      "box": [
+        264,
+        7,
+        13,
+        31
+      ],
+      "ocr_score": 0.99999
+    },
+    {
+      "digit": "0",
+      "path": "songshan13_start_026_0.png",
+      "source": "tests/ocr_experiment/fixtures/songshan13_start.png",
+      "box": [
+        289,
+        7,
+        16,
+        31
+      ],
+      "ocr_score": 0.99924
+    },
+    {
+      "digit": "8",
+      "path": "songshan13_start_027_8.png",
+      "source": "tests/ocr_experiment/fixtures/songshan13_start.png",
+      "box": [
+        304,
+        7,
+        17,
+        31
+      ],
+      "ocr_score": 0.99839
+    }
+  ],
+  "covered_digits": [
+    "0",
+    "1",
+    "2",
+    "5",
+    "7",
+    "8",
+    "9"
+  ]
+}

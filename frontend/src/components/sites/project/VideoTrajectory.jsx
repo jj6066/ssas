@@ -32,13 +32,26 @@ export default function VideoTrajectory({ project }) {
   const [currentTime, setCurrentTime] = useState(0);
   const [seekTime, setSeekTime] = useState(null);
   const [playerExpanded, setPlayerExpanded] = useState(false);
+  const [highlightExpired, setHighlightExpired] = useState(false);
+  const selectedEndTime = Number(detail.data?.track?.last_frame) / Number(project.fps);
+  const trajectoryEnded = Number.isFinite(selectedEndTime) && currentTime >= selectedEndTime;
+
+  useEffect(() => {
+    setHighlightExpired(false);
+    if (!trajectoryEnded || selectedId == null) return undefined;
+    // Start once at the track's end, not again on every video time update.
+    // Wall-clock time also clears the frame when playback is paused or ended.
+    const timer = window.setTimeout(() => setHighlightExpired(true), 5000);
+    return () => window.clearTimeout(timer);
+  }, [trajectoryEnded, selectedId, project.run, detail.data]);
+
   const trackingStream = project.streams?.tracking || [];
   const selectedVideoSample = useMemo(() => {
     const samples = (detail.data?.samples || []).filter((sample) => Number.isFinite(sample.bbox_x1) && Number.isFinite(sample.bbox_y1) && Number.isFinite(sample.bbox_x2) && Number.isFinite(sample.bbox_y2));
-    if (!samples.length || selectedId == null) return null;
+    if (!samples.length || selectedId == null || highlightExpired) return null;
     const nearest = samples.reduce((best, sample) => Math.abs(sample.time_seconds - currentTime) < Math.abs(best.time_seconds - currentTime) ? sample : best, samples[0]);
     return { ...nearest, label: `V${String(selectedId).padStart(4, "0")}` };
-  }, [currentTime, detail.data, selectedId]);
+  }, [currentTime, detail.data, selectedId, highlightExpired]);
 
   useEffect(() => {
     if (!project.run) return;

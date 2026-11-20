@@ -113,6 +113,8 @@
   font-family: var(--font-body);
 }
 
+.ssas-chat-widget--open .ssas-chat-launcher { display: none; }
+
 .ssas-chat-launcher {
   display: flex;
   align-items: center;
@@ -171,10 +173,11 @@
 .ssas-chat-panel {
   position: fixed;
   left: 24px;
-  bottom: 100px;
+  top: 72px;
+  bottom: 16px;
   display: flex;
   width: 400px;
-  height: min(640px, calc(100vh - 124px));
+  height: auto;
   flex-direction: column;
   overflow: hidden;
   border: 1px solid hsl(var(--border));
@@ -345,6 +348,7 @@
 }
 
 .ssas-chat-composer textarea {
+  min-width: 0;
   min-height: 44px;
   max-height: 112px;
   flex: 1;
@@ -405,9 +409,9 @@
 @media (max-width: 640px) {
   .ssas-chat-widget { right: 14px; bottom: 14px; left: 14px; }
   .ssas-chat-panel {
-    top: 12px;
+    top: 80px;
     right: 12px;
-    bottom: 84px;
+    bottom: 12px;
     left: 12px;
     width: auto;
     height: auto;
@@ -427,3 +431,10 @@
     @apply bg-background text-foreground font-body antialiased;
   }
 }
+
+/* Voice input is a draft-only composer action. */
+.ssas-chat-composer .ssas-chat-mic { width: 42px; min-width: 42px; padding: 10px; background: #475569; }
+.ssas-chat-composer .ssas-chat-mic--recording { background: #dc2626; }
+.ssas-chat-voice-status { padding: 0 16px; color: #475569; font-size: 12px; flex-shrink: 0; }
+.ssas-chat-voice-status:empty { display: none; }
+.ssas-chat-voice-status button { margin-left: 8px; text-decoration: underline; }

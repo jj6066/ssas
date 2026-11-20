@@ -31,6 +31,34 @@ async function request(path, options = {}) {
 
 const jsonBody = (data) => JSON.stringify(data);
 
+function aiChatUrl() {
+  return "https://carboom.tw/ssasai-line/ssasai/api/chat";
+}
+
+async function requestAiChat(data) {
+  const response = await fetch(aiChatUrl(), {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    credentials: "include",
+    body: jsonBody(data),
+  });
+  const contentType = response.headers.get("content-type") || "";
+  const result = contentType.includes("application/json")
+    ? await response.json()
+    : await response.text();
+
+  if (!response.ok) {
+    const message = typeof result === "object" && result
+      ? result.error || result.detail || result.message
+      : result;
+    throw new ApiError(message || `AI request failed (${response.status})`, response.status, result);
+  }
+  if (typeof result !== "object" || !result) {
+    throw new ApiError("AI service returned an invalid response", response.status, result);
+  }
+  return result;
+}
+
 const auth = {
   providers() {
     return request("/api/auth/providers");
@@ -111,8 +139,24 @@ function entity(path) {
 export const api = {
   auth,
   chat: {
+    async transcribe(audio, signal) {
+      const endpoint = new URL(aiChatUrl(), window.location.origin);
+      endpoint.pathname = endpoint.pathname.replace(/\/chat\/?$/, "/transcribe");
+      const response = await fetch(endpoint.toString(), {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": audio.type || "audio/webm" },
+        body: audio,
+        signal,
+      });
+      const result = await response.json().catch(() => null);
+      if (!response.ok || typeof result?.text !== "string" || !result.text.trim()) {
+        throw new ApiError(result?.error || "語音辨識服務無法回傳文字，請稍後再試。", response.status, result);
+      }
+      return result.text.trim();
+    },
     send(data) {
-      return request("/api/chat", { method: "POST", body: jsonBody(data) });
+      return requestAiChat(data);
     },
   },
   entities: {

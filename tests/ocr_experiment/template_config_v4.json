@@ -1,0 +1,27 @@
+{
+  "training_images": [
+    "fixtures/shixian_start.png",
+    "fixtures/songshan13_start.png",
+    "fixtures/user_image.png"
+  ],
+  "endpoint_window_seconds": 2,
+  "samples_per_endpoint": 5,
+  "minimum_text_aspect": 5,
+  "scale": 3,
+  "match_threshold": 0.7,
+  "match_margin": 0.06,
+  "nms_overlap": 0.35,
+  "canny_low": 80,
+  "canny_high": 160,
+  "mask_width_fraction": 0.12,
+  "threads": 2,
+  "template_height_ratios": [
+    0.7,
+    0.85,
+    1.0
+  ],
+  "template_representation": "gray",
+  "reuse_first_frame_regions": true,
+  "color_opponents": true,
+  "projection_row_fraction": 0.3
+}

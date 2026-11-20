@@ -33,25 +33,6 @@ def _google_maps_key() -> str:
         return ""
 
 
-def _openclaw_gateway_token() -> str:
-    """Read the local Gateway token without placing it in source or logs."""
-    token = os.getenv("SSAS_OPENCLAW_TOKEN", "").strip()
-    if token:
-        return token
-
-    default_path = Path.home() / ".openclaw" / "openclaw.json"
-    config_path = Path(os.getenv("OPENCLAW_CONFIG_PATH", str(default_path))).expanduser()
-    try:
-        config = json.loads(config_path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
-        return ""
-
-    gateway = config.get("gateway") if isinstance(config, dict) else None
-    auth = gateway.get("auth") if isinstance(gateway, dict) else None
-    token = auth.get("token") if isinstance(auth, dict) else None
-    return token.strip() if isinstance(token, str) else ""
-
-
 @dataclass(frozen=True)
 class Settings:
     database_dsn: str
@@ -74,10 +55,6 @@ class Settings:
     github_client_id: str
     github_client_secret: str
     google_maps_api_key: str
-    chat_backend_url: str
-    chat_backend_model: str
-    chat_backend_token: str
-    chat_backend_timeout_seconds: float
 
     @property
     def public_origin(self) -> str:
@@ -111,15 +88,4 @@ class Settings:
             github_client_id=os.getenv("SSAS_GITHUB_CLIENT_ID", ""),
             github_client_secret=os.getenv("SSAS_GITHUB_CLIENT_SECRET", ""),
             google_maps_api_key=_google_maps_key(),
-            chat_backend_url=os.getenv(
-                "SSAS_CHAT_BACKEND_URL",
-                "http://127.0.0.1:18789/v1/chat/completions",
-            ).strip(),
-            chat_backend_model=os.getenv(
-                "SSAS_CHAT_BACKEND_MODEL", "openclaw/default"
-            ).strip(),
-            chat_backend_token=_openclaw_gateway_token(),
-            chat_backend_timeout_seconds=float(
-                os.getenv("SSAS_CHAT_BACKEND_TIMEOUT_SECONDS", "630")
-            ),
         )

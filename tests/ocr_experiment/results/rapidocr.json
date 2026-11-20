@@ -1,0 +1,128 @@
+{
+  "engine": "rapidocr",
+  "versions": {
+    "rapidocr": "3.10.0",
+    "onnxruntime": "1.32.0"
+  },
+  "device": "cpu",
+  "threads": 2,
+  "initialization_seconds": 0.198,
+  "samples": 5,
+  "correct": 3,
+  "false_timestamp": 0,
+  "mean_inference_seconds": 8.4986,
+  "results": [
+    {
+      "image": "shixian_end.png",
+      "sha256": "3050a6ec2dd7ed93fcf86e11f24d715cc0a610af57247bc3a43d2ede416ae25a",
+      "texts": [
+        "2021-09-28 10:10:00",
+        "05-2338799",
+        "江居店图",
+        "192836",
+        "AI CAM"
+      ],
+      "scores": [
+        0.99606,
+        0.96377,
+        0.86585,
+        0.59702,
+        0.98018
+      ],
+      "timestamps": [
+        "2021-09-28 10:10:00"
+      ],
+      "seconds": 37.34,
+      "expected": "2021-09-28 10:10:00",
+      "correct": true,
+      "false_timestamp": false
+    },
+    {
+      "image": "shixian_start.png",
+      "sha256": "40ed5748bfb93ad10d7d920b78afa8984a402579439069cc232f51800960cd45",
+      "texts": [
+        "2021-09-28 10:00:00",
+        "05-2330",
+        "江居店围",
+        "AI CAM"
+      ],
+      "scores": [
+        0.9814,
+        0.96779,
+        0.84627,
+        0.97061
+      ],
+      "timestamps": [
+        "2021-09-28 10:00:00"
+      ],
+      "seconds": 1.332,
+      "expected": "2021-09-28 10:00:00",
+      "correct": true,
+      "false_timestamp": false
+    },
+    {
+      "image": "songshan13_end.png",
+      "sha256": "dce4715104350e3b4605e74127c4f76546f7c871a0faf202c1f5c3fa080ec6a0",
+      "texts": [
+        "甲桂林腐售",
+        "禁行機車"
+      ],
+      "scores": [
+        0.71508,
+        0.88482
+      ],
+      "timestamps": [],
+      "seconds": 1.281,
+      "expected": "2022-07-29 13:58:07",
+      "correct": false,
+      "false_timestamp": false
+    },
+    {
+      "image": "songshan13_start.png",
+      "sha256": "b7c78b07fb54cb2e8a1794b33f423c4ff9c3de46545bf493a974fe281901f92b",
+      "texts": [
+        "2022-07-29 12:58:08",
+        "装",
+        "禁行楼車"
+      ],
+      "scores": [
+        0.97543,
+        0.55756,
+        0.89398
+      ],
+      "timestamps": [
+        "2022-07-29 12:58:08"
+      ],
+      "seconds": 1.307,
+      "expected": "2022-07-29 12:58:08",
+      "correct": true,
+      "false_timestamp": false
+    },
+    {
+      "image": "user_image.png",
+      "sha256": "69e7151c32b3500ea83048b60db1b48676cd9cf4a8869cf8094ae2e346c46b51",
+      "texts": [
+        "2021-09-28 17:0030",
+        "自助餐",
+        "能",
+        "美源",
+        "勿亭重",
+        "58"
+      ],
+      "scores": [
+        0.94175,
+        0.9992,
+        0.98021,
+        0.98122,
+        0.60109,
+        0.61794
+      ],
+      "timestamps": [],
+      "seconds": 1.233,
+      "expected": "2021-09-28 17:00:00",
+      "correct": false,
+      "false_timestamp": false
+    }
+  ],
+  "label_status": "pending_user_confirmation"
+}

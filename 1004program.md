@@ -183,7 +183,7 @@
 | `test_calibration_job.py` | 校正工作匯入與轉換。 |
 | `test_candidate_descriptions.py` | 衝突候選中文說明。 |
 | `test_carlist_api_reads.py` | carlist API 讀取及回應形狀。 |
-| `test_chat_config.py` | Chat backend 必要環境及 URL 覆寫。 |
+| `test_backend_boundaries.py` | SSAS 設定不載入已移除的 AI 助理代理；保留共用設定。 |
 | `test_compare_speed_estimators.py` | 車速估計器比較。 |
 | `test_conflict_geometry_publish.py` | 觀測衝突點幾何發布條件及摘要。 |
 | `test_conflict_point.py` | 軌跡交點及衝突點容差。 |

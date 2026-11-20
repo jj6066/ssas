@@ -22,6 +22,26 @@ class AnalysisNotReadyError(RuntimeError):
     """The Project does not have the inputs required by the worker."""
 
 
+class PhysicalTimeRequiredError(AnalysisNotReadyError):
+    def __init__(self, state="input_required"):
+        super().__init__("尚未取得可靠物理時間")
+        self.state = state
+
+
+def require_physical_time(cursor, video_id):
+    cursor.execute("""
+        SELECT b.id FROM core.video_time_basis b
+        JOIN core.video_asset v ON v.id=b.video_asset_id
+        WHERE b.video_asset_id=%s AND b.status='confirmed'
+          AND b.source_kind IN ('burned_in_video_clock','user_supplied_capture_interval')
+          AND b.video_checksum_sha256=v.checksum_sha256
+        """, (video_id,))
+    if not cursor.fetchone():
+        cursor.execute("SELECT status FROM core.video_intake WHERE video_asset_id=%s", (video_id,))
+        intake = cursor.fetchone()
+        raise PhysicalTimeRequiredError(intake["status"] if intake else "input_required")
+
+
 @dataclass(frozen=True)
 class VideoMetadata:
     width: int
@@ -146,6 +166,7 @@ def create_project_upload(
     mime_type: str,
     video: VideoMetadata,
     created_by: UUID,
+    allow_pending_calibration: bool = False,
 ) -> CreatedProject:
     """Create one Project and attach it to the Camera's sole Calibration.
 
@@ -194,7 +215,7 @@ def create_project_upload(
             """,
             (calibration_id, camera["id"]),
         )
-    elif calibration_status != "active":
+    elif calibration_status != "active" and not allow_pending_calibration:
         raise AnalysisNotReadyError("此攝影機的 Calibration 尚未成功發布")
 
     project_id = uuid4()
@@ -294,6 +315,7 @@ def enqueue_project_reanalysis(
     project = cursor.fetchone()
     if not project:
         raise AnalysisNotReadyError("Project、來源影片或 Calibration v1 不存在")
+    require_physical_time(cursor, project["video_asset_id"])
     if project["calibration_status"] != "active":
         raise AnalysisNotReadyError("Calibration v1 尚未成功發布")
     if project["calibration_etag"] != calibration_etag:

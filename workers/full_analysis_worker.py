@@ -486,67 +486,44 @@ def main(argv: Sequence[str] | None = None) -> int:
         print("--poll-seconds 必須介於 0 與 60 秒", file=sys.stderr)
         return 2
     dsn, password = credentials()
-    worker_id = f"{socket.gethostname()}:{os.getpid()}"
-    stop = False
-
-    def request_stop(_signum: int, _frame: Any) -> None:
-        nonlocal stop
-        stop = True
-
-    signal.signal(signal.SIGTERM, request_stop)
-    signal.signal(signal.SIGINT, request_stop)
+    from threading import Event
+    backend_root = Path(__file__).resolve().parents[1]/"backend"
+    sys.path.insert(0,str(backend_root))
+    from ssas_api.job_scheduler import run_scheduler
+    from video_intake_worker import process_one
+    stop = Event()
+    signal.signal(signal.SIGTERM,lambda *_: stop.set())
+    signal.signal(signal.SIGINT,lambda *_: stop.set())
     try:
-        with connect(dsn, password) as connection:
-            requeued = requeue_recoverable_failed_jobs(connection)
-        if requeued:
-            print(f"requeued {requeued} recoverable failed jobs", flush=True)
+        with connect(dsn,password) as connection:
+            recovered = requeue_recoverable_failed_jobs(connection)
+        if recovered:
+            print(f"requeued {recovered} recoverable failed jobs",flush=True)
     except psycopg.Error as exc:
-        print(f"analysis worker recovery error: {exc}", file=sys.stderr, flush=True)
-    processed = 0
-    while not stop:
-        try:
-            with connect(dsn, password) as connection:
-                job = claim_job(
-                    connection,
-                    worker_id,
-                    job_id=arguments.job_id if processed == 0 else None,
-                )
-        except psycopg.Error as exc:
-            print(f"analysis worker database error: {exc}", file=sys.stderr, flush=True)
-            if arguments.once or arguments.job_id:
-                return 1
-            time.sleep(min(arguments.poll_seconds, 5.0))
-            continue
-        if job is None:
-            if arguments.once or arguments.job_id:
-                return 0
-            time.sleep(arguments.poll_seconds)
-            continue
-        print(
-            json.dumps(
-                {
-                    "job_id": str(job["id"]),
-                    "run_id": str(job["run_id"]),
-                    "attempt": job["attempt"],
-                    "reclaimed": job["previous_status"] == "running",
-                },
-                ensure_ascii=False,
-            ),
-            flush=True,
-        )
-        success = process_job(
-            job,
-            worker_id=worker_id,
-            dsn=dsn,
-            password=password,
-            analysis_root=arguments.analysis_root.resolve(),
-            python=arguments.python.resolve(),
-            hls_root=arguments.hls_root.resolve(),
-        )
-        processed += 1
-        if arguments.once or arguments.job_id:
-            return 0 if success else 1
-    return 0
+        print(f"analysis worker recovery error: {type(exc).__name__}",file=sys.stderr,flush=True)
+    # Import once before threads start; pipeline instances hold per-job state.
+    _entrypoint(arguments.analysis_root.resolve())
+
+    def maintenance():
+        if not arguments.job_id:
+            with connect(dsn,password) as connection:
+                process_one(connection,confirmation_only=True)
+
+    def handle(connection, job, token):
+        if job['kind'] == 'intake':
+            return process_one(connection,job['job_id'])
+        worker_id = f"{socket.gethostname()}:{os.getpid()}:{token}"
+        claimed = claim_job(connection,worker_id,job_id=job['job_id'])
+        if claimed is None:
+            return True
+        return process_job(claimed,worker_id=worker_id,dsn=dsn,password=password,
+            analysis_root=arguments.analysis_root.resolve(),python=arguments.python.resolve(),
+            hls_root=arguments.hls_root.resolve())
+
+    return run_scheduler(lambda:connect(dsn,password),
+        ('analysis',) if arguments.job_id else ('intake','analysis'),handle,stop,
+        poll_seconds=arguments.poll_seconds,once=arguments.once,job_id=arguments.job_id,
+        maintenance=maintenance)
 
 
 if __name__ == "__main__":

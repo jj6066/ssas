@@ -27,6 +27,50 @@ from video_tgap import METHOD as TGAP_METHOD
 
 
 class FullAnalysisEntrypointTest(unittest.TestCase):
+    def test_original_media_ignore_supplementary_road_setting(self):
+        from contextlib import contextmanager
+        @contextmanager
+        def stage(*args, **kwargs):
+            yield {}
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            pipeline = object.__new__(Pipeline)
+            pipeline.environment = {"SSAS_ROAD_RENDER_CONFIG": str(root / "missing.json")}
+            pipeline.context = SimpleNamespace(aerialmap=root / "calibration.png",
+                casename="fixture", grid_meters=0.2, fps=12, frame_count=9,
+                calibration_id=uuid4())
+            pipeline.run_id = uuid4()
+            pipeline.hls_root = root
+            pipeline.aerial_replay_video = root / "aerial.mp4"
+            pipeline.report_directory = root / "report"
+            pipeline.force_observation_window_recalculation = False
+            pipeline.dsn, pipeline.password = "fixture", None
+            pipeline.managed_stage = stage
+            pipeline._register_artifact = Mock()
+            calls = []
+            def command(script, *args):
+                calls.append((script, args))
+                if script == "video_hls.py":
+                    output = args[args.index("--output") + 1]
+                    output.parent.mkdir(parents=True)
+                    output.write_text("fixture")
+                return {"elapsed_seconds": 0}
+            pipeline.python_command = command
+            with patch("full_analysis._connect", return_value=MagicMock()):
+                pipeline.aerial_replay()
+                pipeline.report()
+            self.assertEqual([c[0] for c in calls],
+                ["aerial_replay.py", "video_hls.py", "report_artifacts.py"])
+            args = calls[0][1]
+            self.assertEqual(args[args.index("--aerialmap") + 1], pipeline.context.aerialmap)
+            self.assertNotIn("--aerialmap", calls[2][1])
+
+    def test_analysis_children_exclude_user_site_packages(self):
+        from full_analysis import _subprocess_environment
+        with patch.dict("os.environ", {"PYTHONNOUSERSITE": "0"}):
+            environment = _subprocess_environment("fixture", None)
+        self.assertEqual(environment["PYTHONNOUSERSITE"], "1")
+
     def test_missing_system_path_fails_instead_of_using_another_data_directory(self):
         calibration_id = uuid4()
         row = {"project_calibration_id":calibration_id,"calibration_id":calibration_id,
@@ -135,73 +179,33 @@ class FullAnalysisEntrypointTest(unittest.TestCase):
         self.assertIs(result, expected)
 
 
-class AutomaticTimeBasisTest(unittest.TestCase):
-    def _pipeline(self, *, captured_at):
+class PhysicalTimeGateTest(unittest.TestCase):
+    def test_absent_reliable_basis_never_creates_container_fallback(self):
         pipeline = object.__new__(Pipeline)
-        pipeline.dsn = "test-dsn"
-        pipeline.password = None
-        pipeline.context = SimpleNamespace(
-            video_asset_id=uuid4(),
-            created_by=uuid4(),
-            frame_count=301,
-            duration_seconds=10.0,
-            fps=30.0,
-            captured_at=captured_at,
-            uploaded_at=datetime(2026, 9, 15, 3, 0, tzinfo=timezone.utc),
-        )
-        return pipeline
-
-    def test_creates_capture_metadata_basis_when_absent(self) -> None:
-        pipeline = self._pipeline(
-            captured_at=datetime(2026, 9, 15, 2, 0, tzinfo=timezone.utc)
-        )
+        pipeline.dsn, pipeline.password = "test-dsn", None
+        pipeline.context = SimpleNamespace(video_asset_id=uuid4())
         connection = MagicMock()
-        transaction = MagicMock()
-        transaction.__enter__.return_value = None
-        transaction.__exit__.return_value = None
-        connection.transaction.return_value = transaction
-        connection.execute.side_effect = [
-            SimpleNamespace(fetchone=Mock(return_value={"locked": 1})),
-            SimpleNamespace(fetchone=Mock(return_value=None)),
-            SimpleNamespace(fetchone=Mock(return_value={"version": 1})),
-            SimpleNamespace(fetchone=Mock(return_value={
-                "id": uuid4(),
-                "source_kind": "container_capture_interval",
-                "mapping_kind": "linear_interval",
-            })),
-        ]
+        connection.execute.return_value.fetchone.return_value = None
         context = MagicMock()
         context.__enter__.return_value = connection
-
         with patch("full_analysis._connect", return_value=context):
-            result = pipeline._ensure_container_time_basis()
+            with self.assertRaisesRegex(RuntimeError, "physical_time_required"):
+                pipeline._require_physical_time_basis()
+        self.assertEqual(connection.execute.call_count, 1)
+        self.assertNotIn("INSERT", connection.execute.call_args.args[0])
 
-        self.assertEqual(result["source_kind"], "container_capture_interval")
-        insert_args = connection.execute.call_args_list[-1].args[1]
-        self.assertEqual(insert_args[2], "container_capture_interval")
-        self.assertEqual(insert_args[3], pipeline.context.captured_at)
-        self.assertEqual(insert_args[4], pipeline.context.captured_at.replace(second=10))
-
-    def test_uses_upload_origin_when_capture_metadata_is_absent(self) -> None:
-        pipeline = self._pipeline(captured_at=None)
+    def test_confirmed_clock_basis_is_reused_without_writes(self):
+        pipeline = object.__new__(Pipeline)
+        pipeline.dsn, pipeline.password = "test-dsn", None
+        pipeline.context = SimpleNamespace(video_asset_id=uuid4())
+        basis = {"id":uuid4(),"source_kind":"burned_in_video_clock","mapping_kind":"piecewise_clock_anchors"}
         connection = MagicMock()
-        transaction = MagicMock()
-        transaction.__enter__.return_value = None
-        transaction.__exit__.return_value = None
-        connection.transaction.return_value = transaction
-        current = {"id": uuid4(), "source_kind": "container_upload_interval", "mapping_kind": "linear_interval"}
-        connection.execute.side_effect = [
-            SimpleNamespace(fetchone=Mock(return_value={"locked": 1})),
-            SimpleNamespace(fetchone=Mock(return_value=current)),
-        ]
+        connection.execute.return_value.fetchone.return_value = basis
         context = MagicMock()
         context.__enter__.return_value = connection
-
         with patch("full_analysis._connect", return_value=context):
-            result = pipeline._ensure_container_time_basis()
-
-        self.assertEqual(result, current)
-        self.assertEqual(connection.execute.call_count, 2)
+            self.assertEqual(pipeline._require_physical_time_basis(), basis)
+        self.assertEqual(connection.execute.call_count, 1)
 
 
 class FullAnalysisManifestHelpersTest(unittest.TestCase):
