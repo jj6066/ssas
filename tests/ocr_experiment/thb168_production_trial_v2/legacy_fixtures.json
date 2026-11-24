@@ -1,0 +1,22 @@
+[
+  {
+    "image": "tests/ocr_experiment/fixtures/shixian_end.png",
+    "timestamp": null
+  },
+  {
+    "image": "tests/ocr_experiment/fixtures/shixian_start.png",
+    "timestamp": null
+  },
+  {
+    "image": "tests/ocr_experiment/fixtures/songshan13_end.png",
+    "timestamp": null
+  },
+  {
+    "image": "tests/ocr_experiment/fixtures/songshan13_start.png",
+    "timestamp": "2022-07-29T12:58:08+08:00"
+  },
+  {
+    "image": "tests/ocr_experiment/fixtures/user_image.png",
+    "timestamp": null
+  }
+]

@@ -1,181 +1,84 @@
 # AGENTS.md
 
-## Non-negotiable architecture and change-control rules
+## Scope and controlled autonomy
 
-- Decision recorded 2026-09-12: future Codex work is backend-only. Do not edit
-  frontend source under `frontend/src` or `frontend/public`, and do not rebuild,
-  replace, or otherwise modify `frontend/dist`. Backend work may inspect the
-  frontend read-only when necessary to diagnose an API contract, but must not
-  implement a frontend fix. If a request cannot be completed without a
-  frontend change, stop and obtain a new explicit user direction that lifts
-  this restriction for that specific change.
-- Base44 is permanently outside this project's development and deployment
-  flow. Use only the local SSAS stack under `/var/www/ssas`: local React/Vite,
-  FastAPI, PostgreSQL, Nginx, and the local analysis runtime. Do not use Base44
-  CLI, SDK, sandbox, MCP, deployment, previews, or remote resources.
-- When a request reveals that the backend system must change, report the
-  backend requirement to the user and wait for explicit direction for that
-  specific change. Do not independently alter backend API behavior or source,
-  authentication/authorization, PostgreSQL schema or migrations, workers,
-  services, or production backend configuration just to complete a frontend
-  feature.
-- State what is missing, the proposed backend change, affected data/services,
-  and the verification method. Before the user directs the change, restrict
-  work to read-only inspection, diagnosis, and an honest frontend proposal.
-- Existing routine-development authorization removes repeated confirmation
-  only for work already in scope; it does not authorize inventing or expanding
-  backend-system changes.
-- Decision recorded 2026-10-02: obtain the user's explicit approval before
-  introducing hardcoded values. Site/case names, Run/Project/Site IDs, paths,
-  geometry, video regions and selected frames must come from authoritative
-  data or explicit configuration/arguments. Do not move case-specific literals
-  into a shared default or silently substitute another case when data is
-  missing. Existing user-approved calculation rules remain in force.
-- Decision recorded 2026-10-02: each API tested in future work must have an
-  explicitly runnable frontend-style HTTP test program under `tests/`.
-  Reuse `tests/api_client.py`; supply deployment URLs, credentials and target
-  IDs through arguments/runtime environment instead of case-specific defaults.
-  Keep live mutation programs separate from automatic pytest collection; do not
-  use rollback/restore or automatic retries to hide failed API tests.
-- Follow-up decision recorded 2026-10-02: local API test programs accept
-  `username` without login/password/Cookie. Use `tests/api_test_runtime.py` to
-  resolve an existing account and override identity only in the in-process
-  FastAPI test app. Keep actual route membership/role checks; do not add a
-  username authentication bypass to the deployed API or alter its services.
-- Follow-up decision recorded 2026-10-02: the test CLI uses `--user` and
-  `--sitename` and must run as the normal development user without sudo or a
-  manual service-environment sourcing step. Reuse the running local API's
-  accessible database configuration when no explicit test environment is set;
-  do not add extra approval, backup/restore or permission-changing workflows.
+- Within the user's explicitly authorized task, independently inspect evidence,
+  implement the specified change, run relevant checks, and update the handoff.
+  Do not repeatedly ask permission for steps already authorized.
+- Finding a problem does not authorize fixing it. Algorithms, thresholds,
+  architecture, existing workflows, API contracts, and scope remain user decisions.
+- Before an unapproved backend change (source/API behavior, authentication or roles,
+  schema/migrations, workers, services, production configuration), report the missing
+  capability, proposed change, affected data/services, and verification method; wait
+  for explicit direction for that change. Continue independent read-only diagnosis.
+- Do not expand routine authorization to unrelated fixes, refactors, deployment,
+  existing-data correction, recalculation, or remote synchronization.
 
-## Start here
+## Non-negotiable boundaries
 
-Before changing this project, read `docs/CODEX_HANDOFF.md` completely. It is
-the current operational handoff and records deployed paths, completed work,
-known issues, verification commands, and the recommended next task.
+- Backend-only (2026-09-12): do not edit `frontend/src`, `frontend/public`, or
+  rebuild/replace/modify `frontend/dist`. Read-only inspection is allowed for API
+  diagnosis. A necessary frontend fix requires new explicit direction for that change.
+- Base44 is permanently prohibited: no CLI, SDK, sandbox, MCP, remote resources,
+  previews, or deployment. Use the local FastAPI/PostgreSQL/Nginx/analysis stack.
+- `/var/www/ssas` is the sole source tree. Never edit/deploy from
+  `/home/eric/Projects/aerialdata8`; `aerialdata/` here is an SSAS backend component.
+- New hardcoded values require explicit approval (2026-10-02). Case/site names,
+  IDs, paths, geometry, video regions and selected frames must come from authoritative
+  data or explicit configuration/arguments. Never substitute another case or move
+  case literals into shared defaults. Existing approved calculation rules remain.
+- `_systeminfo` is authoritative for `root_path` and `trans_directory`.
+- Preserve `.env/`, case data, database data, and rollback backups. Never expose or
+  commit secrets, or put credentials in commands, source, documentation, or summaries.
+- Long video analysis uses `core.analysis_job` and the existing analysis worker,
+  never a long-running HTTP request. Do not restore the retired chat proxy.
+- Preserve current-result publication (`version=1`), canonical vehicle pose,
+  physical bumper TTC without `minGap`, and the 1.0 m observed-path rule.
+  Full mandatory calculation rules are linked below; do not tune rules for counts.
 
-After every material implementation or deployment change, update
-`docs/CODEX_HANDOFF.md` so a new Codex session can resume without relying on
-chat history.
+## Read only what the task needs
 
-Decision recorded 2026-11-16: keep `docs/CODEX_HANDOFF.md` as the single compact
-current handoff, not an indefinitely growing daily log. Read this current file
-completely; do not routinely read historical archives. The previous 13,495-line
-notebook is preserved in `docs/archive/CODEX_HANDOFF.before-2026-11-16.md`.
-Search archives and read relevant sections only when a task needs history.
-At the start or end of each workday, refresh the current dated entry using all
-of these headings, replacing stale details while preserving unresolved work:
+Read this file and `docs/CODEX_HANDOFF.md` completely before project changes.
+Then read the applicable reference before work in that area:
 
-1. `Status`
-2. `Previous-day carry-over`
-3. `Today's objective`
-4. `Completed work`
-5. `Code/data/service changes`
-6. `Verification evidence`
-7. `Known issues and risks`
-8. `Next ordered tasks`
-9. `Restrictions for the next session`
+| Task | Required reference |
+| --- | --- |
+| API implementation or testing | [API testing](docs/API_TESTING.md) |
+| Traffic/safety calculation, geometry, result publication | [Calculation rules](docs/SAFETY_CALCULATION_RULES.md) |
+| Runtime, environment, deployment, services | [Local operations](docs/OPERATIONS.md) |
 
-`Previous-day carry-over` must contain a self-contained summary of the prior
-day's completed work and unresolved items, not only a link to an older section.
-Keep detailed subject documents such as `docs/sgap.md`, but record their outcome
-and next action in the current handoff. Aim to keep the current handoff within
-200 lines. When history must be retained, archive the outgoing handoff under
-`docs/archive/` and link it from the current file; do not require reading the
-archive at session start. Never include secrets.
+- Search with `rg` first; read relevant sections, not whole directories or archives.
+- Do not routinely read historical handoffs. Search history only for a specific
+  unresolved question; read any applicable directory-level instructions.
+- Keep one complete source for each rule; references and brief reminders may link
+  to it. Existing task-specific documents remain useful when relevant.
 
-## Production layout
+## Work and verification
 
-`/var/www/ssas` is the sole canonical source tree. Do not edit or deploy from
-`/home/eric/Projects/aerialdata8`; it is only a pre-consolidation rollback
-snapshot. `aerialdata/` below is an SSAS backend component, not a separate
-application or project.
+- Establish the authorized outcome and affected files from the user's request and
+  current evidence. Inspect existing changes; preserve unrelated work.
+- Use focused changes and relevant regression checks. Each tested API needs an
+  explicitly runnable HTTP test under `tests/`; follow the API reference above.
+- Local API test identity uses `--user` / `--sitename` and in-process overrides only;
+  never add a deployed authentication bypass or weaken membership/role checks.
+- Do not hide failures with retries, restore workflows, disabled checks, or edited
+  expectations. Preserve failed evidence and state verification limits.
+- Broaden/repeat checks only when new changes, failures, or unresolved risks justify
+  it. Documentation-only edits need document/link/diff checks, not service restarts.
+- Report outcome, relevant verification, remaining limits, and next action concisely.
+- Agent-created task files in `/tmp` may be removed without asking; resolve exact
+  paths first and never delete unrelated temporary files.
 
-- `frontend/`: React/Vite source. Nginx serves only `frontend/dist/`.
-- `backend/ssas_api/`: FastAPI source.
-- `aerialdata/`: video, geocoding, tracking, kinematics, safety, and SUMO code.
-- `workers/`: background-worker utilities and runtime health checks.
-- `tests/`: backend and analysis regression tests.
-- `migrations/`: PostgreSQL migrations.
-- `deploy/`: installed config sources, activation script, and rollback backups.
-- `.env/`: secrets. Never print, copy into documentation, expose through
-  Nginx, or commit these files.
+## Current handoff maintenance
 
-Large case data is outside the application tree at
-`/home/eric/data/trans/<casename>/`. The database `_systeminfo` table is the
-source of truth for `root_path` and `trans_directory`.
-
-## Runtime and services
-
-- Conda analysis Python: `/home/eric/anaconda3/envs/earth/bin/python`.
-- The API temporarily still starts with `/opt/ssas-api/.venv/bin/uvicorn`.
-  Environment consolidation into `earth` is planned but not yet deployed.
-- `ssas-api.service` listens on `127.0.0.1:8000`.
-- Nginx listens on port 80 and proxies `/api/` to FastAPI.
-- PostgreSQL database: `ssas`.
-- SUMO is installed under `/usr/share/sumo`; do not install a separate PyPI
-  `traci` unless the OS SUMO integration is intentionally replaced.
-
-Do not run long video analysis inside an HTTP request. Use the existing durable
-`core.analysis_job` queue and `ssas-analysis-worker.service` entry point.
-
-The worker runtime configuration is `/etc/ssas/ssas-worker.env`. Never point a
-service back at a development checkout or store its secrets in this tree.
-
-## Change and deployment rules
-
-- Edit source files, not generated `frontend/dist` assets.
-- Build the frontend with `npm run build` from `frontend/`.
-- Run `npm run lint`; `npm run typecheck` currently has documented baseline
-  JSX typing failures and must not be disabled to hide them.
-- Run relevant Python tests and `workers/analysis_healthcheck.py` before
-  changing services.
-- Preserve `.env/`, `/home/eric/data/trans`, database data, and rollback
-  backups.
-- Task-specific temporary files and directories created by the agent under
-  `/tmp` may be deleted after use without asking the user. Do not pause, ask
-  for confirmation, or report that cleanup as a blocker. Resolve the exact
-  agent-created paths first and do not delete unrelated `/tmp` contents.
-- Validate Nginx before reload and keep service configuration recoverable.
-- Never place passwords, API keys, OAuth secrets, or database credentials in
-  commands, source files, worklogs, or chat summaries.
-
-## Safety-conflict and TTC scope
-
-- Treat conflict-point geometry and TTC as separate validation stages.
-- For TTC work, limit changes to calculation code, verification, migrations,
-  and PostgreSQL writes. The global backend-only restriction above applies.
-- Calculate longitudinal TTC from physical bumper clearance:
-  `leader_front_position_m - leader_length_m - ego_front_position_m`, divided
-  by positive closing speed. Do not subtract SUMO `minGap`.
-- Decision recorded 2026-09-12: calculated traffic and safety results are
-  current-state data, not an accumulating version history. Each Processing Run
-  keeps at most one TTC, conflict, PET, PPET, SGAP, TGAP, DRAC, MDRAC, BR, and
-  traffic result. A recalculation transactionally replaces the current rows,
-  writes the new result directly to PostgreSQL, and rolls back to the previous
-  working result if publication fails. Compatibility `version` columns remain
-  fixed at 1; do not reintroduce `max(version)+1`, supersession chains, or copy
-  conflict events solely to publish another calculation version.
-- Decision recorded 2026-09-12: calibrated tracking `bottom_center` is the raw
-  detection anchor and must be retained for lineage and QA. Safety geometry uses
-  persisted canonical `center_x_m/center_y_m/safety_heading_rad`, derived from
-  that anchor using reliable motion, physically bounded yaw, and half vehicle
-  length. Stopped-position jitter must never rotate an OBB, and future path
-  interpolation must not introduce an instantaneous heading change. TTC OBB and
-  Conflict Point must both read the same vehicle-pose fields. Preserve the raw
-  continuous TTC solver value, but interval-censor any value below the video's
-  physical observation interval instead of presenting millisecond false
-  precision. Group one vehicle-pair interaction across temporary TTC-negative
-  gaps while both vehicles remain continuously observed and physically engaged;
-  split only on disengagement, lost continuity, or a distinct conflict region.
-  TTC predicted position and observed Conflict Point are
-  separate database fields; geometry publication must never overwrite or clear
-  the TTC prediction. Keep the declared 1.0 m observed-path rule unless the user
-  explicitly changes it, and record the full distance distribution rather than
-  tuning a threshold to obtain a desired count. Do not map PET validity directly
-  to Conflict Points. Do not modify the frontend for Conflict Point work.
-
-The frontend originated as a Base44 prototype, but Base44 is no longer an
-allowed runtime, development, or deployment path. Production authentication,
-Site data, uploads, configuration, and all future deployment use only the local
-FastAPI/PostgreSQL/Nginx architecture.
+- After material implementation/deployment changes, update `docs/CODEX_HANDOFF.md`.
+  At workday start/end refresh the dated entry; do not accumulate daily logs.
+- Keep these nine headings: `Status`, `Previous-day carry-over`, `Today's objective`,
+  `Completed work`, `Code/data/service changes`, `Verification evidence`,
+  `Known issues and risks`, `Next ordered tasks`, `Restrictions for the next session`.
+- Carry-over must summarize previous completed work and unresolved items without
+  requiring archive reading. Distinguish today's checks from dated prior evidence.
+- Keep current status, authorization, evidence locations, known failures, and ordered
+  next actions. Mark actions needing new direction; a task list is not authorization.
+- Aim for 70–100 lines and stay within 200. Put detail in topic documents; archive
+  outgoing content when needed and link it. Never drop unresolved issues to save space.

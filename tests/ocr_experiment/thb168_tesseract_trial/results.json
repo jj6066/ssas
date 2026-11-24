@@ -1,0 +1,1957 @@
+{
+  "configuration": {
+    "input_dir": "/home/eric/pr_llm/thb168/recordings/20261123_121739--20261123_124739",
+    "output_dir": "tests/ocr_experiment/thb168_tesseract_trial",
+    "roi": [
+      0.0,
+      0.0,
+      0.6,
+      0.12
+    ],
+    "attempt_frames": 5,
+    "psm": [
+      6,
+      7
+    ],
+    "scale": 2.0,
+    "tessdata_dir": null
+  },
+  "tesseract_version": "tesseract 5.3.4",
+  "videos": 23,
+  "recognized_ordered_pairs": 23,
+  "seconds": 10.140326194999943,
+  "results": [
+    {
+      "video": "/home/eric/pr_llm/thb168/recordings/20261123_121739--20261123_124739/01_台88_000K+900_東向_CCTV-38-0880-000-002.mp4",
+      "frame_count_metadata": 14477,
+      "fps": 10.0,
+      "endpoints": {
+        "start": {
+          "selected": {
+            "timestamp": "2026-11-23 12:17:39",
+            "frame": 0,
+            "crop": "01_start_0_crop.png"
+          },
+          "attempts": [
+            {
+              "frame": 0,
+              "crop": "01_start_0_crop.png",
+              "prepared": "01_start_0_ocr.png",
+              "decoded_frame_sha256": "538b3c5be937ac432cee207d36f6dcd644e3031c9ed7b55cf17f65ec16327a54",
+              "readings": [
+                {
+                  "psm": 6,
+                  "text": "2026-11-23 12:17:39 UTC+08 Fy\nwe es | oll\n",
+                  "stderr": "",
+                  "returncode": 0,
+                  "timestamps": [
+                    "2026-11-23 12:17:39"
+                  ]
+                },
+                {
+                  "psm": 7,
+                  "text": "| — ——- E ;\n",
+                  "stderr": "Image too small to scale!! (2x36 vs min width of 3)\nLine cannot be recognized!!\n",
+                  "returncode": 0,
+                  "timestamps": []
+                }
+              ],
+              "candidates": [
+                "2026-11-23 12:17:39"
+              ]
+            }
+          ]
+        },
+        "end": {
+          "selected": {
+            "timestamp": "2026-11-23 12:41:47",
+            "frame": 14476,
+            "crop": "01_end_14476_crop.png"
+          },
+          "attempts": [
+            {
+              "frame": 14476,
+              "crop": "01_end_14476_crop.png",
+              "prepared": "01_end_14476_ocr.png",
+              "decoded_frame_sha256": "f48f7b8f4dd0658d4e911ccfc5a8df75b725b50ef9037a5d6c472034435f528a",
+              "readings": [
+                {
+                  "psm": 6,
+                  "text": "2026-11-23 12:41:47 UTC+08\nla a cdl\n",
+                  "stderr": "",
+                  "returncode": 0,
+                  "timestamps": [
+                    "2026-11-23 12:41:47"
+                  ]
+                },
+                {
+                  "psm": 7,
+                  "text": "2026-11-23 hd ke 4\n",
+                  "stderr": "",
+                  "returncode": 0,
+                  "timestamps": []
+                }
+              ],
+              "candidates": [
+                "2026-11-23 12:41:47"
+              ]
+            }
+          ]
+        }
+      },
+      "recognized_ordered_pair": true,
+      "elapsed_seconds": 1448.0,
+      "accuracy_status": "requires_visual_review_not_ground_truth_scored"
+    },
+    {
+      "video": "/home/eric/pr_llm/thb168/recordings/20261123_121739--20261123_124739/02_台88_001K+965_西向_CCTV-38-0880-001-002.mp4",
+      "frame_count_metadata": 14046,
+      "fps": 10.0,
+      "endpoints": {
+        "start": {
+          "selected": {
+            "timestamp": "2026-11-23 12:17:39",
+            "frame": 0,
+            "crop": "02_start_0_crop.png"
+          },
+          "attempts": [
+            {
+              "frame": 0,
+              "crop": "02_start_0_crop.png",
+              "prepared": "02_start_0_ocr.png",
+              "decoded_frame_sha256": "6936201a2340e3eaaf1a73b29a3db03c3ccc13aac3b82793c75d5440e150d46a",
+              "readings": [
+                {
+                  "psm": 6,
+                  "text": "2026-11-23 12:17:39 UTC+08 f=}\nsa peas) ak] OD) a\n",
+                  "stderr": "",
+                  "returncode": 0,
+                  "timestamps": [
+                    "2026-11-23 12:17:39"
+                  ]
+                },
+                {
+                  "psm": 7,
+                  "text": "2026-11-23 12:17: aE =\n",
+                  "stderr": "",
+                  "returncode": 0,
+                  "timestamps": []
+                }
+              ],
+              "candidates": [
+                "2026-11-23 12:17:39"
+              ]
+            }
+          ]
+        },
+        "end": {
+          "selected": {
+            "timestamp": "2026-11-23 12:41:04",
+            "frame": 14045,
+            "crop": "02_end_14045_crop.png"
+          },
+          "attempts": [
+            {
+              "frame": 14045,
+              "crop": "02_end_14045_crop.png",
+              "prepared": "02_end_14045_ocr.png",
+              "decoded_frame_sha256": "abdbcdcaff8c5d189af90dbec1d4e207ccbb367063d30908f5e36c27996330a0",
+              "readings": [
+                {
+                  "psm": 6,
+                  "text": "2026-11-23 12:41:04 UTC+08 by\n",
+                  "stderr": "",
+                  "returncode": 0,
+                  "timestamps": [
+                    "2026-11-23 12:41:04"
+                  ]
+                },
+                {
+                  "psm": 7,
+                  "text": "2026-11-23 PEELE UrC08 :\n",
+                  "stderr": "",
+                  "returncode": 0,
+                  "timestamps": []
+                }
+              ],
+              "candidates": [
+                "2026-11-23 12:41:04"
+              ]
+            }
+          ]
+        }
+      },
+      "recognized_ordered_pair": true,
+      "elapsed_seconds": 1405.0,
+      "accuracy_status": "requires_visual_review_not_ground_truth_scored"
+    },
+    {
+      "video": "/home/eric/pr_llm/thb168/recordings/20261123_121739--20261123_124739/03_台88_003K+345_東向_CCTV-38-0880-003-002.mp4",
+      "frame_count_metadata": 14111,
+      "fps": 10.0,
+      "endpoints": {
+        "start": {
+          "selected": {
+            "timestamp": "2026-11-23 12:17:39",
+            "frame": 0,
+            "crop": "03_start_0_crop.png"
+          },
+          "attempts": [
+            {
+              "frame": 0,
+              "crop": "03_start_0_crop.png",
+              "prepared": "03_start_0_ocr.png",
+              "decoded_frame_sha256": "6d306c6dcd4a650dc12b8775d61c83dee96473825651243b629e1901535f94db",
+              "readings": [
+                {
+                  "psm": 6,
+                  "text": "| 2026-11-23 12:17:39 UTC+08 ;\no-w © Pe Re\nt pA FY ee\n",
+                  "stderr": "",
+                  "returncode": 0,
+                  "timestamps": [
+                    "2026-11-23 12:17:39"
+                  ]
+                },
+                {
+                  "psm": 7,
+                  "text": "ETE 12:17 a\n",
+                  "stderr": "",
+                  "returncode": 0,
+                  "timestamps": []
+                }
+              ],
+              "candidates": [
+                "2026-11-23 12:17:39"
+              ]
+            }
+          ]
+        },
+        "end": {
+          "selected": {
+            "timestamp": "2026-11-23 12:41:10",
+            "frame": 14110,
+            "crop": "03_end_14110_crop.png"
+          },
+          "attempts": [
+            {
+              "frame": 14110,
+              "crop": "03_end_14110_crop.png",
+              "prepared": "03_end_14110_ocr.png",
+              "decoded_frame_sha256": "1b384361ade5a15d5417219d3bbc828c8b92e201f82de96162150296845e7654",
+              "readings": [
+                {
+                  "psm": 6,
+                  "text": "|} 2026-11-23 12:41:10 UTC+08 Re\n. rier a.\n",
+                  "stderr": "",
+                  "returncode": 0,
+                  "timestamps": [
+                    "2026-11-23 12:41:10"
+                  ]
+                },
+                {
+                  "psm": 7,
+                  "text": "",
+                  "stderr": "",
+                  "returncode": 0,
+                  "timestamps": []
+                }
+              ],
+              "candidates": [
+                "2026-11-23 12:41:10"
+              ]
+            }
+          ]
+        }
+      },
+      "recognized_ordered_pair": true,
+      "elapsed_seconds": 1411.0,
+      "accuracy_status": "requires_visual_review_not_ground_truth_scored"
+    },
+    {
+      "video": "/home/eric/pr_llm/thb168/recordings/20261123_121739--20261123_124739/04_台88_003K+345_西向_CCTV-38-0880-003-003.mp4",
+      "frame_count_metadata": 14482,
+      "fps": 10.0,
+      "endpoints": {
+        "start": {
+          "selected": {
+            "timestamp": "2026-11-23 12:17:39",
+            "frame": 0,
+            "crop": "04_start_0_crop.png"
+          },
+          "attempts": [
+            {
+              "frame": 0,
+              "crop": "04_start_0_crop.png",
+              "prepared": "04_start_0_ocr.png",
+              "decoded_frame_sha256": "caa032e62495cff9dc2a632ab1d7811581f5fe7d76493da5e10438d40566d087",
+              "readings": [
+                {
+                  "psm": 6,
+                  "text": "/ 2026-11-23 12:17:39 UTC+08\n",
+                  "stderr": "",
+                  "returncode": 0,
+                  "timestamps": [
+                    "2026-11-23 12:17:39"
+                  ]
+                },
+                {
+                  "psm": 7,
+                  "text": "/ 2026-11-23 12:17:39 UTC+08\n",
+                  "stderr": "",
+                  "returncode": 0,
+                  "timestamps": [
+                    "2026-11-23 12:17:39"
+                  ]
+                }
+              ],
+              "candidates": [
+                "2026-11-23 12:17:39"
+              ]
+            }
+          ]
+        },
+        "end": {
+          "selected": {
+            "timestamp": "2026-11-23 12:41:47",
+            "frame": 14481,
+            "crop": "04_end_14481_crop.png"
+          },
+          "attempts": [
+            {
+              "frame": 14481,
+              "crop": "04_end_14481_crop.png",
+              "prepared": "04_end_14481_ocr.png",
+              "decoded_frame_sha256": "fe668dcf0a673cda0bad164f8baab64f6b2b89915844cb9ffd2916961ada68d8",
+              "readings": [
+                {
+                  "psm": 6,
+                  "text": "(2026-11-23 12:41:47 UTC+08\n",
+                  "stderr": "",
+                  "returncode": 0,
+                  "timestamps": [
+                    "2026-11-23 12:41:47"
+                  ]
+                },
+                {
+                  "psm": 7,
+                  "text": "/ 2026-11-23 12:41:47 UTC+08 :\n",
+                  "stderr": "",
+                  "returncode": 0,
+                  "timestamps": [
+                    "2026-11-23 12:41:47"
+                  ]
+                }
+              ],
+              "candidates": [
+                "2026-11-23 12:41:47"
+              ]
+            }
+          ]
+        }
+      },
+      "recognized_ordered_pair": true,
+      "elapsed_seconds": 1448.0,
+      "accuracy_status": "requires_visual_review_not_ground_truth_scored"
+    },
+    {
+      "video": "/home/eric/pr_llm/thb168/recordings/20261123_121739--20261123_124739/05_台88_004K+870_西向_CCTV-38-0880-004-002.mp4",
+      "frame_count_metadata": 14593,
+      "fps": 10.0,
+      "endpoints": {
+        "start": {
+          "selected": {
+            "timestamp": "2026-11-23 12:17:39",
+            "frame": 0,
+            "crop": "05_start_0_crop.png"
+          },
+          "attempts": [
+            {
+              "frame": 0,
+              "crop": "05_start_0_crop.png",
+              "prepared": "05_start_0_ocr.png",
+              "decoded_frame_sha256": "e0d28480c62d043d36a4fbeffe69d38bc13b10a00f0d2e7c2494100f1e6d0b21",
+              "readings": [
+                {
+                  "psm": 6,
+                  "text": "2026-11-23 12:17:39 UTC+08\n",
+                  "stderr": "",
+                  "returncode": 0,
+                  "timestamps": [
+                    "2026-11-23 12:17:39"
+                  ]
+                },
+                {
+                  "psm": 7,
+                  "text": "2020\" — ; l a ve “é\n",
+                  "stderr": "",
+                  "returncode": 0,
+                  "timestamps": []
+                }
+              ],
+              "candidates": [
+                "2026-11-23 12:17:39"
+              ]
+            }
+          ]
+        },
+        "end": {
+          "selected": {
+            "timestamp": "2026-11-23 12:41:58",
+            "frame": 14592,
+            "crop": "05_end_14592_crop.png"
+          },
+          "attempts": [
+            {
+              "frame": 14592,
+              "crop": "05_end_14592_crop.png",
+              "prepared": "05_end_14592_ocr.png",
+              "decoded_frame_sha256": "f2c1e8594134017b1a3b776fb25ac7ebd5abea9f6858c5ee816cc462d6712331",
+              "readings": [
+                {
+                  "psm": 6,
+                  "text": "2026-11-23 12:41:58 UTC+08\n",
+                  "stderr": "",
+                  "returncode": 0,
+                  "timestamps": [
+                    "2026-11-23 12:41:58"
+                  ]
+                },
+                {
+                  "psm": 7,
+                  "text": "2026-11-23 12 :41: ~ ee!\n",
+                  "stderr": "Image too small to scale!! (2x36 vs min width of 3)\nLine cannot be recognized!!\n",
+                  "returncode": 0,
+                  "timestamps": []
+                }
+              ],
+              "candidates": [
+                "2026-11-23 12:41:58"
+              ]
+            }
+          ]
+        }
+      },
+      "recognized_ordered_pair": true,
+      "elapsed_seconds": 1459.0,
+      "accuracy_status": "requires_visual_review_not_ground_truth_scored"
+    },
+    {
+      "video": "/home/eric/pr_llm/thb168/recordings/20261123_121739--20261123_124739/06_台88_005K+500_東向_CCTV-38-0880-005-001.mp4",
+      "frame_count_metadata": 14533,
+      "fps": 10.0,
+      "endpoints": {
+        "start": {
+          "selected": {
+            "timestamp": "2026-11-23 12:17:39",
+            "frame": 0,
+            "crop": "06_start_0_crop.png"
+          },
+          "attempts": [
+            {
+              "frame": 0,
+              "crop": "06_start_0_crop.png",
+              "prepared": "06_start_0_ocr.png",
+              "decoded_frame_sha256": "64c5229190a0910fcfbeceebc8852c00f80d7e3c74f36be9b03fa70bb947e6e0",
+              "readings": [
+                {
+                  "psm": 6,
+                  "text": "2026-11-23 12:17:39 UTC+08\n",
+                  "stderr": "",
+                  "returncode": 0,
+                  "timestamps": [
+                    "2026-11-23 12:17:39"
+                  ]
+                },
+                {
+                  "psm": 7,
+                  "text": "2026-11-23 12:17:39 UTC+08\n",
+                  "stderr": "",
+                  "returncode": 0,
+                  "timestamps": [
+                    "2026-11-23 12:17:39"
+                  ]
+                }
+              ],
+              "candidates": [
+                "2026-11-23 12:17:39"
+              ]
+            }
+          ]
+        },
+        "end": {
+          "selected": {
+            "timestamp": "2026-11-23 12:41:52",
+            "frame": 14532,
+            "crop": "06_end_14532_crop.png"
+          },
+          "attempts": [
+            {
+              "frame": 14532,
+              "crop": "06_end_14532_crop.png",
+              "prepared": "06_end_14532_ocr.png",
+              "decoded_frame_sha256": "d40035a88e01af042b5616d4867b6eb95611ca9a612fd0f3a432ee3a68d1df2d",
+              "readings": [
+                {
+                  "psm": 6,
+                  "text": "2026-11-23 12:41:52 UTC+08\n",
+                  "stderr": "",
+                  "returncode": 0,
+                  "timestamps": [
+                    "2026-11-23 12:41:52"
+                  ]
+                },
+                {
+                  "psm": 7,
+                  "text": "2026-11-23 12:41:52 UTC+08\n",
+                  "stderr": "",
+                  "returncode": 0,
+                  "timestamps": [
+                    "2026-11-23 12:41:52"
+                  ]
+                }
+              ],
+              "candidates": [
+                "2026-11-23 12:41:52"
+              ]
+            }
+          ]
+        }
+      },
+      "recognized_ordered_pair": true,
+      "elapsed_seconds": 1453.0,
+      "accuracy_status": "requires_visual_review_not_ground_truth_scored"
+    },
+    {
+      "video": "/home/eric/pr_llm/thb168/recordings/20261123_121739--20261123_124739/07_台88_006K+000_西向_CCTV-38-0880-006-002.mp4",
+      "frame_count_metadata": 14387,
+      "fps": 10.0,
+      "endpoints": {
+        "start": {
+          "selected": {
+            "timestamp": "2026-11-23 12:17:39",
+            "frame": 0,
+            "crop": "07_start_0_crop.png"
+          },
+          "attempts": [
+            {
+              "frame": 0,
+              "crop": "07_start_0_crop.png",
+              "prepared": "07_start_0_ocr.png",
+              "decoded_frame_sha256": "634582c6c45a6bbed0d78cffbb156813a0e12c94bf3b48c38aa79ceaaf8e2567",
+              "readings": [
+                {
+                  "psm": 6,
+                  "text": "2026-11-23 12:17:39 UTC+08\n",
+                  "stderr": "",
+                  "returncode": 0,
+                  "timestamps": [
+                    "2026-11-23 12:17:39"
+                  ]
+                },
+                {
+                  "psm": 7,
+                  "text": "2026-11-23 a a\n",
+                  "stderr": "Image too small to scale!! (2x36 vs min width of 3)\nLine cannot be recognized!!\n",
+                  "returncode": 0,
+                  "timestamps": []
+                }
+              ],
+              "candidates": [
+                "2026-11-23 12:17:39"
+              ]
+            }
+          ]
+        },
+        "end": {
+          "selected": {
+            "timestamp": "2026-11-23 12:41:38",
+            "frame": 14386,
+            "crop": "07_end_14386_crop.png"
+          },
+          "attempts": [
+            {
+              "frame": 14386,
+              "crop": "07_end_14386_crop.png",
+              "prepared": "07_end_14386_ocr.png",
+              "decoded_frame_sha256": "19d6af26cf7e8bae1f60bdd68a90a86fe83584dc0b5672a7af78d393ed8241c8",
+              "readings": [
+                {
+                  "psm": 6,
+                  "text": "2026-11-23 12:41:38 UTC+08\n",
+                  "stderr": "",
+                  "returncode": 0,
+                  "timestamps": [
+                    "2026-11-23 12:41:38"
+                  ]
+                },
+                {
+                  "psm": 7,
+                  "text": "2026-11-23 12:41:38 —\n",
+                  "stderr": "Image too small to scale!! (2x36 vs min width of 3)\nLine cannot be recognized!!\n",
+                  "returncode": 0,
+                  "timestamps": [
+                    "2026-11-23 12:41:38"
+                  ]
+                }
+              ],
+              "candidates": [
+                "2026-11-23 12:41:38"
+              ]
+            }
+          ]
+        }
+      },
+      "recognized_ordered_pair": true,
+      "elapsed_seconds": 1439.0,
+      "accuracy_status": "requires_visual_review_not_ground_truth_scored"
+    },
+    {
+      "video": "/home/eric/pr_llm/thb168/recordings/20261123_121739--20261123_124739/08_台88_006K+200_東向_CCTV-38-0880-006-003.mp4",
+      "frame_count_metadata": 15002,
+      "fps": 10.0,
+      "endpoints": {
+        "start": {
+          "selected": {
+            "timestamp": "2026-11-23 12:17:39",
+            "frame": 0,
+            "crop": "08_start_0_crop.png"
+          },
+          "attempts": [
+            {
+              "frame": 0,
+              "crop": "08_start_0_crop.png",
+              "prepared": "08_start_0_ocr.png",
+              "decoded_frame_sha256": "69c63030942946e78f6b99c855b10b420baefc4ec07f063d4e87f4afce42ef70",
+              "readings": [
+                {
+                  "psm": 6,
+                  "text": "2026-11-23 12:17:39 UTC+08\n",
+                  "stderr": "",
+                  "returncode": 0,
+                  "timestamps": [
+                    "2026-11-23 12:17:39"
+                  ]
+                },
+                {
+                  "psm": 7,
+                  "text": "2026-11-23 12:17:39 UTC+08\n",
+                  "stderr": "",
+                  "returncode": 0,
+                  "timestamps": [
+                    "2026-11-23 12:17:39"
+                  ]
+                }
+              ],
+              "candidates": [
+                "2026-11-23 12:17:39"
+              ]
+            }
+          ]
+        },
+        "end": {
+          "selected": {
+            "timestamp": "2026-11-23 12:42:39",
+            "frame": 15001,
+            "crop": "08_end_15001_crop.png"
+          },
+          "attempts": [
+            {
+              "frame": 15001,
+              "crop": "08_end_15001_crop.png",
+              "prepared": "08_end_15001_ocr.png",
+              "decoded_frame_sha256": "ed003a09fa6f1dd6573351ea9a28618e1a9b9923b3ffcb06d166d2251ec00769",
+              "readings": [
+                {
+                  "psm": 6,
+                  "text": "2026-11-23 12:42:39 UTC+08\n",
+                  "stderr": "",
+                  "returncode": 0,
+                  "timestamps": [
+                    "2026-11-23 12:42:39"
+                  ]
+                },
+                {
+                  "psm": 7,
+                  "text": "2026-11-23 12:42:39 UTC+08\n",
+                  "stderr": "",
+                  "returncode": 0,
+                  "timestamps": [
+                    "2026-11-23 12:42:39"
+                  ]
+                }
+              ],
+              "candidates": [
+                "2026-11-23 12:42:39"
+              ]
+            }
+          ]
+        }
+      },
+      "recognized_ordered_pair": true,
+      "elapsed_seconds": 1500.0,
+      "accuracy_status": "requires_visual_review_not_ground_truth_scored"
+    },
+    {
+      "video": "/home/eric/pr_llm/thb168/recordings/20261123_121739--20261123_124739/09_台88_007K+230_西向_CCTV-38-0880-007-002.mp4",
+      "frame_count_metadata": 14070,
+      "fps": 10.0,
+      "endpoints": {
+        "start": {
+          "selected": {
+            "timestamp": "2026-11-23 12:17:39",
+            "frame": 0,
+            "crop": "09_start_0_crop.png"
+          },
+          "attempts": [
+            {
+              "frame": 0,
+              "crop": "09_start_0_crop.png",
+              "prepared": "09_start_0_ocr.png",
+              "decoded_frame_sha256": "81027fcf0c7b7dc441b53f82d06edff59db7d82ecb682b7ea3586cb71799cb3f",
+              "readings": [
+                {
+                  "psm": 6,
+                  "text": "2026-11-23 12:17:39 UTC+08\n",
+                  "stderr": "",
+                  "returncode": 0,
+                  "timestamps": [
+                    "2026-11-23 12:17:39"
+                  ]
+                },
+                {
+                  "psm": 7,
+                  "text": "Ser ane UTC+08\n",
+                  "stderr": "",
+                  "returncode": 0,
+                  "timestamps": []
+                }
+              ],
+              "candidates": [
+                "2026-11-23 12:17:39"
+              ]
+            }
+          ]
+        },
+        "end": {
+          "selected": {
+            "timestamp": "2026-11-23 12:41:06",
+            "frame": 14069,
+            "crop": "09_end_14069_crop.png"
+          },
+          "attempts": [
+            {
+              "frame": 14069,
+              "crop": "09_end_14069_crop.png",
+              "prepared": "09_end_14069_ocr.png",
+              "decoded_frame_sha256": "48a9b76e2990365fd0f51de69add73f369e44f5f0568926c10b525130e993dbb",
+              "readings": [
+                {
+                  "psm": 6,
+                  "text": "2026-11-23 12:41:06 UTC+08\n",
+                  "stderr": "",
+                  "returncode": 0,
+                  "timestamps": [
+                    "2026-11-23 12:41:06"
+                  ]
+                },
+                {
+                  "psm": 7,
+                  "text": "a ae UTC+08 :\n",
+                  "stderr": "",
+                  "returncode": 0,
+                  "timestamps": []
+                }
+              ],
+              "candidates": [
+                "2026-11-23 12:41:06"
+              ]
+            }
+          ]
+        }
+      },
+      "recognized_ordered_pair": true,
+      "elapsed_seconds": 1407.0,
+      "accuracy_status": "requires_visual_review_not_ground_truth_scored"
+    },
+    {
+      "video": "/home/eric/pr_llm/thb168/recordings/20261123_121739--20261123_124739/10_台88_008K+150_西向_CCTV-38-0880-008-002.mp4",
+      "frame_count_metadata": 13784,
+      "fps": 10.0,
+      "endpoints": {
+        "start": {
+          "selected": {
+            "timestamp": "2026-11-23 12:17:39",
+            "frame": 0,
+            "crop": "10_start_0_crop.png"
+          },
+          "attempts": [
+            {
+              "frame": 0,
+              "crop": "10_start_0_crop.png",
+              "prepared": "10_start_0_ocr.png",
+              "decoded_frame_sha256": "f0c093dab463f7749b6354e3e85c2c966166ca16b11d6b56e39c67eafc62ab45",
+              "readings": [
+                {
+                  "psm": 6,
+                  "text": "2026-11-23 12:17:39 UTC+08\n",
+                  "stderr": "",
+                  "returncode": 0,
+                  "timestamps": [
+                    "2026-11-23 12:17:39"
+                  ]
+                },
+                {
+                  "psm": 7,
+                  "text": "— -11-23 12:17:39 UTC+08\n",
+                  "stderr": "",
+                  "returncode": 0,
+                  "timestamps": []
+                }
+              ],
+              "candidates": [
+                "2026-11-23 12:17:39"
+              ]
+            }
+          ]
+        },
+        "end": {
+          "selected": {
+            "timestamp": "2026-11-23 12:40:37",
+            "frame": 13783,
+            "crop": "10_end_13783_crop.png"
+          },
+          "attempts": [
+            {
+              "frame": 13783,
+              "crop": "10_end_13783_crop.png",
+              "prepared": "10_end_13783_ocr.png",
+              "decoded_frame_sha256": "e816c46ffbb1c91fc497f1666702378318dfbae4e93d261a08a2506ecc987cc0",
+              "readings": [
+                {
+                  "psm": 6,
+                  "text": "2026-11-23 12:40:37 UTC+08\n",
+                  "stderr": "",
+                  "returncode": 0,
+                  "timestamps": [
+                    "2026-11-23 12:40:37"
+                  ]
+                },
+                {
+                  "psm": 7,
+                  "text": "ar -11-23 12:40:37 UTC+08\n",
+                  "stderr": "",
+                  "returncode": 0,
+                  "timestamps": []
+                }
+              ],
+              "candidates": [
+                "2026-11-23 12:40:37"
+              ]
+            }
+          ]
+        }
+      },
+      "recognized_ordered_pair": true,
+      "elapsed_seconds": 1378.0,
+      "accuracy_status": "requires_visual_review_not_ground_truth_scored"
+    },
+    {
+      "video": "/home/eric/pr_llm/thb168/recordings/20261123_121739--20261123_124739/11_台88_009K+550_東向_CCTV-38-0880-009-002.mp4",
+      "frame_count_metadata": 13941,
+      "fps": 10.0,
+      "endpoints": {
+        "start": {
+          "selected": {
+            "timestamp": "2026-11-23 12:17:39",
+            "frame": 0,
+            "crop": "11_start_0_crop.png"
+          },
+          "attempts": [
+            {
+              "frame": 0,
+              "crop": "11_start_0_crop.png",
+              "prepared": "11_start_0_ocr.png",
+              "decoded_frame_sha256": "b8763a4d120b255a89e5b0080140e515969df97eb8f4c184eb9ce115ed4e77ee",
+              "readings": [
+                {
+                  "psm": 6,
+                  "text": "2026-11-23 12:17:39 UTC+08\n_—- 3 ew,er ee OE —et@. «\n",
+                  "stderr": "",
+                  "returncode": 0,
+                  "timestamps": [
+                    "2026-11-23 12:17:39"
+                  ]
+                },
+                {
+                  "psm": 7,
+                  "text": "",
+                  "stderr": "",
+                  "returncode": 0,
+                  "timestamps": []
+                }
+              ],
+              "candidates": [
+                "2026-11-23 12:17:39"
+              ]
+            }
+          ]
+        },
+        "end": {
+          "selected": {
+            "timestamp": "2026-11-23 12:40:53",
+            "frame": 13940,
+            "crop": "11_end_13940_crop.png"
+          },
+          "attempts": [
+            {
+              "frame": 13940,
+              "crop": "11_end_13940_crop.png",
+              "prepared": "11_end_13940_ocr.png",
+              "decoded_frame_sha256": "7f7e795ab3502e8b2e19d5dc4c0eb30d86a9d395ba1ae2d44201851fa75fb1c4",
+              "readings": [
+                {
+                  "psm": 6,
+                  "text": "2026-11-23 12:40:53 UTC+08\ni ——— ee Se nara O26\n",
+                  "stderr": "",
+                  "returncode": 0,
+                  "timestamps": [
+                    "2026-11-23 12:40:53"
+                  ]
+                },
+                {
+                  "psm": 7,
+                  "text": "",
+                  "stderr": "",
+                  "returncode": 0,
+                  "timestamps": []
+                }
+              ],
+              "candidates": [
+                "2026-11-23 12:40:53"
+              ]
+            }
+          ]
+        }
+      },
+      "recognized_ordered_pair": true,
+      "elapsed_seconds": 1394.0,
+      "accuracy_status": "requires_visual_review_not_ground_truth_scored"
+    },
+    {
+      "video": "/home/eric/pr_llm/thb168/recordings/20261123_121739--20261123_124739/12_台88_013K+050_西向_CCTV-38-0880-013-003.mp4",
+      "frame_count_metadata": 14991,
+      "fps": 10.0,
+      "endpoints": {
+        "start": {
+          "selected": {
+            "timestamp": "2026-11-23 12:17:39",
+            "frame": 0,
+            "crop": "12_start_0_crop.png"
+          },
+          "attempts": [
+            {
+              "frame": 0,
+              "crop": "12_start_0_crop.png",
+              "prepared": "12_start_0_ocr.png",
+              "decoded_frame_sha256": "d0026d7e733d13a2c38f5466c2610f2c039a8988da36a58e4497f20add33f789",
+              "readings": [
+                {
+                  "psm": 6,
+                  "text": "2026-11-23 12:17:39 UTC+08 Rie\n",
+                  "stderr": "",
+                  "returncode": 0,
+                  "timestamps": [
+                    "2026-11-23 12:17:39"
+                  ]
+                },
+                {
+                  "psm": 7,
+                  "text": "2026-11-23 12:17:39 UTC+08 -\n",
+                  "stderr": "",
+                  "returncode": 0,
+                  "timestamps": [
+                    "2026-11-23 12:17:39"
+                  ]
+                }
+              ],
+              "candidates": [
+                "2026-11-23 12:17:39"
+              ]
+            }
+          ]
+        },
+        "end": {
+          "selected": {
+            "timestamp": "2026-11-23 12:42:38",
+            "frame": 14990,
+            "crop": "12_end_14990_crop.png"
+          },
+          "attempts": [
+            {
+              "frame": 14990,
+              "crop": "12_end_14990_crop.png",
+              "prepared": "12_end_14990_ocr.png",
+              "decoded_frame_sha256": "b108d235a07dd061a9b67c038a17bb31cf298ac44343f9ea40aff270fec02046",
+              "readings": [
+                {
+                  "psm": 6,
+                  "text": "2026-11-23 12:42:38 UTC+08 i\n",
+                  "stderr": "",
+                  "returncode": 0,
+                  "timestamps": [
+                    "2026-11-23 12:42:38"
+                  ]
+                },
+                {
+                  "psm": 7,
+                  "text": "2026-11-23 12:42:38 UTC+08 i A\n",
+                  "stderr": "",
+                  "returncode": 0,
+                  "timestamps": [
+                    "2026-11-23 12:42:38"
+                  ]
+                }
+              ],
+              "candidates": [
+                "2026-11-23 12:42:38"
+              ]
+            }
+          ]
+        }
+      },
+      "recognized_ordered_pair": true,
+      "elapsed_seconds": 1499.0,
+      "accuracy_status": "requires_visual_review_not_ground_truth_scored"
+    },
+    {
+      "video": "/home/eric/pr_llm/thb168/recordings/20261123_121739--20261123_124739/13_台88_013K+510_東向_CCTV-38-0880-013-002.mp4",
+      "frame_count_metadata": 14777,
+      "fps": 10.0,
+      "endpoints": {
+        "start": {
+          "selected": {
+            "timestamp": "2026-11-23 12:17:39",
+            "frame": 0,
+            "crop": "13_start_0_crop.png"
+          },
+          "attempts": [
+            {
+              "frame": 0,
+              "crop": "13_start_0_crop.png",
+              "prepared": "13_start_0_ocr.png",
+              "decoded_frame_sha256": "122d4ba0b0ab209e7a901f1a7e745d7d8e9c636ed70c86ddc80372a56046e8e0",
+              "readings": [
+                {
+                  "psm": 6,
+                  "text": "2026-11-23 12:17:39 UTC+08\n",
+                  "stderr": "",
+                  "returncode": 0,
+                  "timestamps": [
+                    "2026-11-23 12:17:39"
+                  ]
+                },
+                {
+                  "psm": 7,
+                  "text": "2026-11-23 12:17:39 UTC+08\n",
+                  "stderr": "",
+                  "returncode": 0,
+                  "timestamps": [
+                    "2026-11-23 12:17:39"
+                  ]
+                }
+              ],
+              "candidates": [
+                "2026-11-23 12:17:39"
+              ]
+            }
+          ]
+        },
+        "end": {
+          "selected": {
+            "timestamp": "2026-11-23 12:42:17",
+            "frame": 14776,
+            "crop": "13_end_14776_crop.png"
+          },
+          "attempts": [
+            {
+              "frame": 14776,
+              "crop": "13_end_14776_crop.png",
+              "prepared": "13_end_14776_ocr.png",
+              "decoded_frame_sha256": "ff74b1c0f2b7c6be0247555173cb38d2509937e74e87b3636b2a7fd68f52f0ea",
+              "readings": [
+                {
+                  "psm": 6,
+                  "text": "2026-11-23 12:42:17 UTC+08\n",
+                  "stderr": "",
+                  "returncode": 0,
+                  "timestamps": [
+                    "2026-11-23 12:42:17"
+                  ]
+                },
+                {
+                  "psm": 7,
+                  "text": "2026-11-23 12:42:17 UTC+08\n",
+                  "stderr": "",
+                  "returncode": 0,
+                  "timestamps": [
+                    "2026-11-23 12:42:17"
+                  ]
+                }
+              ],
+              "candidates": [
+                "2026-11-23 12:42:17"
+              ]
+            }
+          ]
+        }
+      },
+      "recognized_ordered_pair": true,
+      "elapsed_seconds": 1478.0,
+      "accuracy_status": "requires_visual_review_not_ground_truth_scored"
+    },
+    {
+      "video": "/home/eric/pr_llm/thb168/recordings/20261123_121739--20261123_124739/14_台88_013K+870_西向_CCTV-38-0880-013-004.mp4",
+      "frame_count_metadata": 15907,
+      "fps": 10.0,
+      "endpoints": {
+        "start": {
+          "selected": {
+            "timestamp": "2026-11-23 12:17:39",
+            "frame": 0,
+            "crop": "14_start_0_crop.png"
+          },
+          "attempts": [
+            {
+              "frame": 0,
+              "crop": "14_start_0_crop.png",
+              "prepared": "14_start_0_ocr.png",
+              "decoded_frame_sha256": "2b41576a095cfc88efe3b6adc458c8ff42cf14da3c909c55be7470ac30aff39b",
+              "readings": [
+                {
+                  "psm": 6,
+                  "text": "2026-11-23 12:17:39 UTC+08\nre\n",
+                  "stderr": "",
+                  "returncode": 0,
+                  "timestamps": [
+                    "2026-11-23 12:17:39"
+                  ]
+                },
+                {
+                  "psm": 7,
+                  "text": "2026-11-23 12:17:39 UTC+08\n",
+                  "stderr": "",
+                  "returncode": 0,
+                  "timestamps": [
+                    "2026-11-23 12:17:39"
+                  ]
+                }
+              ],
+              "candidates": [
+                "2026-11-23 12:17:39"
+              ]
+            }
+          ]
+        },
+        "end": {
+          "selected": {
+            "timestamp": "2026-11-23 12:44:10",
+            "frame": 15906,
+            "crop": "14_end_15906_crop.png"
+          },
+          "attempts": [
+            {
+              "frame": 15906,
+              "crop": "14_end_15906_crop.png",
+              "prepared": "14_end_15906_ocr.png",
+              "decoded_frame_sha256": "6079061a93b2e5a5d2057b272035c7aaadc6acadc4d7b8092c04d7888bf57f26",
+              "readings": [
+                {
+                  "psm": 6,
+                  "text": "2026-11-23 12:44:10 UTC+08\nrs\n",
+                  "stderr": "",
+                  "returncode": 0,
+                  "timestamps": [
+                    "2026-11-23 12:44:10"
+                  ]
+                },
+                {
+                  "psm": 7,
+                  "text": "2026-11-23 12:44:10 UTC+08\n",
+                  "stderr": "",
+                  "returncode": 0,
+                  "timestamps": [
+                    "2026-11-23 12:44:10"
+                  ]
+                }
+              ],
+              "candidates": [
+                "2026-11-23 12:44:10"
+              ]
+            }
+          ]
+        }
+      },
+      "recognized_ordered_pair": true,
+      "elapsed_seconds": 1591.0,
+      "accuracy_status": "requires_visual_review_not_ground_truth_scored"
+    },
+    {
+      "video": "/home/eric/pr_llm/thb168/recordings/20261123_121739--20261123_124739/15_台88_014K+445_東向_CCTV-38-0880-014-001.mp4",
+      "frame_count_metadata": 14816,
+      "fps": 10.0,
+      "endpoints": {
+        "start": {
+          "selected": {
+            "timestamp": "2026-11-23 12:17:39",
+            "frame": 0,
+            "crop": "15_start_0_crop.png"
+          },
+          "attempts": [
+            {
+              "frame": 0,
+              "crop": "15_start_0_crop.png",
+              "prepared": "15_start_0_ocr.png",
+              "decoded_frame_sha256": "0ea713d3b1963728821c770b915b21edbd27eef773429c93f2f6e532175f5ce4",
+              "readings": [
+                {
+                  "psm": 6,
+                  "text": "2026-11-23 12:17:39 UTC+08\n",
+                  "stderr": "",
+                  "returncode": 0,
+                  "timestamps": [
+                    "2026-11-23 12:17:39"
+                  ]
+                },
+                {
+                  "psm": 7,
+                  "text": "2026-11-23 12:17:39 UTC+08\n",
+                  "stderr": "",
+                  "returncode": 0,
+                  "timestamps": [
+                    "2026-11-23 12:17:39"
+                  ]
+                }
+              ],
+              "candidates": [
+                "2026-11-23 12:17:39"
+              ]
+            }
+          ]
+        },
+        "end": {
+          "selected": {
+            "timestamp": "2026-11-23 12:42:21",
+            "frame": 14815,
+            "crop": "15_end_14815_crop.png"
+          },
+          "attempts": [
+            {
+              "frame": 14815,
+              "crop": "15_end_14815_crop.png",
+              "prepared": "15_end_14815_ocr.png",
+              "decoded_frame_sha256": "960fb6f910b6c34e33114a0b3f4fc65de87e8966f4c147187b752f248f271dba",
+              "readings": [
+                {
+                  "psm": 6,
+                  "text": "2026-11-23 12:42:21 UTC+08\n",
+                  "stderr": "",
+                  "returncode": 0,
+                  "timestamps": [
+                    "2026-11-23 12:42:21"
+                  ]
+                },
+                {
+                  "psm": 7,
+                  "text": "2026-11-23 12:42:21 UTC+08\n",
+                  "stderr": "",
+                  "returncode": 0,
+                  "timestamps": [
+                    "2026-11-23 12:42:21"
+                  ]
+                }
+              ],
+              "candidates": [
+                "2026-11-23 12:42:21"
+              ]
+            }
+          ]
+        }
+      },
+      "recognized_ordered_pair": true,
+      "elapsed_seconds": 1482.0,
+      "accuracy_status": "requires_visual_review_not_ground_truth_scored"
+    },
+    {
+      "video": "/home/eric/pr_llm/thb168/recordings/20261123_121739--20261123_124739/16_台88_015K+680_西向_CCTV-38-0880-015-002.mp4",
+      "frame_count_metadata": 13971,
+      "fps": 10.0,
+      "endpoints": {
+        "start": {
+          "selected": {
+            "timestamp": "2026-11-23 12:17:39",
+            "frame": 0,
+            "crop": "16_start_0_crop.png"
+          },
+          "attempts": [
+            {
+              "frame": 0,
+              "crop": "16_start_0_crop.png",
+              "prepared": "16_start_0_ocr.png",
+              "decoded_frame_sha256": "a5c9dc913f44857eaece8773d424f137585df181286d0a84e4fb1c5378224d87",
+              "readings": [
+                {
+                  "psm": 6,
+                  "text": "2026-11-23 12:17:39 UTC+08\n",
+                  "stderr": "",
+                  "returncode": 0,
+                  "timestamps": [
+                    "2026-11-23 12:17:39"
+                  ]
+                },
+                {
+                  "psm": 7,
+                  "text": "aman = = :17:39 UTC+08\n",
+                  "stderr": "",
+                  "returncode": 0,
+                  "timestamps": []
+                }
+              ],
+              "candidates": [
+                "2026-11-23 12:17:39"
+              ]
+            }
+          ]
+        },
+        "end": {
+          "selected": {
+            "timestamp": "2026-11-23 12:40:56",
+            "frame": 13970,
+            "crop": "16_end_13970_crop.png"
+          },
+          "attempts": [
+            {
+              "frame": 13970,
+              "crop": "16_end_13970_crop.png",
+              "prepared": "16_end_13970_ocr.png",
+              "decoded_frame_sha256": "d868ec51ebece9e118e7569ea72275811543a397946b378acb6b6b9e6014c28b",
+              "readings": [
+                {
+                  "psm": 6,
+                  "text": "2026-11-23 12:40:56 UTC+08\n",
+                  "stderr": "",
+                  "returncode": 0,
+                  "timestamps": [
+                    "2026-11-23 12:40:56"
+                  ]
+                },
+                {
+                  "psm": 7,
+                  "text": "———— 40: * UTC+08\n",
+                  "stderr": "",
+                  "returncode": 0,
+                  "timestamps": []
+                }
+              ],
+              "candidates": [
+                "2026-11-23 12:40:56"
+              ]
+            }
+          ]
+        }
+      },
+      "recognized_ordered_pair": true,
+      "elapsed_seconds": 1397.0,
+      "accuracy_status": "requires_visual_review_not_ground_truth_scored"
+    },
+    {
+      "video": "/home/eric/pr_llm/thb168/recordings/20261123_121739--20261123_124739/17_台88_016K+130_東向_CCTV-38-0880-016-001.mp4",
+      "frame_count_metadata": 14926,
+      "fps": 10.0,
+      "endpoints": {
+        "start": {
+          "selected": {
+            "timestamp": "2026-11-23 12:17:39",
+            "frame": 0,
+            "crop": "17_start_0_crop.png"
+          },
+          "attempts": [
+            {
+              "frame": 0,
+              "crop": "17_start_0_crop.png",
+              "prepared": "17_start_0_ocr.png",
+              "decoded_frame_sha256": "7a0c7ac822ef8661a37f4b981aa200444aed9f23a8ac03dede226d657d4742c3",
+              "readings": [
+                {
+                  "psm": 6,
+                  "text": "(2026-11-23 12:17:39 UTC+08\n",
+                  "stderr": "",
+                  "returncode": 0,
+                  "timestamps": [
+                    "2026-11-23 12:17:39"
+                  ]
+                },
+                {
+                  "psm": 7,
+                  "text": "2026-11-23 12:17:39 UTC+03\n",
+                  "stderr": "",
+                  "returncode": 0,
+                  "timestamps": [
+                    "2026-11-23 12:17:39"
+                  ]
+                }
+              ],
+              "candidates": [
+                "2026-11-23 12:17:39"
+              ]
+            }
+          ]
+        },
+        "end": {
+          "selected": {
+            "timestamp": "2026-11-23 12:42:32",
+            "frame": 14925,
+            "crop": "17_end_14925_crop.png"
+          },
+          "attempts": [
+            {
+              "frame": 14925,
+              "crop": "17_end_14925_crop.png",
+              "prepared": "17_end_14925_ocr.png",
+              "decoded_frame_sha256": "78c95213ea8c6b5668ae1a60d65d82af72bc727e393868300feb0ad4508b7bca",
+              "readings": [
+                {
+                  "psm": 6,
+                  "text": "2026-11-23 12:42:32 UTC+08\n",
+                  "stderr": "",
+                  "returncode": 0,
+                  "timestamps": [
+                    "2026-11-23 12:42:32"
+                  ]
+                },
+                {
+                  "psm": 7,
+                  "text": "2026-11-23 12:42:32 UTC+08\n",
+                  "stderr": "",
+                  "returncode": 0,
+                  "timestamps": [
+                    "2026-11-23 12:42:32"
+                  ]
+                }
+              ],
+              "candidates": [
+                "2026-11-23 12:42:32"
+              ]
+            }
+          ]
+        }
+      },
+      "recognized_ordered_pair": true,
+      "elapsed_seconds": 1493.0,
+      "accuracy_status": "requires_visual_review_not_ground_truth_scored"
+    },
+    {
+      "video": "/home/eric/pr_llm/thb168/recordings/20261123_121739--20261123_124739/18_台88_017K+270_西向_CCTV-38-0880-017-001.mp4",
+      "frame_count_metadata": 14988,
+      "fps": 10.0,
+      "endpoints": {
+        "start": {
+          "selected": {
+            "timestamp": "2026-11-23 12:17:39",
+            "frame": 0,
+            "crop": "18_start_0_crop.png"
+          },
+          "attempts": [
+            {
+              "frame": 0,
+              "crop": "18_start_0_crop.png",
+              "prepared": "18_start_0_ocr.png",
+              "decoded_frame_sha256": "a10c53d549c259b935f9078356dead56978ebc1f117cab9452361525bfea3328",
+              "readings": [
+                {
+                  "psm": 6,
+                  "text": "2026-11-23 12:17:39 UTC+08\n",
+                  "stderr": "",
+                  "returncode": 0,
+                  "timestamps": [
+                    "2026-11-23 12:17:39"
+                  ]
+                },
+                {
+                  "psm": 7,
+                  "text": "2026-11-23 12:17:39 UTC+08\n",
+                  "stderr": "",
+                  "returncode": 0,
+                  "timestamps": [
+                    "2026-11-23 12:17:39"
+                  ]
+                }
+              ],
+              "candidates": [
+                "2026-11-23 12:17:39"
+              ]
+            }
+          ]
+        },
+        "end": {
+          "selected": {
+            "timestamp": "2026-11-23 12:42:38",
+            "frame": 14987,
+            "crop": "18_end_14987_crop.png"
+          },
+          "attempts": [
+            {
+              "frame": 14987,
+              "crop": "18_end_14987_crop.png",
+              "prepared": "18_end_14987_ocr.png",
+              "decoded_frame_sha256": "a46f7464efa7ff247eb0ffc1039ba0063b7f2482af2053104a962dbd754ab2b4",
+              "readings": [
+                {
+                  "psm": 6,
+                  "text": "2026-11-23 12:42:38 UTC+08\n",
+                  "stderr": "",
+                  "returncode": 0,
+                  "timestamps": [
+                    "2026-11-23 12:42:38"
+                  ]
+                },
+                {
+                  "psm": 7,
+                  "text": "2026-11-23 12:42:38 UTC+08\n",
+                  "stderr": "",
+                  "returncode": 0,
+                  "timestamps": [
+                    "2026-11-23 12:42:38"
+                  ]
+                }
+              ],
+              "candidates": [
+                "2026-11-23 12:42:38"
+              ]
+            }
+          ]
+        }
+      },
+      "recognized_ordered_pair": true,
+      "elapsed_seconds": 1499.0,
+      "accuracy_status": "requires_visual_review_not_ground_truth_scored"
+    },
+    {
+      "video": "/home/eric/pr_llm/thb168/recordings/20261123_121739--20261123_124739/19_台88_018K+405_東向_CCTV-38-0880-018-001.mp4",
+      "frame_count_metadata": 14779,
+      "fps": 10.0,
+      "endpoints": {
+        "start": {
+          "selected": {
+            "timestamp": "2026-11-23 12:17:39",
+            "frame": 0,
+            "crop": "19_start_0_crop.png"
+          },
+          "attempts": [
+            {
+              "frame": 0,
+              "crop": "19_start_0_crop.png",
+              "prepared": "19_start_0_ocr.png",
+              "decoded_frame_sha256": "9432abec4098ed227683a9a8cf5071eeded4daa303e52d334d5ece07632cea0f",
+              "readings": [
+                {
+                  "psm": 6,
+                  "text": "2026-11-23 12:17:39 UTC+08\n",
+                  "stderr": "",
+                  "returncode": 0,
+                  "timestamps": [
+                    "2026-11-23 12:17:39"
+                  ]
+                },
+                {
+                  "psm": 7,
+                  "text": "2026-11-23 12:17:39 UTC+08\n",
+                  "stderr": "",
+                  "returncode": 0,
+                  "timestamps": [
+                    "2026-11-23 12:17:39"
+                  ]
+                }
+              ],
+              "candidates": [
+                "2026-11-23 12:17:39"
+              ]
+            }
+          ]
+        },
+        "end": {
+          "selected": {
+            "timestamp": "2026-11-23 12:42:17",
+            "frame": 14778,
+            "crop": "19_end_14778_crop.png"
+          },
+          "attempts": [
+            {
+              "frame": 14778,
+              "crop": "19_end_14778_crop.png",
+              "prepared": "19_end_14778_ocr.png",
+              "decoded_frame_sha256": "750cea709778380f256e62b8a6e3a987d2e9d8781baa773a1e8ebd5a8197aca6",
+              "readings": [
+                {
+                  "psm": 6,
+                  "text": "2026-11-23 12:42:17 UTC+08\n",
+                  "stderr": "",
+                  "returncode": 0,
+                  "timestamps": [
+                    "2026-11-23 12:42:17"
+                  ]
+                },
+                {
+                  "psm": 7,
+                  "text": "2026-11-23 12:42:17 UTC+08\n",
+                  "stderr": "",
+                  "returncode": 0,
+                  "timestamps": [
+                    "2026-11-23 12:42:17"
+                  ]
+                }
+              ],
+              "candidates": [
+                "2026-11-23 12:42:17"
+              ]
+            }
+          ]
+        }
+      },
+      "recognized_ordered_pair": true,
+      "elapsed_seconds": 1478.0,
+      "accuracy_status": "requires_visual_review_not_ground_truth_scored"
+    },
+    {
+      "video": "/home/eric/pr_llm/thb168/recordings/20261123_121739--20261123_124739/20_台88_019K+670_東向_CCTV-38-0880-019-001.mp4",
+      "frame_count_metadata": 15333,
+      "fps": 10.0,
+      "endpoints": {
+        "start": {
+          "selected": {
+            "timestamp": "2026-11-23 12:17:39",
+            "frame": 0,
+            "crop": "20_start_0_crop.png"
+          },
+          "attempts": [
+            {
+              "frame": 0,
+              "crop": "20_start_0_crop.png",
+              "prepared": "20_start_0_ocr.png",
+              "decoded_frame_sha256": "b1c13d38f302d3a2afc746c511ae0968b5357c3e9b9789c96cb26e7cbd69543c",
+              "readings": [
+                {
+                  "psm": 6,
+                  "text": "2026-11-23 12:17:39 UTC+08\n",
+                  "stderr": "",
+                  "returncode": 0,
+                  "timestamps": [
+                    "2026-11-23 12:17:39"
+                  ]
+                },
+                {
+                  "psm": 7,
+                  "text": "2026-11-23 12:17:39 UTC+08\n",
+                  "stderr": "",
+                  "returncode": 0,
+                  "timestamps": [
+                    "2026-11-23 12:17:39"
+                  ]
+                }
+              ],
+              "candidates": [
+                "2026-11-23 12:17:39"
+              ]
+            }
+          ]
+        },
+        "end": {
+          "selected": {
+            "timestamp": "2026-11-23 12:43:12",
+            "frame": 15332,
+            "crop": "20_end_15332_crop.png"
+          },
+          "attempts": [
+            {
+              "frame": 15332,
+              "crop": "20_end_15332_crop.png",
+              "prepared": "20_end_15332_ocr.png",
+              "decoded_frame_sha256": "d36a563b989a4dcdbd5fb1d48a3a5c2f6b51afbc66c7f7c45ef3089c4bde3d55",
+              "readings": [
+                {
+                  "psm": 6,
+                  "text": "2026-11-23 12:43:12 UTC+08\n",
+                  "stderr": "",
+                  "returncode": 0,
+                  "timestamps": [
+                    "2026-11-23 12:43:12"
+                  ]
+                },
+                {
+                  "psm": 7,
+                  "text": "2026-11-23 12:43:12 UTC+08\n",
+                  "stderr": "",
+                  "returncode": 0,
+                  "timestamps": [
+                    "2026-11-23 12:43:12"
+                  ]
+                }
+              ],
+              "candidates": [
+                "2026-11-23 12:43:12"
+              ]
+            }
+          ]
+        }
+      },
+      "recognized_ordered_pair": true,
+      "elapsed_seconds": 1533.0,
+      "accuracy_status": "requires_visual_review_not_ground_truth_scored"
+    },
+    {
+      "video": "/home/eric/pr_llm/thb168/recordings/20261123_121739--20261123_124739/21_台88_020K+105_西向_CCTV-38-0880-020-002.mp4",
+      "frame_count_metadata": 14511,
+      "fps": 10.0,
+      "endpoints": {
+        "start": {
+          "selected": {
+            "timestamp": "2026-11-23 12:17:39",
+            "frame": 0,
+            "crop": "21_start_0_crop.png"
+          },
+          "attempts": [
+            {
+              "frame": 0,
+              "crop": "21_start_0_crop.png",
+              "prepared": "21_start_0_ocr.png",
+              "decoded_frame_sha256": "1059bc65d63914188fee0966f3031c1ae45683bbc63eaac27ec4d1e5d2fae365",
+              "readings": [
+                {
+                  "psm": 6,
+                  "text": "2026-11-23 12:17:39 UTC+08\n",
+                  "stderr": "",
+                  "returncode": 0,
+                  "timestamps": [
+                    "2026-11-23 12:17:39"
+                  ]
+                },
+                {
+                  "psm": 7,
+                  "text": "ao 11-23 12:17:39 UTC+08\n",
+                  "stderr": "",
+                  "returncode": 0,
+                  "timestamps": []
+                }
+              ],
+              "candidates": [
+                "2026-11-23 12:17:39"
+              ]
+            }
+          ]
+        },
+        "end": {
+          "selected": {
+            "timestamp": "2026-11-23 12:41:50",
+            "frame": 14510,
+            "crop": "21_end_14510_crop.png"
+          },
+          "attempts": [
+            {
+              "frame": 14510,
+              "crop": "21_end_14510_crop.png",
+              "prepared": "21_end_14510_ocr.png",
+              "decoded_frame_sha256": "4caebdedbbc13a88e6557b12bd9bc00144f3e3636dcf60d089d5f81b2d3bceb2",
+              "readings": [
+                {
+                  "psm": 6,
+                  "text": "2026-11-23 12:41:50 UTC+08\n",
+                  "stderr": "",
+                  "returncode": 0,
+                  "timestamps": [
+                    "2026-11-23 12:41:50"
+                  ]
+                },
+                {
+                  "psm": 7,
+                  "text": "a 11-23 12:41:50 UTC+08\n",
+                  "stderr": "",
+                  "returncode": 0,
+                  "timestamps": []
+                }
+              ],
+              "candidates": [
+                "2026-11-23 12:41:50"
+              ]
+            }
+          ]
+        }
+      },
+      "recognized_ordered_pair": true,
+      "elapsed_seconds": 1451.0,
+      "accuracy_status": "requires_visual_review_not_ground_truth_scored"
+    },
+    {
+      "video": "/home/eric/pr_llm/thb168/recordings/20261123_121739--20261123_124739/22_台88_020K+750_西向_CCTV-38-0880-020-003.mp4",
+      "frame_count_metadata": 15000,
+      "fps": 10.0,
+      "endpoints": {
+        "start": {
+          "selected": {
+            "timestamp": "2026-11-23 12:17:39",
+            "frame": 0,
+            "crop": "22_start_0_crop.png"
+          },
+          "attempts": [
+            {
+              "frame": 0,
+              "crop": "22_start_0_crop.png",
+              "prepared": "22_start_0_ocr.png",
+              "decoded_frame_sha256": "328f66d8a4c90078a0e1c61db49b603b90d2fcad25140237cec0b350b917a192",
+              "readings": [
+                {
+                  "psm": 6,
+                  "text": "2026-11-23 12:17:39 UTC+08\n",
+                  "stderr": "",
+                  "returncode": 0,
+                  "timestamps": [
+                    "2026-11-23 12:17:39"
+                  ]
+                },
+                {
+                  "psm": 7,
+                  "text": "EERE ON\n",
+                  "stderr": "",
+                  "returncode": 0,
+                  "timestamps": []
+                }
+              ],
+              "candidates": [
+                "2026-11-23 12:17:39"
+              ]
+            }
+          ]
+        },
+        "end": {
+          "selected": {
+            "timestamp": "2026-11-23 12:42:39",
+            "frame": 14999,
+            "crop": "22_end_14999_crop.png"
+          },
+          "attempts": [
+            {
+              "frame": 14999,
+              "crop": "22_end_14999_crop.png",
+              "prepared": "22_end_14999_ocr.png",
+              "decoded_frame_sha256": "c0c1b2813bcc64793bd297b7be70cd4b810d888c48453ffd1a7f3f2a412b75c5",
+              "readings": [
+                {
+                  "psm": 6,
+                  "text": "2026-11-23 12:42:39 UTC+08\n",
+                  "stderr": "",
+                  "returncode": 0,
+                  "timestamps": [
+                    "2026-11-23 12:42:39"
+                  ]
+                },
+                {
+                  "psm": 7,
+                  "text": "2026-11-23 FREES\n",
+                  "stderr": "",
+                  "returncode": 0,
+                  "timestamps": []
+                }
+              ],
+              "candidates": [
+                "2026-11-23 12:42:39"
+              ]
+            }
+          ]
+        }
+      },
+      "recognized_ordered_pair": true,
+      "elapsed_seconds": 1500.0,
+      "accuracy_status": "requires_visual_review_not_ground_truth_scored"
+    },
+    {
+      "video": "/home/eric/pr_llm/thb168/recordings/20261123_121739--20261123_124739/23_台88_022K+035_東向_CCTV-38-0880-022-002.mp4",
+      "frame_count_metadata": 12934,
+      "fps": 10.0,
+      "endpoints": {
+        "start": {
+          "selected": {
+            "timestamp": "2026-11-23 12:17:39",
+            "frame": 0,
+            "crop": "23_start_0_crop.png"
+          },
+          "attempts": [
+            {
+              "frame": 0,
+              "crop": "23_start_0_crop.png",
+              "prepared": "23_start_0_ocr.png",
+              "decoded_frame_sha256": "0c5df346d1a20cf3dcfc5bdece0c0dd9a93736a63c820e04e182c19caa61e67e",
+              "readings": [
+                {
+                  "psm": 6,
+                  "text": "2026-11-23 12:17:39 UTC+08\n",
+                  "stderr": "",
+                  "returncode": 0,
+                  "timestamps": [
+                    "2026-11-23 12:17:39"
+                  ]
+                },
+                {
+                  "psm": 7,
+                  "text": "arma 12 ©17:39 UTC+08 ,\n",
+                  "stderr": "",
+                  "returncode": 0,
+                  "timestamps": []
+                }
+              ],
+              "candidates": [
+                "2026-11-23 12:17:39"
+              ]
+            }
+          ]
+        },
+        "end": {
+          "selected": {
+            "timestamp": "2026-11-23 12:39:12",
+            "frame": 12933,
+            "crop": "23_end_12933_crop.png"
+          },
+          "attempts": [
+            {
+              "frame": 12933,
+              "crop": "23_end_12933_crop.png",
+              "prepared": "23_end_12933_ocr.png",
+              "decoded_frame_sha256": "cc57a65891820a3ce12c2b16add60f1a76b8bcdb9356513a4214467a951bce59",
+              "readings": [
+                {
+                  "psm": 6,
+                  "text": "2026-11-23 12:39:12 UTC+08 |\n",
+                  "stderr": "",
+                  "returncode": 0,
+                  "timestamps": [
+                    "2026-11-23 12:39:12"
+                  ]
+                },
+                {
+                  "psm": 7,
+                  "text": "sae, Pree ; 12 UTC+08 b\n",
+                  "stderr": "",
+                  "returncode": 0,
+                  "timestamps": []
+                }
+              ],
+              "candidates": [
+                "2026-11-23 12:39:12"
+              ]
+            }
+          ]
+        }
+      },
+      "recognized_ordered_pair": true,
+      "elapsed_seconds": 1293.0,
+      "accuracy_status": "requires_visual_review_not_ground_truth_scored"
+    }
+  ]
+}

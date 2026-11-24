@@ -1,0 +1,27 @@
+[
+  {
+    "image": "tests/ocr_experiment/fixtures/shixian_end.png",
+    "current": null,
+    "legacy": null
+  },
+  {
+    "image": "tests/ocr_experiment/fixtures/shixian_start.png",
+    "current": null,
+    "legacy": null
+  },
+  {
+    "image": "tests/ocr_experiment/fixtures/songshan13_end.png",
+    "current": null,
+    "legacy": null
+  },
+  {
+    "image": "tests/ocr_experiment/fixtures/songshan13_start.png",
+    "current": "2022-07-29T12:58:08+08:00",
+    "legacy": "2022-07-29T12:58:08+08:00"
+  },
+  {
+    "image": "tests/ocr_experiment/fixtures/user_image.png",
+    "current": null,
+    "legacy": null
+  }
+]

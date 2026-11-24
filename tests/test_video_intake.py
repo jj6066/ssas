@@ -208,3 +208,65 @@ def test_manual_preference_validates_video_but_never_invokes_ocr(tmp_path,monkey
     validate.assert_called_once();ocr.assert_not_called();publish.assert_not_called()
     assert "status='input_required'" in cur.execute.call_args.args[0]
     assert intake['metadata']['time_reason']['code']=='manual_time_requested'
+
+
+def test_detected_date_line_recovers_sparse_layout_miss(tmp_path, monkeypatch):
+    import cv2
+    import numpy as np
+    from workers import video_intake_worker as worker
+    image = tmp_path/'frame.png'
+    cv2.imwrite(str(image), np.zeros((100, 400, 3), dtype=np.uint8))
+    header = 'level\tpage_num\tblock_num\tpar_num\tline_num\tleft\ttop\twidth\theight\ttext\n'
+    boxes = header+'5\t1\t1\t1\t1\t10\t10\t100\t20\t2026-11-23\n'+ '5\t1\t1\t1\t1\t120\t10\t100\t20\t12:41:47\n'
+    def command(executable, path, mode, *formats):
+        if formats == ('tsv',):
+            return boxes
+        assert Path(path) != image
+        return '2026-11-23 12:41:47' if mode == 6 else 'unreadable'
+    from pathlib import Path
+    monkeypatch.setattr(worker, 'ocr_command', command)
+    monkeypatch.setattr(worker, 'read_clock_legacy', Mock(side_effect=AssertionError('unexpected fallback')))
+    assert worker.read_clock(image, 'Asia/Taipei', 'tesseract').isoformat() == '2026-11-23T12:41:47+08:00'
+    def conflict(executable, path, mode, *formats):
+        return boxes if formats else f'2026-11-23 12:41:{46 if mode == 6 else 47}'
+    monkeypatch.setattr(worker, 'ocr_command', conflict)
+    with pytest.raises(UnreliableClock, match='不一致'):
+        worker.read_clock(image, 'Asia/Taipei', 'tesseract')
+
+
+def test_missing_detected_line_preserves_legacy_fallback(tmp_path, monkeypatch):
+    import cv2
+    import numpy as np
+    from workers import video_intake_worker as worker
+    image = tmp_path/'blank.png'
+    cv2.imwrite(str(image), np.zeros((100, 100, 3), dtype=np.uint8))
+    monkeypatch.setattr(worker, 'ocr_command', lambda *args: 'level\ttext\n5\troad\n')
+    fallback = Mock(side_effect=UnreliableClock('no clock'))
+    monkeypatch.setattr(worker, 'read_clock_legacy', fallback)
+    with pytest.raises(UnreliableClock, match='no clock'):
+        worker.read_clock(image, 'UTC', 'tesseract')
+    fallback.assert_called_once_with(image, 'UTC', 'tesseract')
+
+
+@pytest.mark.parametrize('text,expected', [('', None), ('2026-11-23 12:41', None),
+                                         ('2026-11-23 12:41:47', '2026-11-23T12:41:47+08:00')])
+def test_real_tesseract_panel_away_from_top_left(tmp_path, text, expected):
+    import shutil
+    import cv2
+    import numpy as np
+    from workers import video_intake_worker as worker
+    executable = shutil.which('tesseract')
+    if not executable:
+        pytest.skip('Tesseract is not installed')
+    frame = np.full((600, 1200, 3), 160, dtype=np.uint8)
+    size, baseline = cv2.getTextSize(text, cv2.FONT_HERSHEY_SIMPLEX, 1, 2)
+    x, y = 230, 390
+    cv2.rectangle(frame, (x, y), (x+size[0]+20, y+size[1]+baseline+20), (0,0,0), -1)
+    cv2.putText(frame, text, (x+10, y+10+size[1]), cv2.FONT_HERSHEY_SIMPLEX, 1, (255,255,255), 2)
+    image = tmp_path/'synthetic.png'
+    cv2.imwrite(str(image), frame)
+    if expected is None:
+        with pytest.raises(UnreliableClock):
+            worker.read_clock(image, 'Asia/Taipei', executable)
+    else:
+        assert worker.read_clock(image, 'Asia/Taipei', executable).isoformat() == expected

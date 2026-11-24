@@ -1,0 +1,8 @@
+{
+  "reviewer": "assistant_visual_review",
+  "method": "All 46 original crops inspected in contact_1.jpg through contact_4.jpg; compared full YYYY-MM-DD HH:MM:SS with selected OCR output.",
+  "reviewed_endpoints": 46,
+  "matching_endpoints": 46,
+  "mismatches": [],
+  "scope": "Only this user-specified directory and upper-left overlay; no general OCR accuracy claim."
+}

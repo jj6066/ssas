@@ -116,7 +116,83 @@ def ocr_command(executable, image, mode, *formats):
     return process.stdout
 
 
+def read_clock_bands(source, bands, timezone_name, executable):
+    import cv2
+    candidates = set()
+    with tempfile.TemporaryDirectory(prefix="clock-line-") as temp:
+        target = Path(temp)/"text.png"
+        for top, bottom, left, right in sorted(bands):
+            gray = cv2.cvtColor(source[top:bottom, left:right], cv2.COLOR_BGR2GRAY)
+            prepared = cv2.resize(255-gray, None, fx=2, fy=2, interpolation=cv2.INTER_CUBIC)
+            if not cv2.imwrite(str(target), prepared):
+                raise RuntimeError("ocr_image_write_failed")
+            for mode in (6, 7):
+                try:
+                    candidates.add(parse_clock(ocr_command(executable, target, mode), timezone_name))
+                except ValueError:
+                    continue
+    if len(candidates) > 1:
+        raise UnreliableClock("影格日期時間辨識結果不一致")
+    return candidates.pop() if candidates else None
+
+
 def read_clock(image, timezone_name, executable):
+    """Locate date text independently of sparse-page OCR, then recognize its line.
+
+    Region coordinates come from image OCR boxes, not a site's fixed rectangle.
+    The block layout can locate overlays missed entirely by sparse modes 11/12.
+    """
+    import cv2
+    source = cv2.imread(str(image))
+    if source is None:
+        raise RuntimeError("ocr_image_unavailable")
+    # Locate dark overlay panels from image data before asking OCR to find text.
+    # A timestamp line is wide relative to character/panel height. The dimensions
+    # and position remain image-derived, including overlays away from top-left.
+    gray = cv2.cvtColor(source, cv2.COLOR_BGR2GRAY)
+    split, _ = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY+cv2.THRESH_OTSU)
+    dark_split, _ = cv2.threshold(gray[gray <= split], 0, 255,
+                                  cv2.THRESH_BINARY+cv2.THRESH_OTSU)
+    panels = set()
+    # Exact darkest pixels and data-derived dark cluster accommodate compression.
+    for threshold in {int(gray.min()), dark_split}:
+        _, mask = cv2.threshold(gray, threshold, 255, cv2.THRESH_BINARY_INV)
+        contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+        rectangles = [cv2.boundingRect(c) for c in contours if len(c) >= 4]
+        wide = [(x, y, w, h) for x, y, w, h in rectangles
+                if w >= h * len("YYYY-MM-DD HH:MM:SS") / 2]
+        if wide:
+            left, top, width, height = max(wide, key=lambda r: r[2]*r[3])
+            panels.add((top, top+height, left, left+width))
+    value = read_clock_bands(source, panels, timezone_name, executable)
+    if value is not None:
+        return value
+    boxes = list(csv.DictReader(
+        io.StringIO(ocr_command(executable, image, 6, "tsv")), delimiter="\t"))
+    bands = set()
+    for box in boxes:
+        if not re.search(r"\d{4}[-/.]", box.get("text", "")):
+            continue
+        # Use the detected line, including separated date/time tokens.
+        line = [b for b in boxes if b.get("level") == "5" and b.get("text", "").strip()
+                and all(b.get(k) == box.get(k) for k in
+                        ("page_num", "block_num", "par_num", "line_num"))]
+        if not line:
+            continue
+        left = min(int(b["left"]) for b in line)
+        top = min(int(b["top"]) for b in line)
+        right = max(int(b["left"])+int(b["width"]) for b in line)
+        bottom = max(int(b["top"])+int(b["height"]) for b in line)
+        padding = (bottom-top)//2
+        bands.add((max(0, top-padding), min(source.shape[0], bottom+padding),
+                   max(0, left-padding), min(source.shape[1], right+padding)))
+    value = read_clock_bands(source, bands, timezone_name, executable)
+    if value is not None:
+        return value
+    return read_clock_legacy(image, timezone_name, executable)
+
+
+def read_clock_legacy(image, timezone_name, executable):
     """Find date-text bands from OCR boxes, never from a case-specific ROI."""
     import cv2
     readings = []
@@ -196,7 +272,8 @@ def recognize(images, timezone_name, frame_count, *, window_frames):
         else:
             raise UnreliableClock("影片開頭或結尾無法辨識完整日期時間")
     anchors = clock_anchors(observations,frame_count)
-    return anchors, {"method":"tesseract_endpoint_interval","timezone":timezone_name,
+    return anchors, {"method":"tesseract_endpoint_interval","ocr_pipeline":"image_panel_detected_line_invert_scale_sparse_fallback",
+        "timezone":timezone_name,
         "observations":[{"frame_number":f,"timestamp":t.isoformat()} for f,t in observations],
         "clock_resolution_seconds":1,"endpoint_window_frames":window_frames,
         "mapping_assumption":"linear_between_endpoint_times",

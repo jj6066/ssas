@@ -159,3 +159,62 @@ Minsheng：2021-09-28 17:00:00～17:10:00。
 不採尚未成功的字形模板分支。正式程式仍為 Tesseract，今天沒有整合或部署。
 下次驗證需包含上述三片、無時間與遮擋；個人地點 auto_recognize_time=false 直接人工，
 true 先辨識、失敗才人工。不得硬編日期、座標或答案，不要求等速，不改中段計算。
+
+## 2026-11-23：改選非中國公司 OCR，台88診斷
+
+使用者最新指示取代 11/17 採 PP-OCRv5 的決定：繼續獨立 OCR 實驗，
+排除 PaddlePaddle/PaddleOCR 等中國公司方案；RapidOCR 包裝 PP-OCR 權重也不採用。
+候選為 Tesseract tessdata_best、docTR、EasyOCR、NAVER CRAFT＋文字辨識模型。
+候選不是已驗收結果；原始歷史實驗保留。正式服務、資料庫、前臺均未修改。
+先前 /tmp/ssas-ocr-benchmark-env 與 /tmp/ssas-ocr-models/easyocr 已不存在，
+新引擎比較需重建隔離環境，不能把歷史結果冒稱本輪實測。
+
+台88本輪直接使用已保存的 start.jpg/end.jpg 全圖，未指定 ROI、未改圖片、
+未指定正確日期，執行系統 tesseract INPUT stdout --psm MODE：
+- 首幀 psm 11、12 均讀出 2026-11-23 12:17:39 UTC+08；psm 6 未讀出時間。
+- 尾幀 psm 11、12 漏掉時間；psm 6 讀出 2026-11-23 12:41:47 UTC+08。
+- 所以此影片有文字定位／版面模式問題，不是數字模型完全不能辨識。
+  正式 read_clock 先用 11/12，再依模式11文字框找日期區域；
+  模式11漏掉日期時，後續自動裁切也可能無候選，應獨立驗證定位策略。
+- 這僅兩張、三模式診斷，不是通用成功率，也未部署模式fallback。
+
+本輪唯讀 DB 診斷：目前 Run 人工時間為 11/23 00:17:40.025 至
+11/24 00:41:46.007 +08，與影像字樣不符；物理跨度 87845.982 秒，
+每幀 6.068387814 秒。250 條有效軌跡 RUN 時間為零，速度 NULL；
+前臺 Number(null) 顯示 0。修正時間、重算及前臺變更尚未執行。
+
+## 2026-11-23：使用者指定目錄的 23 支影片實測
+
+新增 video_timestamp_trial.py，輸入目錄、ROI、首尾嘗試影格數、模式、縮放均為
+必要命令列參數；不由檔名取得日期、不把答案餵入辨識。可選 --tessdata-dir。
+使用者已明確指定這批日期時間在左上角，以下 ROI 是這次實驗的明示參數，
+不是正式服務預設。原圖裁切後灰階反相、放大，PSM 6/7；有矛盾候選拒選。
+
+```bash
+/home/eric/anaconda3/envs/earth/bin/python tests/ocr_experiment/video_timestamp_trial.py \
+  --input-dir /home/eric/pr_llm/thb168/recordings/20261123_121739--20261123_124739 \
+  --output-dir tests/ocr_experiment/thb168_tesseract_trial_rerun \
+  --roi 0 0 0.6 0.12 --attempt-frames 5 --psm 6 7 --scale 2 --timezone Asia/Taipei
+```
+
+輸出目錄必須不存在，避免覆蓋證據。此次結果在 thb168_tesseract_trial/：
+23/23 支兩端成功，46/46 端點在第一個候選影格成功（首幀／metadata末幀）；
+助手檢視全部46張原始裁切圖與辨識時間一致，詳 visual_review.json、contact_*.jpg。
+使用現有 Tesseract 5.3.4 系統 eng，未下載／測試 tessdata_best。
+每端最多5幀但任一幀成功即停止，不要求5幀全通過。以 OpenCV metadata frame count
+定位尾幀，未做全片解碼完整性驗證；未檢查中段或時間等速，不宣稱一般成功率。
+review.html 可檢視裁切圖與各模式原始輸出，results.json 保留影格號、影像hash及參數。
+台88 0K+900 為 12:17:39 至 12:41:47，均 2026-11-23。
+沒有改正式程式、服務、資料庫或重算既有結果。
+
+## 2026-11-23：正式OCR修正部署
+
+使用者後續明確授權流程修改。video_timestamp_trial.py 新增 --production，
+讀完整影格呼叫正式read_clock，--roi僅供檢視裁切，不控制正式定位。
+_v3為最終版本，23/23影片、46/46時間與原目視核對試驗相同，15.28秒；
+前兩版保留失敗證據。正式暗底面板採影像閾值／連通區定位，無固定案例ROI。
+找不到時改以PSM6日期文字行框裁切，再fallback原有流程。
+check_production_ocr.py以--images、--output、--timezone比較新舊正式函式。
+原五fixture新舊相同：一張成功、四張無完整時間，不能說所有舊影片已解決。
+實際Tesseract負樣本與非左上角測試、intake共20 passed，健康檢查通過。
+本機worker已正常重啟載入；未更新既有時間或重算資料，詳docs/CODEX_HANDOFF.md。
