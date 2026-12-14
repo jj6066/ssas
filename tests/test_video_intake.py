@@ -270,3 +270,46 @@ def test_real_tesseract_panel_away_from_top_left(tmp_path, text, expected):
             worker.read_clock(image, 'Asia/Taipei', executable)
     else:
         assert worker.read_clock(image, 'Asia/Taipei', executable).isoformat() == expected
+
+
+def _clock_fixture_pairs():
+    import json
+    from pathlib import Path
+    root = Path(__file__).parent / 'ocr_experiment'
+    labels = json.loads((root / 'minsheng_labels.json').read_text())
+    return [(root / 'minsheng_fixtures' / name, clock) for name, clock in labels.items()]
+
+
+@pytest.mark.parametrize("image,expected", _clock_fixture_pairs())
+def test_real_outlined_clock_in_production_reader(image, expected):
+    import shutil
+    from workers import video_intake_worker as worker
+    executable = shutil.which('tesseract')
+    if not executable:
+        pytest.skip('Tesseract is not installed')
+    assert worker.read_clock(image, 'Asia/Taipei', executable) == parse_clock(expected, 'Asia/Taipei')
+
+
+def test_outlined_clock_moves_and_requires_all_digits_and_separators(monkeypatch):
+    import cv2
+    import numpy as np
+    from workers import video_intake_worker as worker
+    image, expected = _clock_fixture_pairs()[0]
+    gray = cv2.cvtColor(cv2.imread(str(image)), cv2.COLOR_BGR2GRAY)
+    moved = np.pad(gray, ((gray.shape[0]//2, 0), (gray.shape[1]//2, 0)), mode='edge')
+    line, pitch = next(worker.outlined_lines(moved))
+    assert worker.outlined_digits(line, pitch) is not None
+    for slot in (worker._CLOCK_LAYOUT.index("-"), worker._CLOCK_LAYOUT.index(":"),
+                 len(worker._CLOCK_LAYOUT) - 1):
+        damaged = line.copy()
+        damaged[:, slot*pitch:(slot+1)*pitch] = 0
+        assert worker.outlined_digits(damaged, pitch) is None
+    digits = ''.join(c for c in expected if c.isdigit())
+    monkeypatch.setattr(worker, 'ocr_command', Mock(side_effect=[digits, digits[:-1]]))
+    with pytest.raises(UnreliableClock, match="不一致"):
+        worker.read_outlined_clock(moved, 'Asia/Taipei', 'tesseract')
+    monkeypatch.setattr(worker, 'ocr_command', Mock(return_value=digits[:-1]))
+    assert worker.read_outlined_clock(moved, 'Asia/Taipei', 'tesseract') is None
+    monkeypatch.setattr(worker, 'ocr_command', Mock(return_value='0'*len(digits)))
+    with pytest.raises(UnreliableClock, match="無效"):
+        worker.read_outlined_clock(moved, 'Asia/Taipei', 'tesseract')

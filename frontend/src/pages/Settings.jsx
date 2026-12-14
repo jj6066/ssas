@@ -1,12 +1,16 @@
 import React, { useState } from "react";
 import AccountManagement from "@/components/AccountManagement";
+import DatabaseMaintenance from "@/components/DatabaseMaintenance";
+import ArchivedProjectManagement from "@/components/ArchivedProjectManagement";
 import useSystemResources from "@/hooks/useSystemResources";
 import { useAuth } from "@/lib/AuthContext";
-import { Cpu, Gauge, History, Settings as SettingsIcon, Users } from "lucide-react";
+import { Archive, Cpu, Database, Gauge, History, Settings as SettingsIcon, Users } from "lucide-react";
 
 const sections = [
   { id: "resources", label: "工作與資源", icon: Gauge },
   { id: "accounts", label: "帳號管理", icon: Users },
+  { id: "archives", label: "封存資料管理", icon: Archive },
+  { id: "database", label: "資料庫重整", icon: Database },
   { id: "history", label: "操作紀錄", icon: History },
 ];
 const inputClass = "mt-2 w-full rounded-lg border border-input bg-background px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-ring";
@@ -62,6 +66,8 @@ export function SettingsView({ user }) {
           </div>
         </>}
         {section === "accounts" && isSystemAdmin && !denied && <AccountManagement currentUserId={user.id} />}
+        {section === "archives" && isSystemAdmin && !denied && <ArchivedProjectManagement isSystemAdmin={isSystemAdmin} />}
+        {section === "database" && isSystemAdmin && !denied && <DatabaseMaintenance />}
         {isSystemAdmin && !denied && section === "history" && <Panel title="操作紀錄" description=""><div className="flex items-center justify-between"><span className="text-sm">{isSystemAdmin ? "全部使用者" : "我的操作紀錄"}</span><Pending /></div><Empty icon={History} title="尚未接入操作紀錄" description="" /></Panel>}
         {isSystemAdmin && section === "resources" && <footer className="rounded-xl border border-border bg-card p-4"><div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-sm font-medium">{loading ? "讀取中…" : changed ? "有尚未儲存的變更" : "目前設定"}</p></div><div className="flex flex-wrap gap-2"><button type="button" onClick={reset} disabled={!canEdit || !changed} className={buttonClass}>取消變更</button><button type="button" onClick={save} disabled={!canEdit || !changed || invalidLimit} className={`${buttonClass} bg-primary text-primary-foreground`}>{saving ? "儲存中…" : "儲存設定"}</button></div></div>{error && <p role="alert" className="mt-2 text-sm text-destructive">{error}</p>}{notice && <p role="status" className="mt-2 text-xs text-muted-foreground">{notice}</p>}</footer>}
       </div>

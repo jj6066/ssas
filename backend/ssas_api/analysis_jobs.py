@@ -15,7 +15,9 @@ from psycopg.types.json import Jsonb
 PIPELINE_VERSION = "full-analysis-v4-physical-no-sumo"
 METRIC_REGISTRY_VERSION = "2026-09-13-qualified-conflict-zones-v1"
 DEFAULT_MODEL_NAME = "yolo26m.pt"
-DEFAULT_TRACKER_NAME = "road_ocsort.yaml"
+LOW_CAMERA = 1
+HIGH_CAMERA = 2
+TRACKER_CONFIGS = {LOW_CAMERA: "camera_tracking/low.json", HIGH_CAMERA: "camera_tracking/high.json"}
 
 
 class AnalysisNotReadyError(RuntimeError):
@@ -294,13 +296,14 @@ def enqueue_project_reanalysis(
     """Stage one replacement analysis while retaining the Project's current result."""
     cursor.execute(
         """
-        SELECT project.id,project.calibration_id,project.current_run_id,
+        SELECT project.id,project.calibration_id,project.current_run_id,site.tracking_mode_id,
                project.pending_run_id,video.id AS video_asset_id,
                video.artifact_id AS source_video_artifact_id,
                artifact.checksum_sha256 AS source_video_checksum,
                calibration.status AS calibration_status,
                calibration.etag AS calibration_etag
         FROM core.project AS project
+        JOIN core.site AS site ON site.id=project.site_id
         JOIN core.video_asset AS video ON video.project_id=project.id
         JOIN storage.artifact AS artifact
           ON artifact.id=video.artifact_id AND artifact.available
@@ -315,6 +318,13 @@ def enqueue_project_reanalysis(
     project = cursor.fetchone()
     if not project:
         raise AnalysisNotReadyError("Project、來源影片或 Calibration v1 不存在")
+    # Snapshot once for both new uploads and explicit reanalysis. A later Site
+    # edit must not change the algorithm for a queued job or a retry.
+    mode = project["tracking_mode_id"]
+    if mode is None:
+        mode = LOW_CAMERA
+    if mode not in TRACKER_CONFIGS:
+        raise AnalysisNotReadyError("此地點選擇的跟蹤模式尚未支援分析")
     require_physical_time(cursor, project["video_asset_id"])
     if project["calibration_status"] != "active":
         raise AnalysisNotReadyError("Calibration v1 尚未成功發布")
@@ -357,6 +367,8 @@ def enqueue_project_reanalysis(
     job_id = uuid4()
     parameters = {
         "pipeline": PIPELINE_VERSION,
+        "tracking_mode_id": mode,
+        "tracking_mode_defaulted": project["tracking_mode_id"] is None,
         "source_video_artifact_id": str(project["source_video_artifact_id"]),
         "source_video_checksum": project["source_video_checksum"],
         "calibration_etag": str(calibration_etag),
@@ -382,7 +394,7 @@ def enqueue_project_reanalysis(
             project_id,
             project["calibration_id"],
             DEFAULT_MODEL_NAME,
-            DEFAULT_TRACKER_NAME,
+            TRACKER_CONFIGS[mode],
             METRIC_REGISTRY_VERSION,
             Jsonb(parameters),
             created_by,

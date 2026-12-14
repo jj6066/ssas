@@ -23,7 +23,7 @@ import jwt
 from fastapi import Cookie, Depends, FastAPI, HTTPException, Request, Response, status
 from fastapi.responses import RedirectResponse, JSONResponse
 from fastapi.encoders import jsonable_encoder
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field, StrictInt
 from psycopg import OperationalError
 from psycopg.rows import dict_row
 from psycopg_pool import ConnectionPool
@@ -35,6 +35,8 @@ from .analysis_jobs import (
     enqueue_project_reanalysis,
 )
 from .account_admin import DISABLED_DETAIL, reject_blocked_account, register_account_admin_routes
+from .archived_projects import register_archived_project_routes
+from .database_maintenance import PATH as MAINTENANCE_PATH, register_maintenance_routes
 from .config import Settings
 from .emailer import MailUnavailable, send_verification_code
 from .origin import mutation_origin_is_allowed
@@ -79,6 +81,7 @@ async def lifespan(_: FastAPI):
 
 
 app = FastAPI(title="AI-SSAS Application API", version="0.1.0", lifespan=lifespan)
+HLS_ROOT = Path("/var/lib/nginx/hls")
 
 
 @app.middleware("http")
@@ -93,6 +96,10 @@ async def same_origin_for_mutations(request: Request, call_next):
                 forwarded_proto=forwarded_proto,
                 public_origin=settings.public_origin,
             ):
+                if request.url.path.startswith("/api/admin/archived-projects/"):
+                    return JSONResponse(status_code=403, content={"detail": "不允許跨來源刪除專案"})
+                if request.url.path == MAINTENANCE_PATH:
+                    return JSONResponse(status_code=403, content={"detail": "不允許跨來源維護資料庫"})
                 if request.url.path == "/api/system/resources" or re.fullmatch(r"/api/sites/[^/]+/video-time-settings",request.url.path):
                     return JSONResponse(status_code=403,content={"detail":"不允許跨來源修改系統設定"})
                 return Response("Cross-origin request rejected", status_code=403)
@@ -736,6 +743,94 @@ def get_site(site_id: UUID, user: Annotated[dict, Depends(current_user)]) -> dic
         return _site_row(cur, user["id"], site_id)
 
 
+class TrackingModeOption(BaseModel):
+    id: int
+    name: str
+
+
+class SiteTrackingMode(BaseModel):
+    tracking_mode_id: int | None
+    modes: list[TrackingModeOption]
+
+
+class SiteTrackingModeSelection(BaseModel, extra="forbid"):
+    tracking_mode_id: StrictInt
+
+
+@app.get("/api/sites/{site_id}/tracking-mode")
+def get_site_tracking_mode(
+    site_id: UUID, response: Response, user: Annotated[dict, Depends(current_user)],
+) -> SiteTrackingMode:
+    """Return the shared Site selection and the available tracking modes."""
+    response.headers["Cache-Control"] = "no-store"
+    with pool.connection() as conn, conn.cursor() as cur:
+        cur.execute(
+            """
+            SELECT s.tracking_mode_id,
+                   (SELECT COALESCE(jsonb_agg(jsonb_build_object('id', m.id, 'name', m.name)
+                                              ORDER BY m.id), '[]'::jsonb)
+                    FROM core.tracking_mode m) AS modes
+            FROM core.site s
+            JOIN iam.workspace_member wm ON wm.workspace_id = s.workspace_id
+            WHERE s.id = %s AND wm.user_id = %s
+            """,
+            (site_id, user["id"]),
+        )
+        row = cur.fetchone()
+    if not row:
+        raise HTTPException(status_code=404, detail="找不到調查地點，或您沒有存取權限")
+    return SiteTrackingMode(**row)
+
+
+@app.put("/api/sites/{site_id}/tracking-mode")
+def put_site_tracking_mode(
+    site_id: UUID,
+    payload: SiteTrackingModeSelection,
+    request: Request,
+    response: Response,
+    user: Annotated[dict, Depends(current_user)],
+) -> SiteTrackingModeSelection:
+    """Save the Site's shared tracking mode and return the persisted selection."""
+    response.headers["Cache-Control"] = "no-store"
+    with pool.connection() as conn, conn.transaction(), conn.cursor() as cur:
+        cur.execute(
+            """
+            SELECT s.workspace_id, s.tracking_mode_id, wm.role AS membership_role
+            FROM core.site s
+            JOIN iam.workspace_member wm ON wm.workspace_id = s.workspace_id
+            WHERE s.id = %s AND wm.user_id = %s
+            FOR UPDATE OF s
+            """,
+            (site_id, user["id"]),
+        )
+        site = cur.fetchone()
+        if not site:
+            raise HTTPException(status_code=404, detail="找不到調查地點，或您沒有存取權限")
+        if site["membership_role"] not in {"owner", "admin", "analyst"}:
+            raise HTTPException(status_code=403, detail="您沒有修改此調查地點的權限")
+        if site["tracking_mode_id"] == payload.tracking_mode_id:
+            return SiteTrackingModeSelection(tracking_mode_id=site["tracking_mode_id"])
+
+        cur.execute(
+            """
+            UPDATE core.site AS s
+            SET tracking_mode_id = m.id, updated_at = now()
+            FROM (SELECT id FROM core.tracking_mode WHERE id = %s FOR KEY SHARE) AS m
+            WHERE s.id = %s
+            RETURNING s.tracking_mode_id
+            """,
+            (payload.tracking_mode_id, site_id),
+        )
+        saved = cur.fetchone()
+        if not saved:
+            raise HTTPException(status_code=422, detail="跟蹤模式不存在，請重新取得選項")
+        _audit_site(
+            cur, request, user["id"], site["workspace_id"], "site.tracking_mode.updated", site_id,
+            {"previous_tracking_mode_id": site["tracking_mode_id"], "tracking_mode_id": saved["tracking_mode_id"]},
+        )
+        return SiteTrackingModeSelection(**saved)
+
+
 @app.post("/api/sites/{site_id}/calibrations", status_code=status.HTTP_202_ACCEPTED)
 def create_calibration(
     site_id: UUID,
@@ -1219,34 +1314,81 @@ def list_run_tracks(
             (run_id,),
         )
         physical_context = cur.fetchone()
-        where_search = "AND track.vehicle_id = %s" if vehicle_id is not None else ""
-        eligibility_sql = "AND track.unusable_reason IS NULL"
-        parameters = [run_id]
-        if physical_context:
-            eligibility_sql = """
-                AND EXISTS (
-                    SELECT 1
-                    FROM tracking.carlist physical_sample
-                    WHERE physical_sample.run_id = track.run_id
-                      AND physical_sample.flag = track.vehicle_id
-                      AND physical_sample.physical_time_seconds IS NOT NULL
+        page_ids = None
+        if physical_context and vehicle_id is None:
+            # A new run absent from the statistics can be estimated at one
+            # sample. An uncorrelated scalar run key gives PostgreSQL an
+            # InitPlan parameter instead, so it can cost the (run_id, flag)
+            # probe using average cardinality. Stop at the first timed sample.
+            # Share the eligible IDs between total and slice, even past EOF.
+            cur.execute(
+                """
+                WITH eligible AS MATERIALIZED (
+                    SELECT track.vehicle_id
+                    FROM tracking.normalized_track track
+                    WHERE track.run_id = %s AND (
+                        SELECT true FROM tracking.carlist physical_sample
+                        WHERE physical_sample.run_id = (SELECT %s::uuid)
+                          AND physical_sample.flag = track.vehicle_id
+                          AND physical_sample.physical_time_seconds IS NOT NULL
+                        LIMIT 1
+                    )
                 )
-            """
-        if vehicle_id is not None:
-            parameters.append(vehicle_id)
-        cur.execute(
-            f"""
-            SELECT count(*)::integer AS total
-            FROM tracking.normalized_track track
-            WHERE track.run_id = %s {eligibility_sql} {where_search}
-            """,
-            parameters,
-        )
-        total = cur.fetchone()["total"]
+                SELECT count(*)::integer AS total,
+                       ARRAY(SELECT vehicle_id FROM eligible
+                             ORDER BY vehicle_id LIMIT %s OFFSET %s) AS page_ids
+                FROM eligible
+                """,
+                (run_id, run_id, limit, offset),
+            )
+            page = cur.fetchone()
+            total, page_ids = page["total"], page["page_ids"]
+            if not page_ids:
+                return {"run": run, "items": [], "total": total, "limit": limit, "offset": offset}
+            track_filter = "AND track.vehicle_id = ANY(%s::bigint[])"
+            pagination = ""
+            list_parameters = [run_id, page_ids]
+        else:
+            # A numeric search addresses a single (run, vehicle) key. Older
+            # runs without physical timing use normalized-track eligibility.
+            track_filter = "AND track.unusable_reason IS NULL"
+            if physical_context:
+                track_filter = """
+                    AND EXISTS (
+                        SELECT 1
+                        FROM tracking.carlist physical_sample
+                        WHERE physical_sample.run_id = track.run_id
+                          AND physical_sample.flag = track.vehicle_id
+                          AND physical_sample.physical_time_seconds IS NOT NULL
+                    )
+                """
+            parameters = [run_id]
+            if vehicle_id is not None:
+                track_filter += " AND track.vehicle_id = %s"
+                parameters.append(vehicle_id)
+            cur.execute(
+                f"""
+                SELECT count(*)::integer AS total
+                FROM tracking.normalized_track track
+                WHERE track.run_id = %s {track_filter}
+                """,
+                parameters,
+            )
+            total = cur.fetchone()["total"]
+            pagination = "LIMIT %s OFFSET %s"
+            list_parameters = [*parameters, limit, offset]
+
         if physical_context and physical_context["physical_kinematics_run_id"]:
-            motion_join = """
-                LEFT JOIN LATERAL (
-                    SELECT avg(sample.speed_mps) FILTER (
+            # Restrict the aggregate to the requested IDs before computing
+            # percentiles. For a single search, the join key is already fixed.
+            sample_filter = "AND sample.flag = ANY(%s::bigint[])" if page_ids is not None else ""
+            # Compute each page summary only once even with a nested-loop
+            # join. Let Postgres push the single-ID predicate into a search.
+            materialization = "MATERIALIZED" if page_ids is not None else "NOT MATERIALIZED"
+            motion_cte = f"""
+                WITH summary AS {materialization} (
+                    SELECT sample.flag,
+                           avg(sample.speed_mps) FILTER (
                                WHERE sample.derivative_valid AND sample.speed_mps IS NOT NULL
                            ) AS mean_speed_mps,
                            percentile_cont(0.5) WITHIN GROUP (ORDER BY sample.speed_mps)
@@ -1268,14 +1410,18 @@ def list_run_tracks(
                                WHERE sample.derivative_valid
                            ) AS min_longitudinal_acceleration_mps2
                     FROM tracking.carlist sample
-                    WHERE sample.run_id = %s
-                      AND sample.flag = track.vehicle_id
+                    WHERE sample.run_id = (SELECT %s::uuid)
                       AND sample.physical_time_seconds IS NOT NULL
-                ) summary ON true
+                      {sample_filter}
+                    GROUP BY sample.flag
+                )
             """
+            motion_join = "LEFT JOIN summary ON summary.flag = track.vehicle_id"
             motion_source_sql = "'physical_kinematics'"
-            list_parameters = [run_id, *parameters, limit, offset]
+            sample_parameters = [run_id, page_ids] if page_ids is not None else [run_id]
+            list_parameters = [*sample_parameters, *list_parameters]
         else:
+            motion_cte = ""
             motion_join = """
                 LEFT JOIN LATERAL (
                     SELECT summary.*
@@ -1287,9 +1433,9 @@ def list_run_tracks(
                 ) summary ON true
             """
             motion_source_sql = "CASE WHEN summary.mean_speed_mps IS NULL THEN 'trajectory_derived' ELSE 'kinematics' END"
-            list_parameters = [*parameters, limit, offset]
         cur.execute(
             f"""
+            {motion_cte}
             SELECT track.vehicle_id, track.class_id, track.first_frame, track.last_frame,
                    track.observation_count, track.detected_observations,
                    track.interpolated_observations, track.duration_seconds,
@@ -1302,9 +1448,9 @@ def list_run_tracks(
                    {motion_source_sql} AS motion_source
             FROM tracking.normalized_track track
             {motion_join}
-            WHERE track.run_id = %s {eligibility_sql} {where_search}
+            WHERE track.run_id = %s {track_filter}
             ORDER BY track.vehicle_id
-            LIMIT %s OFFSET %s
+            {pagination}
             """,
             list_parameters,
         )
@@ -1748,7 +1894,7 @@ def delete_site(site_id: UUID, request: Request, user: Annotated[dict, Depends(c
             if root_path not in case_root.parents and case_root != root_path:
                 raise RuntimeError("Configured transaction directory escapes root_path")
             moved = _move_site_directories_to_trash(
-                case_root, Path("/var/lib/nginx/hls").resolve(), current["casename"], site_id
+                case_root, HLS_ROOT.resolve(), current["casename"], site_id
             )
             if any(entry.original.exists() or not entry.trash.is_dir() for entry in moved):
                 raise RuntimeError("Site media could not be moved to Trash")
@@ -1990,3 +2136,5 @@ async def physical_time_request_validation(request, exc):
     return await request_validation_exception_handler(request, exc)
 
 register_account_admin_routes(app, pool, current_user)
+register_archived_project_routes(app, pool, current_user, HLS_ROOT)
+register_maintenance_routes(app, pool, current_user)

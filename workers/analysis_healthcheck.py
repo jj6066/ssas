@@ -29,6 +29,10 @@ REQUIRED_MODULES = (
     "jsonschema",
     "pytest",
     "publish_safety_result",
+    "camera_tracking.low",
+    "camera_tracking.appearance",
+    "camera_tracking.retrack",
+    "camera_tracking.high",
 )
 REQUIRED_COMMANDS = (
     "ffmpeg",
@@ -86,9 +90,13 @@ REQUIRED_FILES = (
     "contracts/run-manifest.schema.json",
     "road_bytetrack.yaml",
     "road_ocsort.yaml",
+    "camera_tracking/low.json",
+    "camera_tracking/high.json",
+    "camera_tracking/osnet_x1_0_msmt17.pth",
     "yolo26m.pt",
 )
 REQUIRED_WORKER_ENTRYPOINTS = (
+    "archive_maintenance.py",
     "calibration_job.py",
     "full_analysis_worker.py",
 )

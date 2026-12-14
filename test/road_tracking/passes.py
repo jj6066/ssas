@@ -3,9 +3,9 @@ from collections import defaultdict
 import cv2
 import numpy as np
 
-from .common import anchor, dump, iou
+from .common import Tracklet, anchor, dump, iou
 from .matching import clean_crop
-from .measurements import equivalent, redundant_measurements
+from .measurements import containment, equivalent, redundant_measurements
 from .motion import fit, position
 
 
@@ -35,6 +35,14 @@ def unique_pairs(proposals, margin):
         if all(len(values)==1 or sorted(values)[1]-cost >= margin
                for values in (outgoing[a], incoming[b])):
             yield a, b, cost
+
+
+def contiguous_end(rows, limit):
+    """Rows are ordered from the endpoint into a fragment."""
+    for i,(x,y) in enumerate(zip(rows,rows[1:])):
+        if abs(y.frame-x.frame)>limit:
+            return rows[:i+1]
+    return rows
 
 
 class Passes:
@@ -267,13 +275,179 @@ class Passes:
                 evidence[key,target] = dict(action='join', source=owners[a.index], target=owners[b.index],
                     before=a.frame, after=b.frame, error=float(error), similarity=similarity, cost=cost,
                     duplicates=[o.index for o in overlap])
+        self.apply_joins(chains,nodes,owners,identity,links,events,candidates,evidence)
+
+    def consensus(self, chains, nodes, owners, identity, links, events):
+        """Final pass on unresolved fragments. Never extend or fill across these links."""
+        cfg = self.c['fragment_consensus']
+        minimum = self.tracking['minimum_tracklet_observations']
+        window = self.c['fit_window']
+        candidates, evidence = [], {}
+        for key, rows in chains.items():
+            if len(rows)<minimum:
+                continue
+            a = rows[-1]
+            for target, following in chains.items():
+                if key==target or len(following)<minimum:
+                    continue
+                b = following[0]
+                gap = b.frame-a.frame
+                if not 1-self.tracking['continuity_max_gap_frames']<=gap<=self.tracking['offline_max_gap_frames']:
+                    continue
+                overlap = [o for o in rows if o.frame>=b.frame]
+                if overlap:
+                    if any(owners[o.index]!=owners[a.index] for o in overlap):
+                        continue
+                    if len(nodes[owners[a.index]].observations)<=len(overlap):
+                        continue
+                left = rows[:len(rows)-len(overlap)][-window:]
+                right = following[:window]
+                if min(len(left),len(right))<minimum:
+                    continue
+                if b.frame-left[-1].frame>self.tracking['offline_max_gap_frames']:
+                    continue
+                if not self.compatible_overlap(a,b,overlap,following,cfg):
+                    continue
+                # Use only the contiguous side of an earlier long recovery.
+                left = contiguous_end(left[::-1],self.c['join_max_frames'])[::-1]
+                right = contiguous_end(right,self.c['join_max_frames'])
+                if min(len(left),len(right))<minimum:
+                    continue
+                match = self.joint_fit(left,right,cfg)
+                if match is None:
+                    continue
+                candidates.append((match['cost'],key,target))
+                evidence[key,target] = dict(match,action='consensus',source=owners[a.index],
+                    target=owners[b.index],before=a.frame,after=b.frame,classes=[a.class_id,b.class_id],
+                    duplicates=[o.index for o in overlap])
+        self.apply_joins(chains,nodes,owners,identity,links,events,candidates,evidence)
+
+    def compatible_overlap(self, a, b, overlap, following, cfg):
+        other = [o for o in following if o.frame<=a.frame]
+        if [o.frame for o in overlap]!=[o.frame for o in other]:
+            return False
+        if a.class_id!=b.class_id:
+            if not any({a.class_id,b.class_id}==set(pair) for pair in cfg['cross_class_pairs']):
+                return False
+            return (len(overlap)>=cfg['cross_class_min_frames'] and len(overlap)==a.frame-b.frame+1
+                    and all(x.class_id==a.class_id and y.class_id==b.class_id
+                            and iou(x.box,y.box)>=cfg['cross_class_min_iou'] for x,y in zip(overlap,other)))
+        if a.class_id not in cfg['classes']:
+            return False
+        for x,y in zip(overlap,other):
+            if x.class_id!=y.class_id:
+                return False
+            u,v = x.box,y.box
+            du,dv = u[2:]-u[:2],v[2:]-v[:2]
+            if containment(u,v)<self.tracking['duplicate_min_containment']:
+                return False
+            # A rider and the wheels alone can both be detected on the same frame.
+            distance = np.linalg.norm((anchor(u)-anchor(v))/np.maximum(du,dv))
+            if distance>self.tracking['duplicate_max_anchor_distance']:
+                return False
+        return True
+
+    def joint_fit(self, left, right, cfg):
+        rows = left+right
+        velocity, model = predict(rows,self.uv,len(rows))
+        speeds = [predict(side,self.uv,len(side))[0][1] for side in (left,right)]
+        speeds = np.array(speeds+[velocity[1]])*np.sign(velocity[1])
+        if speeds.min()<max(self.c['minimum_progress'],speeds.max()*cfg['min_speed_ratio']):
+            return None
+        # Check each side separately so a long, clean fragment cannot hide a bad short one.
+        errors = [np.quantile([np.linalg.norm(self.uv[o.index]-model(o.frame)) for o in side],
+                              cfg['residual_quantile']) for side in (left,right)]
+        error = float(max(errors))
+        if not np.isfinite(error) or error>cfg['max_residual']:
+            return None
+        matrix = np.stack([o.feature for o in left]) @ np.stack([o.feature for o in right]).T
+        median = float(np.median(matrix))
+        similarity = float(min(np.median(matrix.max(axis=axis)) for axis in (0,1)))
+        if not (median>=cfg['min_median_similarity'] and similarity>=self.tracking['active_similarity']):
+            return None
+        cost = self.cost(error/cfg['max_residual'],similarity)
+        if cost<self.c['join_max_cost']:
+            return dict(error=error,similarity=similarity,median_similarity=median,cost=cost)
+
+    def occupied(self, o, owners):
+        return any(iou(o.box,x.box)>=self.tracking['continuity_min_iou']
+                   or containment(o.box,x.box)>=self.tracking['duplicate_min_containment']
+                   for x in self.frames[o.frame] if x.index in owners)
+
+    def unassigned_paths(self, owners, cfg):
+        """Match consecutive unused observations. Require an unambiguous, moving path."""
+        paths, previous = {}, []
+        c = self.c
+        for row in self.frames:
+            redundant = redundant_measurements(row,self.tracking)
+            free = []
+            for o in row:
+                if (o.class_id not in cfg['classes'] or o.index in owners
+                        or o.index in self.blocked or o.index in redundant):
+                    continue
+                if self.occupied(o,owners):
+                    continue
+                free.append(o)
+            choices = []
+            for a in previous:
+                for b in free:
+                    if a.class_id!=b.class_id or iou(a.box,b.box)<=0:
+                        continue
+                    distance = np.linalg.norm(self.uv[a.index]-self.uv[b.index])
+                    similarity = float(a.feature@b.feature)
+                    if distance<=c['extension_error'] and similarity>=c['extension_min_similarity']:
+                        choices.append((self.cost(distance/c['extension_error'],similarity),a.index,b.index))
+            parent = {b:a for a,b,_ in unique_pairs(choices,c['join_margin'])}
+            for b in free:
+                paths[b.index] = paths.pop(parent[b.index]) if b.index in parent else []
+                paths[b.index].append(b)
+            previous = free
+        for rows in paths.values():
+            if len(rows)<self.tracking['minimum_tracklet_observations']:
+                continue
+            if sum(o.confidence>=self.tracking['clean_confidence'] for o in rows)<c['minimum_clean_fit']:
+                continue
+            if np.median([a.feature@b.feature for a,b in zip(rows,rows[1:])])<self.tracking['active_similarity']:
+                continue
+            # Keep pairwise slope fits bounded even for long clips.
+            window = c['fit_window']
+            direction = np.sign(self.uv[rows[-1].index][1]-self.uv[rows[0].index][1])
+            for start in range(0,len(rows),window):
+                end = min(start+window,len(rows))
+                block = rows[max(0,end-window):end]
+                velocity,model = predict(block,self.uv,len(block))
+                error = np.quantile([np.linalg.norm(self.uv[o.index]-model(o.frame)) for o in block],
+                                    cfg['residual_quantile'])
+                if not (direction*velocity[1]>=c['minimum_progress'] and error<=cfg['max_residual']):
+                    break
+            else:
+                yield rows
+
+    def recover_unassigned(self, nodes, owners, identity, report, next_id):
+        cfg = self.c.get('fragment_consensus')
+        if not cfg or not cfg['recover_unassigned']:
+            return
+        recovered = {}
+        for rows in self.unassigned_paths(owners,cfg):
+            if any(self.occupied(o,owners) for o in rows):
+                continue
+            # These observations have no clean birth. Always leave them for review.
+            nodes.append(Tracklet(next_id,rows,origin='unassigned_motion'))
+            identity[next_id] = next_id
+            recovered[next_id] = [o.index for o in rows]
+            owners.update((o.index,next_id) for o in rows)
+            report['unresolved'][next_id] = dict(reason='unassigned_motion',first=rows[0].frame,last=rows[-1].frame)
+            next_id += 1
+        report['recovered_unassigned'] = recovered
+
+    def apply_joins(self, chains, nodes, owners, identity, links, events, candidates, evidence):
         # Do not jump over a compatible observed intermediate fragment.
         edges = {(a,b) for _,a,b in candidates}
         candidates = [(cost,a,b) for cost,a,b in candidates
-                      if not any((a,k) in edges and (k,b) in edges for k in supported)]
+                      if not any((a,k) in edges and (k,b) in edges for k in chains)]
         # Apply a disjoint set per round so each new track is rechecked before further use.
         used = set()
-        for key,target,_ in unique_pairs(candidates, c['join_margin']):
+        for key,target,_ in unique_pairs(candidates, self.c['join_margin']):
             if key in used or target in used:
                 continue
             used.update((key,target))
@@ -286,16 +460,39 @@ class Passes:
                 node.observations = [o for o in node.observations if o.index not in self.blocked]
                 item['before'] = node.last.frame
             links[item['source']] = item['target']
-            events.append(dict(source=item['source'], frame=item['before']+1,
-                               reason='two_way_projected_recovery', recovery_trigger=True))
+            reason = 'fragment_consensus' if item['action']=='consensus' else 'two_way_projected_recovery'
+            events.append(dict(source=item['source'],frame=item['before']+1,reason=reason,recovery_trigger=True))
             for o in chains[target]:
                 identity[owners[o.index]] = key
             chains[key] = [o for o in chains[key] if o.index in owners] + chains.pop(target)
             self.changes.append(item)
 
 
+    def freeze(self, chains, number):
+        verdict = {k:self.assess(r) for k,r in chains.items()}
+        claims = defaultdict(list)
+        for k, item in verdict.items():
+            if item['reason']=='eligible':
+                for side in ('entry','exit'):
+                    edge = item[side]
+                    claims[edge['frame'],edge['group']].append((k,edge['box']))
+        for group in claims.values():
+            for k,box in group:
+                if any(k!=other and iou(box,b)>=self.tracking['continuity_min_iou'] for other,b in group):
+                    verdict[k]['reason']='competing_crossing'
+        new = []
+        for k,item in verdict.items():
+            if item['reason']!='eligible':
+                continue
+            for edge in (item['entry'],item['exit']):
+                self.reserved_boxes.append((edge['frame'],edge['group'],np.array(edge['box'])))
+            self.locked[k] = dict(item, round=number, observations=[o.index for o in chains.pop(k)])
+            new.append(k)
+        return verdict, new
+
     def run(self, nodes, owners, identity, links, events):
         rounds = []
+        final_pass = False
         index = {n.id:n for n in nodes}
         for number in range(1, self.c['max_rounds']+1):
             chains = defaultdict(list)
@@ -303,27 +500,9 @@ class Passes:
                 for o in row:
                     if o.index in owners and identity[owners[o.index]] not in self.locked:
                         chains[identity[owners[o.index]]].append(o)
-            verdict = {k:self.assess(r) for k,r in chains.items()}
-            claims = defaultdict(list)
-            for k, item in verdict.items():
-                if item['reason']=='eligible':
-                    for side in ('entry','exit'):
-                        edge = item[side]
-                        claims[edge['frame'],edge['group']].append((k,edge['box']))
-            for group in claims.values():
-                for k,box in group:
-                    if any(k!=other and iou(box,b)>=self.tracking['continuity_min_iou'] for other,b in group):
-                        verdict[k]['reason']='competing_crossing'
-            new = []
-            for k,item in verdict.items():
-                if item['reason']!='eligible':
-                    continue
-                for edge in (item['entry'],item['exit']):
-                    self.reserved_boxes.append((edge['frame'],edge['group'],np.array(edge['box'])))
-                self.locked[k] = dict(item, round=number, observations=[o.index for o in chains.pop(k)])
-                new.append(k)
+            verdict, new = self.freeze(chains,number)
             start = len(self.changes)
-            if number<self.c['max_rounds']:
+            if number<self.c['max_rounds'] and not final_pass:
                 self.join(chains,index,owners,identity,links,events,duplicates_only=True)
                 # Exhaust adjacent observations before bridging any gap.
                 while True:
@@ -333,6 +512,10 @@ class Passes:
                         break
                 self.join(chains,index,owners,identity,links,events)
                 self.fill(chains,index,owners)
+            if (number<self.c['max_rounds'] and start==len(self.changes)
+                    and 'fragment_consensus' in self.c):
+                final_pass = True
+                self.consensus(chains,index,owners,identity,links,events)
             rounds.append(dict(round=number, locked=new, remaining=len(chains),
                                changes=self.changes[start:], decisions=verdict))
             if start==len(self.changes):
@@ -363,13 +546,25 @@ def prune_short(nodes, owners, identity, links, minimum):
 def refine(frames, polygon, db, config, out, manifest, nodes, owners, identity, links, events):
     if 'passes' not in config['tracking']:
         return
-    report = Passes(frames,polygon,db,config).run(nodes,owners,identity,links,events)
+    tracker = Passes(frames,polygon,db,config)
+    report = tracker.run(nodes,owners,identity,links,events)
+    next_id = max([0,*identity,*identity.values()])+1
     minimum = config['tracking']['minimum_tracklet_observations']
     removed = prune_short(nodes,owners,identity,links,minimum)
     for key in removed:
         del report['unresolved'][key]
-    report['removed_short'] = removed
-    manifest['removed_short_tracks'] = len(removed)
+    tracker.recover_unassigned(nodes,owners,identity,report,next_id)
+    if 'retracking' in tracker.c:
+        from .retrack import quality_report, retrack
+        retrack(tracker,nodes,owners,identity,links,events,report,next_id)
+        quality = quality_report(tracker,report,owners,identity)
+        dump(out/'quality.json',quality)
+        manifest['retracking'] = report['retracking']
+        manifest['quality_counts'] = quality['status_counts']
+    removed = {key:[i for i in indices if i not in owners] for key,indices in removed.items()}
+    report['removed_short'] = {key:indices for key,indices in removed.items() if indices}
+    manifest['recovered_unassigned'] = sum(map(len,report.get('recovered_unassigned',{}).values()))
+    manifest['removed_short_tracks'] = len(report['removed_short'])
     manifest['removed_short_observations'] = sum(map(len,removed.values()))
     dump(out/'passes.json', report)
     manifest['passes'] = dict(locked_by_round=[len(r['locked']) for r in report['rounds']],

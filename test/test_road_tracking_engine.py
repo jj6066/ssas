@@ -9,6 +9,7 @@ from unittest.mock import patch
 import numpy as np
 import cv2
 from road_tracking.common import Observation,Tracklet
+from road_tracking.configuration import validate
 from road_tracking.core import forward_track, recover_local,foreground_overlap
 from road_tracking.matching import association_cost
 from road_tracking.motion import stable_model
@@ -16,6 +17,8 @@ from road_tracking.passes import Passes, prune_short
 from road_tracking.measurements import redundant_measurements
 from road_tracking.occlusion import recovery_candidate,replay
 from road_tracking.recovery import frame_index
+from road_tracking.render import draw_id_label
+from road_tracking.retrack import quality_report, retrack
 from road_tracking.engine import roi_mask, inside, filter_detections, track_video
 
 CONFIG=json.loads((Path(__file__).parent/'road_tracking_trial.json').read_text())['tracking']
@@ -89,7 +92,211 @@ def observation(frame,index,offset=0,group=0,feature=None):
                        np.array([1.,0.] if feature is None else feature))
 
 
+class ConsensusTests(unittest.TestCase):
+    def setUp(self):
+        self.frames=[[] for _ in range(60)]
+        self.cfg=CONFIG['passes']['fragment_consensus']
+        self.nodes={}
+        self.owners={}
+        self.identity={}
+
+    def fragment(self,key,start,end,x=50,cls=3,feature=None,speed=1):
+        rows=[]
+        for f in range(start,end):
+            o=observation(f,key*100+f,group=int(cls==3),feature=feature)
+            o.class_id=cls
+            o.box=np.array([x-4,10+speed*f,x+4,20+speed*f],float)
+            self.frames[f].append(o)
+            self.owners[o.index]=key
+            rows.append(o)
+        self.nodes[key]=Tracklet(key,rows)
+        self.identity[key]=key
+
+    def tracker(self):
+        return Passes(self.frames,[[0,0],[100,0],[100,100],[0,100]],
+                      SimpleNamespace(execute=lambda sql:[]),dict(tracking=CONFIG,class_groups=[[2],[3]]))
+
+    def match(self):
+        tracker=self.tracker()
+        links={}
+        tracker.consensus({k:n.observations for k,n in self.nodes.items()},self.nodes,
+                          self.owners,self.identity,links,[])
+        return links
+
+    def test_long_gap_no_fabricated_measurements_or_lock(self):
+        self.fragment(1,0,10)
+        self.fragment(2,40,50)
+        before=self.owners.copy()
+        report=self.tracker().run(list(self.nodes.values()),self.owners,self.identity,{},[])
+        self.assertEqual(self.identity,{1:1,2:1})
+        self.assertEqual(self.owners,before)
+        self.assertFalse(report['locked'])
+
+    def test_nearby_riders_and_ambiguous_continuations_stay_separate(self):
+        self.fragment(1,0,10)
+        self.fragment(2,40,50,x=51)
+        self.fragment(3,40,50,x=49)
+        self.assertFalse(self.match())
+
+    def test_parallel_lane_wrong_appearance_or_reverse_motion_rejected(self):
+        for params in [dict(x=65),dict(feature=[0.,1.]),dict(speed=-1)]:
+            with self.subTest(params=params):
+                self.fragment(1,0,10)
+                self.fragment(2,40,50,**params)
+                self.assertFalse(self.match())
+
+    def test_class_flip_requires_repeated_near_identical_boxes(self):
+        self.fragment(1,0,10)
+        for start in (11,9):
+            self.fragment(2,start,20,cls=2)
+            self.assertFalse(self.match())
+        self.fragment(2,8,20,cls=2,x=51)
+        self.assertFalse(self.match())
+        self.fragment(2,8,20,cls=2)
+        self.assertEqual(self.match(),{1:2})
+        self.assertEqual(len(self.owners),20)
+        self.assertEqual(self.nodes[1].last.frame,7)
+        self.assertEqual(self.nodes[2].first.class_id,2)
+
+    def test_unused_motion_requires_confidence_movement_and_exclusivity(self):
+        self.fragment(1,0,12)
+        self.fragment(2,0,12,x=20,speed=0)
+        self.fragment(3,0,12,x=70)
+        self.fragment(4,0,12,x=52)
+        for o in self.nodes[3].observations:
+            o.confidence=.12
+        owners={o.index:4 for o in self.nodes[4].observations}
+        tracker=self.tracker()
+        self.assertEqual(list(tracker.unassigned_paths(owners,self.cfg)),[])
+        for row in self.frames[:12]:
+            row.pop()
+        self.assertEqual(list(tracker.unassigned_paths({},self.cfg)),[self.nodes[1].observations])
+
+    def test_invalid_consensus_parameters(self):
+        config=json.loads((Path(__file__).parent/'road_tracking_trial.json').read_text())
+        for key,value in [('classes',[999]),('cross_class_min_frames',1),
+                          ('min_speed_ratio',0),('max_residual',float('nan')),('recover_unassigned',1)]:
+            trial=deepcopy(config)
+            trial['tracking']['passes']['fragment_consensus'][key]=value
+            with self.assertRaises(ValueError):
+                validate(trial)
+
+
+class RetrackingTests(unittest.TestCase):
+    def setUp(self):
+        self.frames=[[] for _ in range(30)]
+        self.nodes=[]
+        self.owners={}
+        self.identity={}
+        self.links={}
+
+    def add(self,vehicle,frames,x,feature=(1.,0.)):
+        rows=[]
+        fragment=len(self.nodes)+1
+        for f in frames:
+            o=observation(f,100*f+len(self.frames[f]),feature=feature)
+            o.box=np.array([x-3,10+f,x+3,20+f],float)
+            self.frames[f].append(o)
+            rows.append(o)
+            if vehicle is not None:
+                self.owners[o.index]=fragment
+        if vehicle is not None:
+            self.nodes.append(Tracklet(fragment,rows))
+            if vehicle in self.identity.values():
+                self.links[max(i for i,v in self.identity.items() if v==vehicle)]=fragment
+            self.identity[fragment]=vehicle
+        return rows
+
+    def execute(self,locked=None,cap=None):
+        config=deepcopy(CONFIG)
+        if cap:
+            config['passes']['retracking']['max_rounds']=cap
+        ps=Passes(self.frames,[[0,0],[100,0],[100,100],[0,100]],
+                  SimpleNamespace(execute=lambda sql:[]),dict(tracking=config,class_groups=[[2]]))
+        ps.locked=locked or {}
+        report=dict(locked=ps.locked,rounds=[],stop='no_more_matches')
+        retrack(ps,self.nodes,self.owners,self.identity,self.links,[],report,1)
+        self.quality=quality_report(ps,report,self.owners,self.identity)
+        self.actual={i:self.identity[k] for i,k in self.owners.items()}
+        return report
+
+    def test_wrong_observation_is_released_then_reused_in_next_round(self):
+        red=self.add(1,range(16),25)
+        self.add(2,range(10),45)
+        misplaced=red[10]
+        misplaced.box+=np.array([20,0,20,0])
+        correct=self.add(None,[10],25)[0]
+        result=self.execute()
+        self.assertEqual(self.actual[correct.index],1)
+        self.assertEqual(self.actual[misplaced.index],2)
+        self.assertEqual(result['retracking']['actions'],{'replace':1,'endpoint':1})
+        self.assertEqual(result['stop'],'no_more_matches')
+        self.assertEqual(len(result['rounds']),3)
+        self.assertFalse(result['rounds'][-1]['changes'])
+        self.assertEqual(self.quality['assigned'],27)
+
+    def test_crossed_tails_reconnect_across_existing_links_and_inside_node(self):
+        a=self.add(1,range(20),25)
+        b=self.add(2,range(10),65,(0.,1.))
+        c=self.add(2,range(10,20),25)
+        for o in a[10:]:
+            o.box+=np.array([40,0,40,0])
+            o.feature=np.array([0.,1.])
+        result=self.execute()
+        self.assertEqual(result['retracking']['actions'],{'split':2})
+        self.assertTrue(all(self.actual[o.index]==1 for o in a[:10]+c))
+        self.assertTrue(all(self.actual[o.index]==2 for o in b+a[10:]))
+        self.assertEqual(len(self.links),2)
+
+    def test_bad_tail_without_match_is_separated_and_never_deleted(self):
+        a=self.add(1,range(10),25)
+        b=self.add(1,range(10,20),65,(0.,1.))
+        self.execute()
+        self.assertNotEqual(self.actual[a[-1].index],self.actual[b[0].index])
+        self.assertEqual(len(self.actual),20)
+        self.assertFalse(self.links)
+
+    def test_appearance_change_alone_and_occlusion_alone_do_not_split(self):
+        self.add(1,range(10),25)
+        self.add(1,range(10,20),45)
+        self.add(2,range(10),75)
+        self.add(2,range(10,20),75,(0.,1.))
+        self.assertFalse(self.execute()['retracking']['actions'])
+        self.assertEqual(set(self.actual.values()),{1,2})
+
+    def test_equally_good_gap_boxes_and_locked_assignments_stay_unchanged(self):
+        self.add(1,range(9),25)
+        self.add(1,range(10,20),25)
+        self.add(None,[9],24)
+        self.add(None,[9],26)
+        frozen=self.add(2,range(10),75)
+        self.add(None,[10],75)
+        initial=dict(self.owners)
+        self.execute(locked={2:dict(observations=[o.index for o in frozen])})
+        self.assertEqual(initial,self.owners)
+        self.assertEqual(self.quality['tracks'][1]['missing_frames'],1)
+
+    def test_cap_still_validates_last_changes(self):
+        self.add(1,range(9),25)
+        self.add(None,[9],25)
+        self.add(1,range(10,20),25)
+        result=self.execute(cap=1)
+        self.assertEqual(result['stop'],'round_limit')
+        self.assertEqual(self.quality['tracks'][1]['missing_frames'],0)
+        self.assertEqual(len(result['rounds']),2)
+
+
 class TrackingTests(unittest.TestCase):
+    def test_id_labels_do_not_hide_adjacent_riders(self):
+        image=np.zeros((200,400,3),np.uint8)
+        occupied=[]
+        for key,x,y in [(1,180,100),(2,179,109),(3,160,115)]:
+            draw_id_label(image,key,x,y,occupied=occupied)
+            a,b,r,s=occupied[-1]
+            self.assertTrue(all(a>u or r<l or b>v or s<t for l,t,u,v in occupied[:-1]))
+            self.assertEqual(image[b,a].tolist(),[255,255,255])
+            self.assertEqual(image[b+2,a+2].tolist(),[0,0,255])
+
     def test_occlusion_recovery_ignores_truncated_bottom_motion(self):
         a=Tracklet(1,[observation(f,f) for f in range(10)],[np.array([1.,0.])])
         b=Tracklet(2,[observation(f,f) for f in range(14,26)],[np.array([1.,0.])])

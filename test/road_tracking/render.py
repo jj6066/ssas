@@ -6,7 +6,7 @@ import cv2
 import numpy as np
 
 
-def draw_id_label(image, vehicle_id, x, y):
+def draw_id_label(image, vehicle_id, x, y, *, occupied=None):
     """Fixed display convention: white ID text, red background, white border."""
     text=f'ID {vehicle_id}'
     font,scale,thickness=cv2.FONT_HERSHEY_SIMPLEX,.55,2
@@ -16,6 +16,22 @@ def draw_id_label(image, vehicle_id, x, y):
     height=text_height+baseline+2*padding
     left=max(0,min(round(x),image.shape[1]-width-1))
     top=max(0,min(round(y)-height,image.shape[0]-height-1))
+    if occupied is not None:
+        def slots():
+            levels={top}
+            levels.update(y1-height-padding for _,y1,_,_ in occupied if y1-height-padding<top)
+            for y_top in sorted(levels,reverse=True):
+                if y_top<0:
+                    break
+                for x_left in (left,left-width):
+                    if x_left>=0:
+                        yield x_left,y_top
+        for u,v in slots():
+            if all(u+width+padding<=x1 or x2+padding<=u or v+height+padding<=y1 or y2+padding<=v
+                   for x1,y1,x2,y2 in occupied):
+                left,top=u,v
+                break
+        occupied.append((left,top,left+width,top+height))
     cv2.rectangle(image,(left,top),(left+width,top+height),(0,0,255),-1)
     cv2.rectangle(image,(left,top),(left+width,top+height),(255,255,255),thickness)
     cv2.putText(image,text,(left+padding,top+padding+text_height),
@@ -27,6 +43,8 @@ def render(video, out, db, count, fps, width, height, polygon, passes=None):
     report = json.loads(passes.read_text()) if passes.exists() else {}
     locked = set(map(int,report['locked'])) if report else None
     removed = {i for rows in report.get('removed_short',{}).values() for i in rows}
+    removed.update(i for r in report.get('rounds',[]) for change in r['changes']
+                   for i in change.get('duplicates',[]))
     intermediate=out/'preview-mp4v.mp4'
     cap=cv2.VideoCapture(str(video))
     writer=cv2.VideoWriter(str(intermediate),cv2.VideoWriter_fourcc(*'mp4v'),fps,(width,height))
@@ -58,8 +76,9 @@ def render(video, out, db, count, fps, width, height, polygon, passes=None):
                     trails[vid].append((frame,point))
                     cv2.polylines(image,[np.array([p for _,p in trails[vid]],np.int32)],False,color,2)
                 cv2.circle(image,point,3,color,-1)
-            for vid,x,y in labels:
-                draw_id_label(image,vid,x,y)
+            occupied=[]
+            for vid,x,y in sorted(labels,key=lambda label:(-label[1],label[0])):
+                draw_id_label(image,vid,x,y,occupied=occupied)
             cv2.putText(image,f'{frame/fps:.2f}s | frame {frame} | observed only',(20,30),
                         cv2.FONT_HERSHEY_SIMPLEX,.7,(255,255,255),2)
             if locked is not None:

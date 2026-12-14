@@ -183,3 +183,46 @@ def test_traffic_event_speeds_keep_existing_names_and_missing_validity():
 def test_active_api_readers_never_use_retired_observation_tables(name):
     source = (Path(__file__).resolve().parents[1] / 'backend/ssas_api' / name).read_text()
     assert all(table not in source for table in RETIRED)
+
+
+@pytest.mark.parametrize("kinematics", [True, False])
+def test_physical_paging_uses_only_page_ids_for_motion(monkeypatch, kinematics):
+    run_id = uuid4()
+    physical = dict(PHYSICAL)
+    if not kinematics:
+        physical["physical_kinematics_run_id"] = None
+    page = {"total": 5, "page_ids": [7, 11]}
+    items = [{"vehicle_id": key} for key in page["page_ids"]]
+    cursor = configure_main(monkeypatch, [physical, page, items])
+    result = main.list_run_tracks(run_id, {"id": uuid4()}, limit=2, offset=2)
+    assert result == {"run": {"id": run_id}, "items": items, "total": 5, "limit": 2, "offset": 2}
+    selection, args = cursor.queries[1]
+    assert args == (run_id, run_id, 2, 2)
+    assert "physical_sample.flag = track.vehicle_id" in selection
+    assert "physical_sample.physical_time_seconds IS NOT NULL LIMIT 1" in selection
+    summary, args = cursor.queries[2]
+    assert "track.vehicle_id = ANY" in summary and "OFFSET" not in summary
+    if kinematics:
+        assert "sample.flag = ANY" in summary and "GROUP BY sample.flag" in summary
+        assert args == (run_id, [7, 11], run_id, [7, 11])
+    else:
+        assert "analysis.vehicle_kinematics_summary" in summary
+        assert args == (run_id, [7, 11])
+
+
+def test_physical_page_past_end_preserves_total_without_motion_query(monkeypatch):
+    run_id = uuid4()
+    cursor = configure_main(monkeypatch, [PHYSICAL, {"total": 3, "page_ids": []}])
+    result = main.list_run_tracks(run_id, {"id": uuid4()}, limit=2, offset=4)
+    assert result == {"run": {"id": run_id}, "items": [], "total": 3, "limit": 2, "offset": 4}
+    assert len(cursor.queries) == 2
+
+
+def test_unprocessed_tracks_keep_legacy_eligibility_and_order(monkeypatch):
+    run_id = uuid4()
+    cursor = configure_main(monkeypatch, [None, {"total": 3}, [{"vehicle_id": 5}]])
+    result = main.list_run_tracks(run_id, {"id": uuid4()}, limit=2, offset=2)
+    assert result["total"] == 3 and result["items"] == [{"vehicle_id": 5}]
+    assert all("track.unusable_reason IS NULL" in q for q, _ in cursor.queries[1:])
+    assert "ORDER BY track.vehicle_id LIMIT %s OFFSET %s" in cursor.queries[-1][0]
+    assert cursor.queries[-1][1] == (run_id, 2, 2)

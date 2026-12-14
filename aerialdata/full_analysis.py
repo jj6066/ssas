@@ -583,8 +583,6 @@ class Pipeline:
             self.tracking_video,
             "--model",
             self.analysis_root / "yolo26m.pt",
-            "--tracker",
-            self.analysis_root / "road_ocsort.yaml",
             "--hls-output",
             hls,
         )
@@ -1370,6 +1368,9 @@ class Pipeline:
         for name in (
             "full_analysis.py",
             "track_oc.py",
+            *(str(p.relative_to(self.analysis_root)) for p in
+              sorted((self.analysis_root / "camera_tracking").iterdir())
+              if p.suffix in {".py", ".json"}),
             "verify.py",
             "traffic_analysis.py",
             "physical_time.py",
@@ -1697,7 +1698,7 @@ class Pipeline:
                 "tracker": {
                     "name": run["tracker_name"] or "road_ocsort.yaml",
                     "version": run["tracker_version"] or "workspace",
-                    "configuration": {"config_file": "road_ocsort.yaml"},
+                    "configuration": {"config_file": run["tracker_name"] or "road_ocsort.yaml"},
                 },
                 "parameters": run["parameters"] or {},
                 "metric_registry_version": run["metric_registry_version"],

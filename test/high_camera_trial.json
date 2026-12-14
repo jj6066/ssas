@@ -1,4 +1,7 @@
 {
+  "output_root": "results/high-camera",
+  "mode": "triple_weak",
+  "batch": 8,
   "model": "/var/www/ssas/aerialdata/yolo26m.pt",
   "device": "0",
   "confidence": 0.1,
@@ -22,5 +25,14 @@
   "prediction_radius_heights": 0.75,
   "max_size_ratio": 2.5,
   "shape_weight": 0.2,
-  "gap_penalty": 0.1
+  "gap_penalty": 0.1,
+  "stationary": {
+    "max_span_boxes": 0.25,
+    "min_box_iou": 0.7,
+    "max_mean_pixel_change": 35,
+    "min_background_fragments": 3,
+    "min_background_seconds": 3,
+    "max_background_coverage": 0.5,
+    "protect_score": 0.5
+  }
 }

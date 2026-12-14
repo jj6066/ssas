@@ -1,10 +1,5 @@
 #!/usr/bin/env python3
-"""Experimental full-resolution YOLO + OC-SORT road tracking.
-
-Every on-road YOLO detection is drawn as a box without a class/confidence
-label. Confirmed tracker IDs are stabilized with top-down road coordinates,
-so tracker fragmentation does not immediately produce a new displayed ID.
-"""
+"""Publish the run's selected road tracker. Legacy runs retain OC-SORT."""
 
 from __future__ import annotations
 
@@ -62,6 +57,7 @@ class PostgresRunContext:
     aerial_grid_width: int
     aerial_grid_height: int
     track_attempt: int
+    tracking_mode_id: int | None = None
 
 
 def register_image_point(
@@ -341,7 +337,8 @@ def prepare_postgres_tracking_run(
                        dataset.id, dataset.status, dataset.row_count,
                        dataset.aerial_x_min,dataset.aerial_x_max,
                        dataset.aerial_y_min,dataset.aerial_y_max,
-                       project.calibration_id
+                       project.calibration_id, run.parameters->'tracking_mode_id',
+                       run.tracker_name
                 FROM core.processing_run AS run
                 JOIN core.project AS project ON project.id=run.project_id
                 JOIN core.calibration_version AS calibration
@@ -375,7 +372,15 @@ def prepare_postgres_tracking_run(
                 aerial_y_min,
                 aerial_y_max,
                 project_calibration_id,
+                tracking_mode_id,
+                tracker_name,
             ) = row
+            if tracking_mode_id is not None:
+                from camera_tracking import config_name
+                if config_name(tracking_mode_id) != tracker_name:
+                    raise ValueError("Tracking mode and saved tracker configuration disagree")
+            elif tracker_name and tracker_name.startswith("camera_tracking/"):
+                raise ValueError("Missing tracking_mode_id for camera tracker")
             if run_status not in {"queued", "processing"}:
                 raise ValueError(
                     f"processing_run {run_id} 必須是 queued/processing，目前是 {run_status}"
@@ -456,6 +461,7 @@ def prepare_postgres_tracking_run(
         aerial_grid_width=int(aerial_grid_width),
         aerial_grid_height=int(aerial_grid_height),
         track_attempt=track_attempt,
+        tracking_mode_id=tracking_mode_id,
     )
 
 
@@ -548,7 +554,7 @@ def write_postgres_raw_track_samples(
     interpolated_rows: int,
     password: str | None = None,
 ) -> None:
-    """Atomically COPY a completed YOLO/OC-SORT result into PostgreSQL."""
+    """Atomically COPY a completed tracking result into PostgreSQL."""
     if not rows:
         raise ValueError("沒有 raw track samples 可寫入 PostgreSQL")
     with _connect_postgres(dsn, password) as connection:
@@ -613,6 +619,7 @@ def write_postgres_raw_track_samples(
                 (
                     Jsonb(
                         {
+                            "tracking_mode_id": context.tracking_mode_id,
                             "carlist_observations": inserted_rows,
                             "detected_observations": len(rows) - interpolated_rows,
                             "interpolated_observations": interpolated_rows,
@@ -1239,6 +1246,7 @@ def track_video(
     codec: str,
     max_frames: int | None,
     force: bool,
+    image_points: Sequence[tuple[float, float]] | None = None,
 ) -> dict[str, int | float | str]:
     if not video.is_file():
         raise FileNotFoundError(f"找不到輸入影片: {video}")
@@ -1283,16 +1291,31 @@ def track_video(
     )
     road_mask = (aerial_x >= 0) & (aerial_y >= 0)
     road_pixels = int(road_mask.sum())
-    stable_id_postprocessor = StableIdPostprocessor(
-        aerial_x,
-        aerial_y,
-        registration=registration,
-        hold_frames=max(3, round(fps * 3.0)),
-        moving_hold_frames=max(2, round(fps * 1.5)),
-    )
+    started = time.monotonic()
+    offline = None
+    if run_context.tracking_mode_id is not None:
+        from camera_tracking import RoadRegion, config_name, track
+
+        capture.release()
+        region = RoadRegion(image_points, road_mask, registration)
+        tracker = config_name(run_context.tracking_mode_id)
+        print(f"Run tracker {tracker}", flush=True)
+        offline, inference_size = track(
+            run_context.tracking_mode_id, model, video, max_frames, fps, region, device
+        )
+        # Render the final IDs after all association passes have finished.
+        capture = cv2.VideoCapture(str(video))
+    else:
+        stable_id_postprocessor = StableIdPostprocessor(
+            aerial_x,
+            aerial_y,
+            registration=registration,
+            hold_frames=max(3, round(fps * 3.0)),
+            moving_hold_frames=max(2, round(fps * 1.5)),
+        )
 
     captured_detections: list[torch.Tensor] = []
-    ignored_boxes = 0
+    ignored_boxes = 0 if offline is None else region.ignored
     current_frame_number = 0
 
     def retain_and_capture_detections(predictor) -> None:
@@ -1310,10 +1333,11 @@ def track_video(
                 prediction_result.boxes.data.detach().clone()
             )
 
-    # Registered before Ultralytics installs its tracker callback.
-    model.add_callback(
-        "on_predict_postprocess_end", retain_and_capture_detections
-    )
+    if offline is None:
+        # Registered before Ultralytics installs its tracker callback.
+        model.add_callback(
+            "on_predict_postprocess_end", retain_and_capture_detections
+        )
 
     writer = cv2.VideoWriter(
         str(temporary),
@@ -1332,7 +1356,6 @@ def track_video(
     frames_with_detections = 0
     carlist_rows: list[tuple[object, ...]] = []
     missing_geographic_points = 0
-    started = time.monotonic()
     completed = False
 
     try:
@@ -1347,56 +1370,66 @@ def track_video(
 
             current_frame_number = frames_processed
 
-            result = model.track(
-                source=frame,
-                persist=True,
-                tracker=tracker,
-                conf=confidence,
-                iou=iou,
-                imgsz=inference_size,
-                agnostic_nms=True,
-                device=device,
-                verbose=False,
-            )[0]
+            if offline is not None:
+                rows = offline[frames_processed]
+                raw_data = torch.from_numpy(np.asarray([d.box for d in rows]).reshape(-1, 4))
+                assigned = [d for d in rows if d.identity is not None]
+                coordinates = np.asarray([d.box for d in assigned]).reshape(-1, 4)
+                stable_ids = [d.identity for d in assigned]
+                class_ids = [d.class_id for d in assigned]
+                confidences = [d.confidence for d in assigned]
+            else:
+                result = model.track(
+                    source=frame,
+                    persist=True,
+                    tracker=tracker,
+                    conf=confidence,
+                    iou=iou,
+                    imgsz=inference_size,
+                    agnostic_nms=True,
+                    device=device,
+                    verbose=False,
+                )[0]
 
-            raw_data = captured_detections[0]
+                raw_data = captured_detections[0]
+
+                tracked_boxes = result.boxes
+                coordinates = np.empty((0, 4), dtype=float)
+                stable_ids: list[int | None] = []
+                if (
+                    tracked_boxes is not None
+                    and tracked_boxes.is_track
+                    and tracked_boxes.id is not None
+                ):
+                    all_raw_ids = tracked_boxes.id.int().cpu().tolist()
+                    all_coordinates = tracked_boxes.xyxy.detach().cpu().numpy()
+                    all_class_ids = tracked_boxes.cls.int().cpu().tolist()
+                    all_confidences = tracked_boxes.conf.detach().cpu().tolist()
+                    keep_indices, duplicate_aliases = stable_id_postprocessor.deduplicate(
+                        all_coordinates,
+                        all_raw_ids,
+                        all_confidences,
+                        frames_processed,
+                        all_class_ids,
+                    )
+                    coordinates = all_coordinates[keep_indices]
+                    raw_ids = [all_raw_ids[index] for index in keep_indices]
+                    class_ids = [all_class_ids[index] for index in keep_indices]
+                    confidences = [all_confidences[index] for index in keep_indices]
+                    stable_ids = stable_id_postprocessor.update(
+                        coordinates, raw_ids, frames_processed, class_ids
+                    )
+                    stable_id_postprocessor.register_duplicate_aliases(duplicate_aliases)
+                    stable_ids = [
+                        stable_id_postprocessor.resolve_id(stable_id)
+                        if stable_id is not None
+                        else None
+                        for stable_id in stable_ids
+                    ]
             detection_boxes += len(raw_data)
             if len(raw_data):
                 frames_with_detections += 1
-
-            tracked_boxes = result.boxes
-            coordinates = np.empty((0, 4), dtype=float)
-            stable_ids: list[int | None] = []
-            if (
-                tracked_boxes is not None
-                and tracked_boxes.is_track
-                and tracked_boxes.id is not None
-            ):
-                all_raw_ids = tracked_boxes.id.int().cpu().tolist()
-                all_coordinates = tracked_boxes.xyxy.detach().cpu().numpy()
-                all_class_ids = tracked_boxes.cls.int().cpu().tolist()
-                all_confidences = tracked_boxes.conf.detach().cpu().tolist()
-                keep_indices, duplicate_aliases = stable_id_postprocessor.deduplicate(
-                    all_coordinates,
-                    all_raw_ids,
-                    all_confidences,
-                    frames_processed,
-                    all_class_ids,
-                )
-                coordinates = all_coordinates[keep_indices]
-                raw_ids = [all_raw_ids[index] for index in keep_indices]
-                class_ids = [all_class_ids[index] for index in keep_indices]
-                confidences = [all_confidences[index] for index in keep_indices]
-                stable_ids = stable_id_postprocessor.update(
-                    coordinates, raw_ids, frames_processed, class_ids
-                )
-                stable_id_postprocessor.register_duplicate_aliases(duplicate_aliases)
-                stable_ids = [
-                    stable_id_postprocessor.resolve_id(stable_id)
-                    if stable_id is not None
-                    else None
-                    for stable_id in stable_ids
-                ]
+            if stable_ids:
                 confirmed_track_boxes += sum(
                     stable_id is not None for stable_id in stable_ids
                 )
@@ -1451,14 +1484,16 @@ def track_video(
                     crop = frame[top:bottom, left:right].astype(np.float64)
                     pixel_mean = float(np.mean(crop))
                     pixel_rms = float(np.sqrt(np.mean(np.square(crop))))
-                    record = stable_id_postprocessor.tracks[stable_id]
-                    longitudinal_velocity = float(record.velocity[1])
-                    if record.stopped_frames >= 5 or abs(longitudinal_velocity) < 0.5:
-                        direction = ""
-                    elif longitudinal_velocity < 0.0:
-                        direction = "u"
-                    else:
-                        direction = "d"
+                    direction = ""
+                    if offline is None:
+                        record = stable_id_postprocessor.tracks[stable_id]
+                        longitudinal_velocity = float(record.velocity[1])
+                        if record.stopped_frames >= 5 or abs(longitudinal_velocity) < 0.5:
+                            direction = ""
+                        elif longitudinal_velocity < 0.0:
+                            direction = "u"
+                        else:
+                            direction = "d"
 
                     carlist_rows.append(
                         (
@@ -1495,7 +1530,7 @@ def track_video(
                 speed = frames_processed / elapsed
                 target = min(total_frames, max_frames) if max_frames else total_frames
                 print(
-                    f"\rOC tracking {frames_processed}/{target} frames "
+                    f"\rTracking {frames_processed}/{target} frames "
                     f"({speed:.2f} fps)",
                     end="",
                     flush=True,
@@ -1508,23 +1543,29 @@ def track_video(
     if not completed or frames_processed == 0:
         raise RuntimeError("影片處理未完成或沒有讀到任何 frame")
 
-    # Duplicate raw tracks can be recognized only after both have accumulated
-    # history. Resolve those aliases retroactively, and retain one row per
-    # physical vehicle per frame (the higher-confidence observation).
-    resolved_rows: dict[tuple[int, int], tuple[object, ...]] = {}
-    for row in carlist_rows:
-        stable_id = stable_id_postprocessor.resolve_id(int(row[16]))
-        resolved = row[:16] + (stable_id,) + row[17:]
-        key = (int(resolved[0]), stable_id)
-        previous = resolved_rows.get(key)
-        if previous is None or float(resolved[6]) > float(previous[6]):
-            resolved_rows[key] = resolved
-    carlist_rows = sorted(resolved_rows.values(), key=lambda row: (row[0], row[16]))
-    carlist_rows, interpolated_rows = interpolate_carlist_gaps(
-        carlist_rows,
-        max_gap=stable_id_postprocessor.hold_frames,
-        registration=registration,
-    )
+    if offline is not None:
+        if frames_processed != len(offline):
+            raise RuntimeError("Tracking and overlay frame counts differ")
+        carlist_rows.sort(key=lambda row: (row[0], row[16]))
+        interpolated_rows = 0
+    else:
+        # Duplicate raw tracks can be recognized only after both have accumulated
+        # history. Resolve those aliases retroactively, and retain one row per
+        # physical vehicle per frame (the higher-confidence observation).
+        resolved_rows: dict[tuple[int, int], tuple[object, ...]] = {}
+        for row in carlist_rows:
+            stable_id = stable_id_postprocessor.resolve_id(int(row[16]))
+            resolved = row[:16] + (stable_id,) + row[17:]
+            key = (int(resolved[0]), stable_id)
+            previous = resolved_rows.get(key)
+            if previous is None or float(resolved[6]) > float(previous[6]):
+                resolved_rows[key] = resolved
+        carlist_rows = sorted(resolved_rows.values(), key=lambda row: (row[0], row[16]))
+        carlist_rows, interpolated_rows = interpolate_carlist_gaps(
+            carlist_rows,
+            max_gap=stable_id_postprocessor.hold_frames,
+            registration=registration,
+        )
     unique_ids = {int(row[16]) for row in carlist_rows}
 
     write_postgres_raw_track_samples(
@@ -1567,7 +1608,7 @@ def track_video(
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description="原尺寸 YOLO detection + OC-SORT 穩定 ID 實驗"
+        description="依分析任務的跟蹤模式建立軌跡及影片"
     )
     parser.add_argument(
         "--json",
@@ -1727,6 +1768,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             postgres_password=postgres_password,
             run_context=run_context,
             registration=registration,
+            image_points=config.image_points,
             model_name=arguments.model,
             tracker=arguments.tracker,
             device=arguments.device,

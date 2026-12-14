@@ -486,7 +486,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         print("--poll-seconds 必須介於 0 與 60 秒", file=sys.stderr)
         return 2
     dsn, password = credentials()
-    from threading import Event
+    from threading import Event, Thread
     backend_root = Path(__file__).resolve().parents[1]/"backend"
     sys.path.insert(0,str(backend_root))
     from ssas_api.job_scheduler import run_scheduler
@@ -520,10 +520,20 @@ def main(argv: Sequence[str] | None = None) -> int:
             analysis_root=arguments.analysis_root.resolve(),python=arguments.python.resolve(),
             hls_root=arguments.hls_root.resolve())
 
-    return run_scheduler(lambda:connect(dsn,password),
-        ('analysis',) if arguments.job_id else ('intake','analysis'),handle,stop,
-        poll_seconds=arguments.poll_seconds,once=arguments.once,job_id=arguments.job_id,
-        maintenance=maintenance)
+    def open_connection():
+        return connect(dsn, password)
+
+    if not arguments.once and not arguments.job_id:
+        from archive_maintenance import run_maintenance
+        Thread(target=run_maintenance, args=(open_connection, stop, arguments.poll_seconds),
+               name="archive-maintenance", daemon=True).start()
+    try:
+        return run_scheduler(open_connection,
+            ('analysis',) if arguments.job_id else ('intake','analysis'),handle,stop,
+            poll_seconds=arguments.poll_seconds,once=arguments.once,job_id=arguments.job_id,
+            maintenance=maintenance)
+    finally:
+        stop.set()
 
 
 if __name__ == "__main__":

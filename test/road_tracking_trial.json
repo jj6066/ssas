@@ -106,13 +106,31 @@
       "extension_min_similarity": 0.48,
       "join_margin": 0.1,
       "join_max_cost": 0.85,
-      "appearance_weight": 0.3
+      "appearance_weight": 0.3,
+      "retracking": {
+        "max_rounds": 6,
+        "endpoint_frames": 8,
+        "max_residual": 0.02,
+        "min_similarity": 0.68,
+        "max_split_similarity": 0.45
+      },
+      "fragment_consensus": {
+        "classes": [3],
+        "cross_class_pairs": [[3, 2]],
+        "cross_class_min_frames": 2,
+        "cross_class_min_iou": 0.95,
+        "residual_quantile": 0.9,
+        "max_residual": 0.022,
+        "min_speed_ratio": 0.5,
+        "min_median_similarity": 0.6,
+        "recover_unassigned": true
+      }
     }
   },
   "provenance": {
     "authorization": "Experimental tracking in test/ only",
     "baseline": "First pass uses the continuous road tracker",
-    "new_parameters": "Iterative re-association in unit quadrilateral coordinates with exterior detection checks",
+    "new_parameters": "Iterative re-association, motorcycle fragment consensus and automatic splitting and rematching in unit quadrilateral coordinates. Development evaluation on Minsheng only.",
     "source": "Original saved Minsheng detection/appearance cache, no detector changes"
   }
 }

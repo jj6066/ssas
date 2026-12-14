@@ -10,6 +10,17 @@ from uuid import uuid4
 
 log = logging.getLogger(__name__)
 GATE = 'ssas:system-job-admission'
+ARCHIVE_MAINTENANCE_LOCK = 'ssas:archive-maintenance'
+MAINTENANCE_LOCK = 'ssas:manual-database-maintenance'
+CHECK_WORK_NOWAIT = """LOCK TABLE core.job_execution,core.processing_run,core.analysis_job,
+                        core.calibration_job,core.video_intake IN ACCESS SHARE MODE NOWAIT"""
+WORK_IN_PROGRESS = """
+    SELECT EXISTS(SELECT FROM core.active_job_execution)
+        OR EXISTS(SELECT FROM core.processing_run WHERE status IN ('uploading','queued','processing'))
+        OR EXISTS(SELECT FROM core.analysis_job WHERE status IN ('queued','running'))
+        OR EXISTS(SELECT FROM core.calibration_job WHERE status IN ('queued','processing'))
+        OR EXISTS(SELECT FROM core.video_intake WHERE status IN ('validating','recognizing_time')) AS busy
+"""
 CANDIDATES = """
 SELECT 'intake'::text AS kind,id AS job_id,created_at AS queued_at
 FROM core.video_intake WHERE status IN ('validating','recognizing_time')
@@ -45,6 +56,12 @@ def reserve(connection, kinds, job_id=None):
     key = None
     try:
         with connection.transaction(),connection.cursor() as cur:
+            # Do not wait with an open statement snapshot: concurrent index
+            # rebuilds must be able to drain older snapshots to finish.
+            cur.execute('SELECT pg_try_advisory_xact_lock_shared(hashtextextended(%s,0)) AS ok',
+                        (MAINTENANCE_LOCK,))
+            if not cur.fetchone()['ok']:
+                return None
             cur.execute('SELECT pg_advisory_xact_lock(hashtextextended(%s,0))',(GATE,))
             cur.execute('DELETE FROM core.job_execution e WHERE NOT EXISTS '
                         '(SELECT 1 FROM core.active_job_execution a WHERE a.kind=e.kind AND a.job_id=e.job_id)')

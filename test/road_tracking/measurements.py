@@ -3,11 +3,15 @@ import numpy as np
 from .common import anchor
 
 
+def containment(u,v):
+    intersection=np.maximum(0,np.minimum(u[2:],v[2:])-np.maximum(u[:2],v[:2])).prod()
+    return intersection/min((u[2:]-u[:2]).prod(),(v[2:]-v[:2]).prod())
+
+
 def equivalent(a,b,c):
     if a.class_id!=b.class_id:return False
     wa=a.box[2:]-a.box[:2];wb=b.box[2:]-b.box[:2]
-    intersection=np.maximum(0,np.minimum(a.box[2:],b.box[2:])-np.maximum(a.box[:2],b.box[:2])).prod()
-    contained=intersection/min(wa.prod(),wb.prod())
+    contained=containment(a.box,b.box)
     distance=float(np.linalg.norm((anchor(a.box)-anchor(b.box))/np.minimum(wa,wb)))
     return contained>=c['duplicate_min_containment'] and distance<=c['duplicate_max_anchor_distance']
 

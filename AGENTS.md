@@ -17,8 +17,14 @@
   schema/migrations, workers, services, production configuration), report the missing
   capability, proposed change, affected data/services, and verification method; wait
   for explicit direction for that change. Continue independent read-only diagnosis.
-- Do not expand routine authorization to unrelated fixes, refactors, deployment,
-  existing-data correction, recalculation, or remote synchronization.
+- Standing deployment authorization (2026-12-15): for future authorized SSAS
+  production changes, deploy directly once the relevant tests and pre-deployment
+  checks pass. Do not ask for separate deployment confirmation. Follow
+  [Local operations](docs/OPERATIONS.md), verify the live release, and report
+  the outcome. If a required check fails, withhold deployment and report the blocker.
+- Keep releases within the authorized change. Exclude unrelated work and
+  experiments under `./test`. Existing-data correction, recalculation, and
+  remote synchronization still require explicit direction.
 
 ## Non-negotiable boundaries
 

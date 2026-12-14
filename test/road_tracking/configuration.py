@@ -38,6 +38,36 @@ def validate(config):
                 raise ValueError(f'Invalid {name}')
         if not 0<settings['edge_max_roi_distance']<.5 or not 0<settings['edge_max_error_boxes']<math.inf:
             raise ValueError('Invalid boundary tolerance')
+        if 'retracking' in settings:
+            repair=settings['retracking']
+            for name in ('max_rounds','endpoint_frames'):
+                if type(repair[name]) is not int or repair[name]<1:
+                    raise ValueError(f'Invalid retracking {name}')
+            for name in ('max_residual','min_similarity','max_split_similarity'):
+                if type(repair[name]) not in (int,float) or not 0<repair[name]<=1:
+                    raise ValueError(f'Invalid retracking {name}')
+            if not (repair['max_residual']<settings['extension_error']
+                    and repair['max_split_similarity']<repair['min_similarity']
+                    and repair['endpoint_frames']<=settings['join_max_frames']):
+                raise ValueError('Inconsistent retracking limits')
+        if 'fragment_consensus' in settings:
+            rule=settings['fragment_consensus']
+            if type(rule['recover_unassigned']) is not bool:
+                raise ValueError('recover_unassigned must be boolean')
+            classes=rule['classes']
+            if not classes or any(type(v) is not int or v not in sum(groups,[]) for v in classes):
+                raise ValueError('Invalid consensus classes')
+            for pair in rule['cross_class_pairs']:
+                if (len(pair)!=2 or pair[0]==pair[1] or not set(classes).intersection(pair)
+                        or any(type(v) is not int or v not in sum(groups,[]) for v in pair)):
+                    raise ValueError('Invalid cross-class pair')
+            frames=rule['cross_class_min_frames']
+            if type(frames) is not int or not 2<=frames<=c['continuity_max_gap_frames']:
+                raise ValueError('Cross-class recovery needs repeated overlap')
+            for name in ('cross_class_min_iou','residual_quantile','max_residual',
+                         'min_speed_ratio','min_median_similarity'):
+                if type(rule[name]) not in (int,float) or not 0<rule[name]<=1:
+                    raise ValueError(f'Invalid consensus {name}')
     probability=['birth_confidence','clean_confidence','active_similarity','lost_similarity',
                  'ambiguity_margin','unmatched_cost','max_foreground_overlap',
                  'offline_min_gallery_similarity','offline_unmatched_cost']

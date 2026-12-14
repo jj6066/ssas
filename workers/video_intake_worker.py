@@ -136,6 +136,139 @@ def read_clock_bands(source, bands, timezone_name, executable):
     return candidates.pop() if candidates else None
 
 
+# The overlay layout supplies punctuation positions, never any digit values.
+_CLOCK_LAYOUT = "YYYY-MM-DD HH:MM:SS"
+
+
+def outlined_lines(gray):
+    """Find fixed-pitch outlined clocks by a common baseline, without an ROI."""
+    from collections import defaultdict
+    import cv2
+    import numpy as np
+
+    _, white = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+    rows = defaultdict(list)
+    for x, y, width, height, _ in cv2.connectedComponentsWithStats(255-white)[2][1:]:
+        if height > width:
+            rows[int(y+height)].append((int(x), int(height)))
+
+    # The date's outlines must establish the spacing even when the time
+    # blends with objects behind the overlay. Measure pitch from neighbours.
+    date_digits = sum(c.isalpha() for c in _CLOCK_LAYOUT.split()[0])
+    for bottom, boxes in rows.items():
+        if len(boxes) < date_digits:
+            continue
+        boxes.sort()
+        for start in range(len(boxes) - date_digits + 1):
+            date = boxes[start:start+date_digits]
+            height = max(h for _, h in date)
+            if min(h for _, h in date) <= height / 2:
+                continue
+            gaps = np.diff([x for x, _ in date])
+            adjacent = gaps[(gaps > height/2) & (gaps < height)]
+            if not adjacent.size:
+                continue
+            pitch = round(float(np.median(adjacent)))
+            left = date[0][0]
+            slots = [i for i, c in enumerate(_CLOCK_LAYOUT.split()[0]) if c.isalpha()]
+            if any(abs(x-left-slot*pitch) >= pitch/2 for (x, _), slot in zip(date, slots)):
+                continue
+            right = left + len(_CLOCK_LAYOUT)*pitch
+            if right > gray.shape[1]:
+                continue
+            yield white[bottom-height:bottom, left:right], pitch
+
+
+def outlined_digits(line, pitch):
+    """Isolate the light strokes inside dark outlines, including open left edges."""
+    import cv2
+    import numpy as np
+
+    height = line.shape[0]
+    cells = {}
+
+    def collect(strip, offset):
+        # Four-connectivity keeps diagonally touching background out of digits.
+        _, labels, stats, _ = cv2.connectedComponentsWithStats(strip, connectivity=4)
+        for label, (x, y, w, h, _) in enumerate(stats[1:], 1):
+            if not (height/2 < h and w < min(h, pitch) and y > 0 and y+h < height
+                    and x+w < strip.shape[1]):
+                continue
+            slot = int((offset+x+w/2) // pitch)
+            if not _CLOCK_LAYOUT[slot].isalpha():
+                continue
+            glyph = (labels[:, x:x+w] == label)
+            if slot in cells and not np.array_equal(cells[slot], glyph):
+                return False
+            cells[slot] = glyph
+        return True
+
+    # When the outline merges with a dark background, its inner white
+    # component is still closed. For open contours, use the outline's bounds.
+    if not collect(line, 0):
+        return None
+    for left, top, w, h, _ in cv2.connectedComponentsWithStats(255-line)[2][1:]:
+        if w < h and top+h == height and h > height/2:
+            if not collect(line[:, left:left+w], left):
+                return None
+
+    digits = []
+    for slot, token in enumerate(_CLOCK_LAYOUT):
+        if token.isalpha():
+            if slot not in cells:
+                return None
+            digits.append(cells[slot])
+            continue
+        if token == " ":
+            continue
+        strip = line[:, slot*pitch:(slot+1)*pitch]
+        if token == "-":
+            # A horizontal mark must be present in each date separator cell.
+            marks = cv2.connectedComponentsWithStats(255-strip)[2][1:]
+            if not any(w > h and x > 0 and x+w < pitch for x, y, w, h, _ in marks):
+                return None
+        if token == ":":
+            marks = cv2.connectedComponentsWithStats(strip, connectivity=4)[2][1:]
+            dots = [(x, y, w, h) for x, y, w, h, _ in marks
+                    if x > 0 and x+w < pitch and y > 0 and y+h < height and h < height/2]
+            if not any(y+h < b and max(x, a) < min(x+w, a+c)
+                       for x, y, w, h in dots for a, b, c, _ in dots):
+                return None
+    # Separate the glyphs using the observed pitch. Preserve native strokes.
+    spacing = pitch // 2
+    row = np.concatenate([np.pad(g, ((0, 0), (spacing//2, spacing//2))) for g in digits], axis=1)
+    return np.pad(np.where(row, 0, 255).astype(np.uint8), height//2, constant_values=255)
+
+
+def read_outlined_clock(gray, timezone_name, executable):
+    import cv2
+    candidates = set()
+    with tempfile.TemporaryDirectory(prefix="outlined-clock-") as temp:
+        target = Path(temp)/"digits.png"
+        for line, pitch in outlined_lines(gray):
+            digits = outlined_digits(line, pitch)
+            if digits is None:
+                continue
+            if not cv2.imwrite(str(target), digits):
+                raise RuntimeError("ocr_image_write_failed")
+            readings = [ocr_command(executable, target, mode).strip() for mode in (6, 7)]
+            if readings[0] != readings[1]:
+                raise UnreliableClock("影格日期時間辨識結果不一致")
+            if len(readings[0]) != sum(c.isalpha() for c in _CLOCK_LAYOUT) or not re.fullmatch(r"[0-9]+", readings[0]):
+                continue
+            values = iter(readings[0])
+            text = "".join(next(values) if c.isalpha() else c for c in _CLOCK_LAYOUT)
+            try:
+                candidates.add(parse_clock(text, timezone_name))
+            except UnreliableClock:
+                raise
+            except ValueError as exc:
+                raise UnreliableClock("影格日期時間無效") from exc
+    if len(candidates) > 1:
+        raise UnreliableClock("影格日期時間辨識結果不一致")
+    return candidates.pop() if candidates else None
+
+
 def read_clock(image, timezone_name, executable):
     """Locate date text independently of sparse-page OCR, then recognize its line.
 
@@ -189,7 +322,20 @@ def read_clock(image, timezone_name, executable):
     value = read_clock_bands(source, bands, timezone_name, executable)
     if value is not None:
         return value
-    return read_clock_legacy(image, timezone_name, executable)
+    try:
+        return read_clock_legacy(image, timezone_name, executable)
+    except _MissingClock:
+        # Only try the new path when the earlier passes found no complete
+        # timestamp. Never override contradictory or ambiguous readings.
+        value = read_outlined_clock(gray, timezone_name, executable)
+        if value is None:
+            raise
+        return value
+
+
+class _MissingClock(UnreliableClock):
+    """No complete clock detected by the existing sparse-page fallback."""
+
 
 
 def read_clock_legacy(image, timezone_name, executable):
@@ -250,7 +396,7 @@ def read_clock_legacy(image, timezone_name, executable):
                 return candidates.pop()
             if candidates:
                 raise UnreliableClock("影格日期時間辨識結果不一致")
-    raise UnreliableClock("影格沒有唯一完整日期時間")
+    raise _MissingClock("影格沒有唯一完整日期時間")
 
 
 def recognize(images, timezone_name, frame_count, *, window_frames):
@@ -272,7 +418,7 @@ def recognize(images, timezone_name, frame_count, *, window_frames):
         else:
             raise UnreliableClock("影片開頭或結尾無法辨識完整日期時間")
     anchors = clock_anchors(observations,frame_count)
-    return anchors, {"method":"tesseract_endpoint_interval","ocr_pipeline":"image_panel_detected_line_invert_scale_sparse_fallback",
+    return anchors, {"method":"tesseract_endpoint_interval","ocr_pipeline":"image_panel_detected_line_invert_scale_sparse_fallback_outlined_consensus",
         "timezone":timezone_name,
         "observations":[{"frame_number":f,"timestamp":t.isoformat()} for f,t in observations],
         "clock_resolution_seconds":1,"endpoint_window_frames":window_frames,

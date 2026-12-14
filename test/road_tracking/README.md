@@ -20,13 +20,55 @@ Green boxes show locks and orange boxes need review, including unassigned boxes.
 Each round freezes accepted observations. Other fragments can grow into adjacent
 unclaimed measurements, join by forward and backward motion with clean appearance
 references, and recover observed boxes inside gaps. Competing continuations need
-a unique preference on both sides. Overlapping fragment ends need multiple
+a unique preference on both sides. The initial overlap check requires multiple
 nested duplicates. All detections remain available for occlusion checks.
 Existing observations of a frozen identity cannot move. No synthetic points are
 added. A round without changes or the configured round limit ends the replay.
 The final minimum is `minimum_tracklet_observations` (6), counted over the whole
 linked ID. Shorter tracks are excluded from both CSV files and the preview.
 SQLite retains all detector inputs and clears the corresponding assignments.
+
+The optional phase `tracking.passes.fragment_consensus` runs after those
+matches stabilize. It checks each side of a joint trajectory for consistent
+direction, speed, projected residuals, and appearance in both directions.
+Only configured classes participate. Same-class overlap must be nested and
+aligned at every shared frame. A permitted change of class requires repeated
+near-identical boxes on consecutive frames. Only the later fragment retains
+an ID in shared frames. Detector classes are preserved. Long gaps stay empty,
+and the original crossing checks still apply.
+
+With `recover_unassigned` enabled, the remaining boxes can form a new review
+track after pruning. It needs consecutive moving observations, multiple
+confident detections and consistent appearance. Existing assignments and
+suppressed duplicates are excluded. These tracks enter the next checks as unresolved.
+The preview skips suppressed duplicates and separates nearby ID labels.
+
+## Automatic re-tracking
+
+The normal video entry and cache replay both call the same refinement code.
+With `tracking.passes.retracking` enabled, it rechecks the unresolved tracks
+after short fragments release their observations. It never needs the review
+fixture, a list of problem IDs, or a person selecting frames.
+
+* A persistent discontinuity in both position and appearance can split a
+  track. Each side must have enough observations. Tails from these splits
+  may exchange owners only when both ends agree on a unique continuation.
+  Otherwise they remain separate. Short occlusions or appearance alone do
+  not justify cutting a track.
+* It refits suspicious positions without the suspect measurement. A better
+  unclaimed detection must improve the fit and preserve appearance. The old
+  observation becomes available to other tracks on the next round.
+* It searches both ends and internal gaps for remaining real observations.
+  No frame outside the ROI observations can enter a track. The original
+  crossing checks run again and newly locked observations are frozen.
+
+The initial association and the subsequent repair phase have separate
+`max_rounds` settings. Repair stops at a fixed point or its configured limit.
+A final validation always runs, including at the limit. `passes.json` records
+each split, replacement, release, gap and extension. `quality.json` and the
+manifest summarize the outcome. The per-track report includes clip boundaries,
+missing frames, longest gap, position jumps and appearance warnings. These
+checks cannot measure true identity accuracy without independent labels.
 
 `passes.json` records decisions, exterior witnesses, changes and removals.
 `association-audit.json` and `recovery.json` cover the initial tracker only.
@@ -112,14 +154,20 @@ Render an existing result using `test/render_road_tracking_result.py --run RUN
   --continuous-ids 6 9 10 --separate-id 3
 ```
 
-Run the sampled vehicle checks and regenerate the recovery contact sheet with
+Run the Minsheng checks and regenerate the recovery and review contact sheets with
 
 ```bash
-/home/eric/anaconda3/envs/earth/bin/python -s -B test/check_road_passes.py --run test/road_tracking_results/current --observations 1440 1645 1700 1805 --observations 1474 1611 1742 --observations 3255 3479 3515 3548 3557 3827 --observations 3426 3514 3550 3602 3869 --observations 5694 6067 6110 6290 --observations 1846 1869 1952 --observations 2734 2775 3303
+/home/eric/anaconda3/envs/earth/bin/python -s -B test/check_road_passes.py \
+  --run test/road_tracking_results/current --review test/minsheng_low_review.json
 ```
 
-The observation numbers above refer only to this exact cache. The sampled groups
-cover the silver car and taxi, black and white vehicles, and three scooters.
-The tests check membership, short-track filtering and actual boundary witnesses.
+The [review fixture](../minsheng_low_review.json) is specific to this cache.
+It checks 12 previously split riders, two previously unassigned riders and
+13 control vehicles including the seven earlier cases. Each group must have
+one ID distinct from every other group. The test also checks seven duplicate
+pairs, the previous 34 frozen memberships and the two adjacent riders in
+`retracking-review.jpg`. These development samples helped
+select the parameters. The tests check membership, CSV exports, short-track
+filtering and actual boundary witnesses.
 They do not measure full-video ID accuracy. Generic person OSNet, distant
 motorcycles, cropped boxes and missing detections remain limitations.

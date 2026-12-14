@@ -1,0 +1,21 @@
+{
+  "lt": [
+    821,
+    81
+  ],
+  "rt": [
+    1156,
+    103
+  ],
+  "lb": [
+    224,
+    427
+  ],
+  "rb": [
+    1242,
+    472
+  ],
+  "calibration_id": "89434e45-293e-443f-9484-6d2592a0e809",
+  "video_sha256": "c1a0bff4bb8bb2d7ed33759650b7c661ecd5d13fd487fd4ccaa31aa770fa8a42",
+  "source": "core.calibration_version"
+}

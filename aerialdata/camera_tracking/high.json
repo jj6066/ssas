@@ -1,0 +1,50 @@
+{
+  "mode": "triple_weak",
+  "batch": 8,
+  "confidence": 0.1,
+  "candidate_floor": 0.03,
+  "minimum_support": 3,
+  "nms_iou": 0.45,
+  "nested_overlap": 0.55,
+  "duplicate_min_frames": 3,
+  "duplicate_min_fraction": 0.6,
+  "class_groups": [
+    [
+      2,
+      5,
+      7
+    ],
+    [
+      3
+    ],
+    [
+      1
+    ]
+  ],
+  "comparison_size": 640,
+  "zoom_long_side": 2240,
+  "zoom_padding_pixels": 64,
+  "zoom_classes": [
+    3,
+    1
+  ],
+  "birth_confidence": 0.25,
+  "minimum_observations": 6,
+  "max_missing_frames": 3,
+  "velocity_steps": 4,
+  "two_wheeler_height_per_width": 1.6,
+  "initial_radius_heights": 1.4,
+  "prediction_radius_heights": 0.75,
+  "max_size_ratio": 2.5,
+  "shape_weight": 0.2,
+  "gap_penalty": 0.1,
+  "stationary": {
+    "max_span_boxes": 0.25,
+    "min_box_iou": 0.7,
+    "max_mean_pixel_change": 35,
+    "min_background_fragments": 3,
+    "min_background_seconds": 3,
+    "max_background_coverage": 0.5,
+    "protect_score": 0.5
+  }
+}

@@ -1,9 +1,10 @@
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { ArrowRight, Clock, Crosshair, FolderKanban, MapPin, SlidersHorizontal, Spline, Video, X } from "lucide-react";
 import { api } from "@/api/client";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/use-toast";
 import SiteMap from "./SiteMap";
+import SiteTrackingModeField, { useSiteTrackingMode } from "./SiteTrackingModeField";
 import SitePropertiesFields, { sitePropertiesPayload, siteToProperties, validateSiteProperties } from "./SitePropertiesFields";
 
 const number = (value) => new Intl.NumberFormat("zh-TW").format(Number(value || 0));
@@ -18,9 +19,12 @@ export default function SiteOverviewTab({ site, onNavigate, onSiteUpdated }) {
   const [form, setForm] = useState(() => siteToProperties(site));
   const [initialForm, setInitialForm] = useState(() => siteToProperties(site));
   const [saving, setSaving] = useState(false);
+  const saveLock = useRef(false);
+  const mode = useSiteTrackingMode(site.id, showProperties);
   const coordinates = typeof site.latitude === "number" && typeof site.longitude === "number" ? `${site.latitude.toFixed(6)}, ${site.longitude.toFixed(6)}` : null;
   const canEdit = ["owner", "admin", "analyst"].includes(site.membership_role);
-  const dirty = JSON.stringify(form) !== JSON.stringify(initialForm);
+  const fieldsDirty = JSON.stringify(form) !== JSON.stringify(initialForm);
+  const dirty = fieldsDirty || mode.dirty;
 
   const openProperties = () => {
     const values = siteToProperties(site);
@@ -37,23 +41,40 @@ export default function SiteOverviewTab({ site, onNavigate, onSiteUpdated }) {
 
   const saveProperties = async (event) => {
     event.preventDefault();
-    const validationError = validateSiteProperties(form);
+    if (saveLock.current || !canEdit || !dirty) return;
+    const validationError = fieldsDirty ? validateSiteProperties(form) : "";
     if (validationError) {
       toast({ title: "請檢查地點資料", description: validationError, variant: "destructive" });
       return;
     }
+    saveLock.current = true;
     setSaving(true);
+    const errors = [];
+    const saved = [];
     try {
-      const updated = await api.entities.Site.update(site.id, sitePropertiesPayload(form, { clearEmptyNumbers: true }));
-      const values = siteToProperties(updated);
-      setForm(values);
-      setInitialForm(values);
-      onSiteUpdated?.(updated);
-      setShowProperties(false);
-      toast({ title: "地點屬性已更新", description: "地點、座標與主要相機資料已儲存。" });
-    } catch (error) {
-      toast({ title: "儲存失敗", description: error.message, variant: "destructive" });
+      if (fieldsDirty) {
+        try {
+          const updated = await api.entities.Site.update(site.id, sitePropertiesPayload(form, { clearEmptyNumbers: true }));
+          const values = siteToProperties(updated);
+          setForm(values);
+          setInitialForm(values);
+          onSiteUpdated?.(updated);
+          saved.push("地點資料");
+        } catch (error) { errors.push(`地點資料：${error.message}`); }
+      }
+      if (mode.dirty) {
+        try { await mode.save(); saved.push("跟蹤模式"); }
+        catch (error) { errors.push(`跟蹤模式：${error.message}`); }
+      }
+      if (errors.length) {
+        toast({ title: saved.length ? `${saved.join("、")}已儲存，其餘儲存失敗` : "儲存失敗",
+          description: errors.join("；"), variant: "destructive" });
+      } else {
+        setShowProperties(false);
+        toast({ title: "地點屬性已更新", description: `${saved.join("、")}已儲存。` });
+      }
     } finally {
+      saveLock.current = false;
       setSaving(false);
     }
   };
@@ -84,6 +105,7 @@ export default function SiteOverviewTab({ site, onNavigate, onSiteUpdated }) {
             <button type="button" onClick={closeProperties} disabled={saving} className="rounded-md p-2 text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-50" aria-label="關閉地點屬性"><X className="h-4 w-4" /></button>
           </div>
           <form onSubmit={saveProperties} className="space-y-5 p-5">
+            <SiteTrackingModeField mode={mode} disabled={!canEdit || saving} />
             <SitePropertiesFields form={form} onChange={setForm} disabled={!canEdit || saving} />
             <div className="flex justify-end gap-2 border-t border-border pt-4">
               <Button type="button" variant="outline" onClick={closeProperties} disabled={saving}>{canEdit ? "取消" : "關閉"}</Button>

@@ -12,10 +12,15 @@ import cv2
 import numpy as np
 
 from high_camera_detect import read_frames
+from high_camera_stationary import resolve_stationary
 from road_tracking.assignment import optional_matrix, solve_matrix
 from road_tracking.common import anchor, digest, dump, iou
 from road_tracking.engine import filter_detections
 from road_tracking.render import draw_id_label
+
+
+DETECTOR_KEYS = ('model','device','candidate_floor','nms_iou','class_groups','comparison_size',
+                 'zoom_long_side','zoom_padding_pixels')
 
 
 @dataclass
@@ -183,21 +188,25 @@ def render(run, frames, path):
         raise RuntimeError('Preview encoding failed')
 
 
-def main():
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--run', type=Path, required=True)
     parser.add_argument('--config', type=Path, required=True)
     parser.add_argument('--review', type=Path)
     modes = ('small','native','zoom','combined','native_weak','combined_weak','triple_weak')
     parser.add_argument('--render', choices=modes)
-    args = parser.parse_args()
+    parser.add_argument('--only', choices=modes, help='Replay a single mode for long videos')
+    args = parser.parse_args(argv)
+    if args.only:
+        if args.render and args.render != args.only:
+            parser.error('Rendered mode must match --only')
+        modes = (args.only,)
     out = args.run.resolve()
     if Path(__file__).resolve().parent not in out.parents:
         parser.error('Use a detection run under test/')
     run = json.loads((out/'run.json').read_text())
     cfg = json.loads(args.config.read_text())
-    for key in ('model','device','candidate_floor','nms_iou','class_groups','comparison_size',
-                'zoom_long_side','zoom_padding_pixels'):
+    for key in DETECTOR_KEYS:
         if cfg[key] != run['config'][key]:
             parser.error(f'Detector parameter {key} changed. Collect fresh detections.')
     if not cfg['candidate_floor'] <= cfg['confidence'] <= cfg['birth_confidence']:
@@ -207,32 +216,52 @@ def main():
     review = json.loads(args.review.read_text()) if args.review else None
     if review and review['video_sha256'] != run['video_sha256']:
         parser.error('Review points belong to another video')
-    records = [json.loads(line) for line in (out/'detections.jsonl').read_text().splitlines()]
-    if [row['frame'] for row in records] != list(range(run['start'], run['start']+run['count'])):
-        raise ValueError('Missing or out-of-order frames')
+    def load_frames(mode):
+        frames = {}
+        with (out/'detections.jsonl').open() as log:
+            for frame, line in enumerate(log, start=run['start']):
+                record = json.loads(line)
+                if record['frame'] != frame:
+                    raise ValueError(f'Missing or out-of-order frame {frame}')
+                frames[frame] = observations(record, mode, mask, cfg)
+        if len(frames) != run['count']:
+            raise ValueError('Incorrect cache length')
+        return frames
+
+    if ('stationary' in cfg or args.render) and digest(run['video']) != run['video_sha256']:
+        raise ValueError('Source video changed')
     summary = {}
-    with (out/'tracks.csv').open('w') as handle:
+    with (out/'tracks.csv').open('w') as handle, (out/'assigned.csv').open('w') as assigned:
         writer = csv.writer(handle)
-        writer.writerow('mode frame id class score source x1 y1 x2 y2 bottom_x bottom_y'.split())
+        retained_writer = csv.writer(assigned)
+        header = 'mode frame id class score source x1 y1 x2 y2 bottom_x bottom_y'.split()
+        writer.writerow(header)
+        retained_writer.writerow(header)
         for mode in modes:
-            frames = {r['frame']: observations(r, mode, mask, cfg) for r in records}
+            frames = load_frames(mode)
             associate(frames, cfg)
             removed = remove_duplicate_tracks(frames, cfg)
+            stationary = []
+            if 'stationary' in cfg:
+                images = read_frames(run['video'], run['start'], run['count'])
+                try:
+                    stationary = resolve_stationary(frames, images, run['fps'], cfg)
+                finally:
+                    images.close()
             counts = Counter()
             for frame, rows in frames.items():
                 for d in rows:
-                    writer.writerow([mode, frame, d.identity, d.cls, d.score, d.source,
-                                     *d.box, *anchor(d.box)])
+                    row = [mode, frame, d.identity, d.cls, d.score, d.source, *d.box, *anchor(d.box)]
+                    writer.writerow(row)
                     if d.identity is not None:
+                        retained_writer.writerow(row)
                         counts[d.identity] += 1
             summary[mode] = dict(tracks=len(counts), assigned_boxes=sum(counts.values()),
-                                 removed_duplicates=removed)
+                                 removed_duplicates=removed, stationary=stationary)
             if review:
                 summary[mode]['review'] = audit(frames, review, np.int32(run['polygon']))
                 print(mode, {k:v for k,v in summary[mode]['review'].items() if k!='samples'})
             if mode == args.render:
-                if digest(run['video']) != run['video_sha256']:
-                    raise ValueError('Source video changed')
                 render(run, frames, out/f'{mode}.mp4')
     dump(out/'summary.json', summary)
     dump(out/'tracking-config.json', cfg)
