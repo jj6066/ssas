@@ -1,0 +1,15 @@
+{
+  "prediction_horizon_seconds": 1.0,
+  "motion_gate_heights": 1.5,
+  "gap_growth_heights_per_second": 0.5,
+  "minimum_similarity": 0.7,
+  "reacquire_similarity": 0.75,
+  "seed_floor": 0.5,
+  "motion_weight": 0.1,
+  "minimum_margin": 0.04,
+  "gallery_size": 32,
+  "motion_history": 5,
+  "confirmation_frames": 3,
+  "gallery_update_similarity": 0.85,
+  "gallery_seed_floor": 0.65
+}

@@ -1,0 +1,126 @@
+{
+  "README_OC12.md": {
+    "size": 8132,
+    "sha256": "16d8cc94203812715b73e79be23f3ff8c9dd8849f8accdeb0830b89aa33b7ce4"
+  },
+  "requirements.txt": {
+    "size": 81,
+    "sha256": "4b9ec42ae6bb7dae7d1eb63e3746ae27c9c2d44016b3e7f6b83a09de6c2109ac"
+  },
+  "track_target.py": {
+    "size": 10874,
+    "sha256": "a4871a109574e29dcb328784c16fcee5b5d48fbba0c88200a4e2cccce8834aaf"
+  },
+  "render_result.py": {
+    "size": 4875,
+    "sha256": "cb51028030b197199b2e71d0a06fa0fc214e6c863a018084a301d902aaa75cf2"
+  },
+  "make_keyframes.py": {
+    "size": 3042,
+    "sha256": "3e190dec53e17dcf807c5742405a77ff19ebb525765254c05f35d2d2cad26c5c"
+  },
+  "archive/track_target_v1.py": {
+    "size": 9266,
+    "sha256": "869579a016818940fa225cf8fedbca4d54732e63372215f054c9f2be4f3af260"
+  },
+  "archive/first_pass_appearance.json": {
+    "size": 205899,
+    "sha256": "977d2a66a1da35d42c9a813b2831c0472825eb5ef6124646384d325b61055a16"
+  },
+  "archive/first_pass_motion.json": {
+    "size": 208599,
+    "sha256": "18757ef9fb9e782dcd428272a320a029a362fcd7aabba5bc936f7784cda5c2d2"
+  },
+  "runtime/onnx_models.py": {
+    "size": 4139,
+    "sha256": "39e78396058dac9dc4b2e23a54d52968ba2a92a689a1e4d6c8ec819a8e58d5d9"
+  },
+  "runtime/extract_cache.py": {
+    "size": 2780,
+    "sha256": "31cf6be8655f41439e82c2e563b73a208132ba5178d1f53e3e0ae3a7748e46f4"
+  },
+  "runtime/extend_far_roi_cache.py": {
+    "size": 7033,
+    "sha256": "cb7951de4a92507561a63310c16dfb27a1d05b50be360c93732ced63f0b2c1d6"
+  },
+  "runtime/cache_manifest.json": {
+    "size": 719,
+    "sha256": "875e50a8905b50b180d7823d0781fdd2609a9fdd8b561d72c1bb4669c22b6b97"
+  },
+  "runtime/detections_osnet_multiscale.npz": {
+    "size": 15409119,
+    "sha256": "2a6a3dce6dbd33639d4ff8022b05bfa4f9ca8963979b3647280be41cc33e36db"
+  },
+  "runtime/detections_osnet_multiscale.json": {
+    "size": 1014,
+    "sha256": "5d20f58aff7e20a34d44c0f34460e15d59426dd9d6389c1a00c12794f8581085"
+  },
+  "models/provenance.json": {
+    "size": 742,
+    "sha256": "d57ea22401bdb7500d36f43bfea0f085a9d7c82baa4fee96aa89eb1cbbb59eeb"
+  },
+  "models/osnet_x0_25_msmt17.onnx": {
+    "size": 907169,
+    "sha256": "e78604f4ccda49b8f41cd0f8f7303800ce75d2361895ebb0729513c1bf53d277"
+  },
+  "models/yolov10n.onnx": {
+    "size": 9386116,
+    "sha256": "a77dd863933f184a19e84361c64b788228a7c7dacc2c78939239a96ad3efca3b"
+  },
+  "outputs/final/motion.csv": {
+    "size": 46197,
+    "sha256": "3f2cb995ff979eaa9eb0db105ab01696ce4543a599e55436d6ef5bd5893e0aa4"
+  },
+  "outputs/final/motion.json": {
+    "size": 228623,
+    "sha256": "16843a79551aa9d248b24bf8e3e548e700ca16186319a9aab586bf81d4069441"
+  },
+  "outputs/final/appearance.csv": {
+    "size": 33463,
+    "sha256": "a3ab74cf4b643c6402c25648dc78cce9d2bf1d8879807917c5d885484c596d5c"
+  },
+  "outputs/final/appearance.json": {
+    "size": 205427,
+    "sha256": "df2793fc23bab18e9f530cf78abf9af97d51ee384a4c0219093c2ee1a0bd2d29"
+  },
+  "review/anchors.json": {
+    "size": 7693,
+    "sha256": "7f9ecc8ad33957860f6f01c7e304532499412ac59f7dd0c74d251cad306dfc89"
+  },
+  "review/final_review.json": {
+    "size": 4336,
+    "sha256": "5718f29ac56311a3095d3b4ed5289e06caaf8116e0aeff16daa18fa4e64e831a"
+  },
+  "review/final_dense_occlusion.jpg": {
+    "size": 395827,
+    "sha256": "5f3cd1ec7590b9fbd7ad761c276ef4f3f0bd8f7b2e421b0e003bb2cae4139383"
+  },
+  "review/final_dense_far_0.jpg": {
+    "size": 446281,
+    "sha256": "acb99722887a8b4c2fc9b1f0c2ce24fc24f35c743b6f87036c4d633047abfd8d"
+  },
+  "review/final_dense_far_1.jpg": {
+    "size": 452891,
+    "sha256": "7296a9b3475e00d764d40d86e2eef008802bfb5d5cf12decb85fc7700acb4b13"
+  },
+  "review/final_dense_far_2.jpg": {
+    "size": 409781,
+    "sha256": "1f15b76166e92ab90413bf7d99f01cef962eb58c6902136f0ac085e6ccac80b9"
+  },
+  "review/final_baseline_compare.jpg": {
+    "size": 128908,
+    "sha256": "fa87ad308675e900bf76036751da26322cf05e4dd5d0b118c1255c0d672688d6"
+  },
+  "review/final_early_anchors.jpg": {
+    "size": 358630,
+    "sha256": "d88c83a6a9ba104614a94c098c52bdb03eefe9def04a98ea212885230ffc528c"
+  },
+  "review/first_automatic_far_review.jpg": {
+    "size": 485609,
+    "sha256": "70cf2c1b4618a0fad86d422bec8b4c66561bcd4056d3b45030b083e269eb3977"
+  },
+  "outputs/OC12_keyframes.png": {
+    "size": 1844177,
+    "sha256": "4b22018583d65ce90f4a87bea1b3f97bcd8b0eece1b8ea1282d143b40f3f86e6"
+  }
+}

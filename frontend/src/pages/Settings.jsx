@@ -1,8 +1,8 @@
 import React, { useState } from "react";
-import { Link } from "react-router-dom";
+import AccountManagement from "@/components/AccountManagement";
 import useSystemResources from "@/hooks/useSystemResources";
 import { useAuth } from "@/lib/AuthContext";
-import { ArrowRight, Cpu, Gauge, History, Settings as SettingsIcon, ShieldCheck, Users } from "lucide-react";
+import { Cpu, Gauge, History, Settings as SettingsIcon, Users } from "lucide-react";
 
 const sections = [
   { id: "resources", label: "工作與資源", icon: Gauge },
@@ -40,7 +40,7 @@ export function SettingsView({ user }) {
   return <div className="mx-auto max-w-7xl space-y-4 pb-2">
     <header className="flex flex-wrap items-start justify-between gap-4">
       <div className="flex items-center gap-3"><div className="rounded-xl bg-primary/10 p-3 text-primary"><SettingsIcon className="h-6 w-6" /></div><div><h1 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">系統設定</h1></div></div>
-      <span className="rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-xs font-medium text-amber-700 dark:text-amber-300">{section === "resources" ? (isSystemAdmin && !denied ? "系統管理員" : "僅限系統管理員") : "尚未接入"}</span>
+      <span className="rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-xs font-medium text-amber-700 dark:text-amber-300">{section !== "history" ? (isSystemAdmin && !denied ? "系統管理員" : "僅限系統管理員") : "尚未接入"}</span>
     </header>
     <div className="grid items-start gap-6 lg:grid-cols-[200px_minmax(0,1fr)]">
       <nav aria-label="設定分類" className="flex flex-wrap gap-1 rounded-xl border border-border bg-card p-2 lg:sticky lg:top-4 lg:flex-col">
@@ -61,7 +61,7 @@ export function SettingsView({ user }) {
             <Panel title="建議工作數" description=""><div className="flex h-full flex-col items-center justify-center py-4 text-center"><Gauge className="h-7 w-7 text-primary" /><p className="mt-3 text-sm text-muted-foreground">{recommended ?? (readError ? "暫無可用建議" : "尚無足夠資料估算")}</p><button type="button" onClick={() => edit({ concurrency_limit: String(recommended) })} disabled={!canEdit || recommended === null} className={`${buttonClass} mt-4`}>套用建議</button></div></Panel>
           </div>
         </>}
-        {section === "accounts" && isSystemAdmin && !denied && <Panel title="帳號管理" description=""><div className="flex flex-wrap items-center justify-between gap-3"><Pending /><button type="button" disabled className={buttonClass}>新增帳號</button></div><Empty icon={ShieldCheck} title="帳號管理尚未接入" description="接入後可查詢帳號、調整角色與 Site 權限，以及停用帳號；所有操作須由後臺驗證管理權限。" /><Link to="/account" className={buttonClass}>查看我的帳號 <ArrowRight className="h-4 w-4" /></Link></Panel>}
+        {section === "accounts" && isSystemAdmin && !denied && <AccountManagement currentUserId={user.id} />}
         {isSystemAdmin && !denied && section === "history" && <Panel title="操作紀錄" description=""><div className="flex items-center justify-between"><span className="text-sm">{isSystemAdmin ? "全部使用者" : "我的操作紀錄"}</span><Pending /></div><Empty icon={History} title="尚未接入操作紀錄" description="" /></Panel>}
         {isSystemAdmin && section === "resources" && <footer className="rounded-xl border border-border bg-card p-4"><div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-sm font-medium">{loading ? "讀取中…" : changed ? "有尚未儲存的變更" : "目前設定"}</p></div><div className="flex flex-wrap gap-2"><button type="button" onClick={reset} disabled={!canEdit || !changed} className={buttonClass}>取消變更</button><button type="button" onClick={save} disabled={!canEdit || !changed || invalidLimit} className={`${buttonClass} bg-primary text-primary-foreground`}>{saving ? "儲存中…" : "儲存設定"}</button></div></div>{error && <p role="alert" className="mt-2 text-sm text-destructive">{error}</p>}{notice && <p role="status" className="mt-2 text-xs text-muted-foreground">{notice}</p>}</footer>}
       </div>

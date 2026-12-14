@@ -53,3 +53,25 @@ service back at a development checkout or store its secrets in this tree.
   Only after explicit authorization for a specific frontend change: build with
   `npm run build` in `frontend/`, run `npm run lint`, and report typecheck results.
   Existing JSX typecheck failures must not be disabled to hide them.
+
+## Torch/TorchVision isolation (2026-12-07)
+
+On wenzao1, the direct systemd Python invocation does not activate Conda's
+configured `PYTHONNOUSERSITE=1`. Without it, `~/.local` Torch 2.14.0+cu130
+overrides earth's Torch 2.13.0+cu130 and breaks TorchVision 0.28.0+cu130
+(`torchvision::nms` / undefined CUDA symbol). Do not reinstall packages to
+resolve this diagnosed path conflict.
+
+The prepared worker drop-in is `deploy/systemd/30-ssas-python-isolation.conf`.
+`workers/check_service_python_isolation.py` checks the running worker's real
+environment with isolation applied, including full analysis health and CPU/CUDA
+NMS; `--require-active` additionally requires isolation in the live process.
+It reads environment values privately and does not print secrets.
+
+Deployment completed on wenzao1 at 2026-12-07 23:27 Asia/Taipei using:
+`sudo bash /var/www/ssas/deploy/deploy-account-management.sh`. The script checks
+health and idle queues, builds a candidate, backs up the frontend, installs the
+worker drop-in, restarts worker/API, verifies health and routes, then publishes
+the frontend with HTML last. Backups are under `deploy/backups/account-management-*`.
+The script does not modify accounts or analysis data. Live services, API routes, published index and worker isolation/CPU/CUDA NMS
+were verified successfully. Backup: `deploy/backups/account-management-20261207-232725`.

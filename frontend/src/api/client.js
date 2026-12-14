@@ -1,3 +1,5 @@
+import { reportDisabledAccount } from "../lib/accountDisabled.js";
+
 class ApiError extends Error {
   constructor(message, status, data) {
     super(message);
@@ -17,6 +19,7 @@ async function request(path, options = {}) {
     ? null
     : contentType.includes("application/json") ? await response.json() : await response.text();
   if (!response.ok) {
+    reportDisabledAccount(response.status, data);
     const detail = data?.detail;
     const message = typeof detail === "string"
       ? detail

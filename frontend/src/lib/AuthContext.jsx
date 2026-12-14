@@ -1,5 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { api } from "@/api/client";
+import { ACCOUNT_DISABLED_EVENT } from "@/lib/accountDisabled";
+import { queryClientInstance } from "@/lib/query-client";
 
 const AuthContext = createContext();
 
@@ -30,7 +32,16 @@ export const AuthProvider = ({ children }) => {
   }, []);
 
   useEffect(() => {
+    const onDisabled = () => {
+      setUser(null);
+      setIsAuthenticated(false);
+      setIsLoadingAuth(false);
+      setAuthChecked(true);
+      queryClientInstance.clear();
+    };
+    window.addEventListener(ACCOUNT_DISABLED_EVENT, onDisabled);
     checkUserAuth();
+    return () => window.removeEventListener(ACCOUNT_DISABLED_EVENT, onDisabled);
   }, [checkUserAuth]);
 
   const logout = useCallback(() => api.auth.logout(), []);

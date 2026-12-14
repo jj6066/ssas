@@ -1,0 +1,118 @@
+{
+  "model": "/var/www/ssas/aerialdata/yolo26m.pt",
+  "appearance_source": "/var/www/ssas/test/vendor/osnet/osnet.py",
+  "appearance_weights": "/var/www/ssas/test/vendor/osnet/osnet_x1_0_msmt17.pth",
+  "device": "0",
+  "cpu_threads": 24,
+  "appearance_batch_size": 16,
+  "imgsz": null,
+  "confidence": 0.1,
+  "nms_iou": 0.45,
+  "class_groups": [
+    [
+      2,
+      5,
+      7
+    ],
+    [
+      3
+    ],
+    [
+      1
+    ]
+  ],
+  "render": true,
+  "tracking": {
+    "status": "approved_offline_trial",
+    "provenance": {
+      "existing": "OC12 appearance method: app 0.70/0.76, margin 0.025, max lost 50, gallery 16; road_ocsort.yaml birth 0.25; pixel verify minimum 6",
+      "new": "Local hypothesis caps, offline normalized cost weights and image-space endpoint gates are proposed experimental parameters, not validated production rules",
+      "approval": "User explicitly agreed to the linked proposed parameters for five offline ablations in this conversation on 2026-12-10. No production deployment authorized."
+    },
+    "birth_confidence": 0.25,
+    "clean_confidence": 0.3,
+    "active_similarity": 0.7,
+    "lost_similarity": 0.76,
+    "ambiguity_margin": 0.025,
+    "unmatched_cost": 0.47,
+    "max_lost_frames": 50,
+    "gallery_size": 16,
+    "minimum_tracklet_observations": 6,
+    "max_hypotheses": 4,
+    "hypothesis_window_frames": 10,
+    "max_component_tracks": 4,
+    "max_component_detections": 8,
+    "max_normalized_displacement": 2.7,
+    "max_log_shape_change": 0.65,
+    "max_foreground_overlap": 0.25,
+    "offline_max_gap_frames": 50,
+    "offline_min_gallery_similarity": 0.76,
+    "offline_max_bidirectional_error_heights": 1.5,
+    "offline_max_direction_degrees": 45,
+    "offline_max_velocity_change_heights_per_frame": 0.5,
+    "offline_max_acceleration_change_heights_per_frame2": 0.1,
+    "offline_unmatched_cost": 0.4,
+    "offline_weights": {
+      "appearance": 0.3,
+      "position": 0.15,
+      "velocity": 0.1,
+      "acceleration": 0.05,
+      "direction": 0.1,
+      "time": 0.05,
+      "size": 0.05,
+      "lane": 0.05,
+      "bidirectional": 0.1,
+      "competition": 0.05
+    },
+    "physical_max_speed_mps": null,
+    "physical_max_acceleration_mps2": null,
+    "physical_position_uncertainty_m": null,
+    "allowed_lane_transitions": null,
+    "class_dimensions_m": null,
+    "continuity_max_normalized_displacement": 0.5,
+    "continuity_min_iou": 0.2,
+    "motion_history": 5,
+    "continuity_weights": {
+      "position": 0.6,
+      "overlap": 0.3,
+      "appearance": 0.1
+    },
+    "continuity_max_gap_frames": 3,
+    "recovery_motion_window": 12,
+    "recovery_max_error_boxes": 0.75,
+    "recovery_weights": {
+      "position": 0.6,
+      "appearance": 0.3,
+      "velocity": 0.1
+    },
+    "duplicate_min_containment": 0.9,
+    "duplicate_max_anchor_distance": 0.25,
+    "passes": {
+      "max_rounds": 6,
+      "edge_window_frames": 3,
+      "edge_max_error_boxes": 0.45,
+      "edge_max_roi_distance": 0.055,
+      "max_step": 0.065,
+      "max_reverse": 0.045,
+      "max_missing_fraction": 0.15,
+      "minimum_step_similarity": 0.4,
+      "fit_window": 20,
+      "minimum_clean_fit": 3,
+      "minimum_progress": 0.003,
+      "join_error": 0.055,
+      "extension_error": 0.035,
+      "join_max_frames": 20,
+      "join_min_similarity": 0.68,
+      "extension_min_similarity": 0.48,
+      "join_margin": 0.1,
+      "join_max_cost": 0.85,
+      "appearance_weight": 0.3
+    }
+  },
+  "provenance": {
+    "authorization": "Experimental tracking in test/ only",
+    "baseline": "First pass uses the continuous road tracker",
+    "new_parameters": "Iterative re-association in unit quadrilateral coordinates with exterior detection checks",
+    "source": "Original saved Minsheng detection/appearance cache, no detector changes"
+  }
+}

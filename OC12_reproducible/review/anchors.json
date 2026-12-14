@@ -1,0 +1,277 @@
+{
+  "purpose": "Independent human visual evaluation ONLY. Do not feed these anchors to detector/tracker or use them for manual correction of output.",
+  "source_video": "kao1.mp4",
+  "width": 1270,
+  "height": 720,
+  "fps": 10.0,
+  "frame_indexing": "zero-based: frame_index=round(media_time_s*10)",
+  "target": "OC12: same scooter carrying pale/white-helmet purple-sleeved driver and dark-helmet green-shirt passenger with black backpack.",
+  "bbox_definition": "Approximate visual bounding extent of rider group and visible scooter, including occluded edge uncertainty. These are sparse human review anchors, not dense pixel-accurate ground truth, and not suitable alone for formal IoU/mAP claims.",
+  "anchors": [
+    {
+      "frame_index": 9,
+      "media_time_s": 0.9,
+      "bbox_xyxy_approx": [
+        346,
+        421,
+        505,
+        693
+      ],
+      "identity_confidence": "high",
+      "note": "Low overlap in head/torso; lower scooter partly overlapped by following blue-shirt rider."
+    },
+    {
+      "frame_index": 20,
+      "media_time_s": 2.0,
+      "bbox_xyxy_approx": [
+        489,
+        369,
+        632,
+        590
+      ],
+      "identity_confidence": "high",
+      "note": "Lower bike partly obscured by follower and foreground parked car; two helmets and green/purple clothing clear."
+    },
+    {
+      "frame_index": 30,
+      "media_time_s": 3.0,
+      "bbox_xyxy_approx": [
+        607,
+        333,
+        731,
+        526
+      ],
+      "identity_confidence": "high",
+      "note": "Rider group clear; some lower-left overlap from follower."
+    },
+    {
+      "frame_index": 40,
+      "media_time_s": 4.0,
+      "bbox_xyxy_approx": [
+        695,
+        305,
+        788,
+        489
+      ],
+      "identity_confidence": "high",
+      "note": "Rider group and rear scooter visible."
+    },
+    {
+      "frame_index": 50,
+      "media_time_s": 5.0,
+      "bbox_xyxy_approx": [
+        720,
+        284,
+        800,
+        450
+      ],
+      "identity_confidence": "high",
+      "note": "Follower begins overlapping lower body; paired helmets and green torso remain visible."
+    },
+    {
+      "frame_index": 54,
+      "media_time_s": 5.4,
+      "bbox_xyxy_approx": [
+        710,
+        279,
+        782,
+        435
+      ],
+      "identity_confidence": "high",
+      "note": "Strong partial overlap from light-blue-shirt follower; approximate full group extent, occluded edges uncertain."
+    },
+    {
+      "frame_index": 57,
+      "media_time_s": 5.7,
+      "bbox_xyxy_approx": [
+        692,
+        273,
+        767,
+        420
+      ],
+      "identity_confidence": "high",
+      "note": "Strongest sampled partial overlap. Target helmets/purple arm/green upper torso still partly visible; lower extent uncertain."
+    },
+    {
+      "frame_index": 60,
+      "media_time_s": 6.0,
+      "bbox_xyxy_approx": [
+        670,
+        268,
+        748,
+        415
+      ],
+      "identity_confidence": "high",
+      "note": "Target veers left relative to follower; upper body recognizable, lower bike heavily occluded."
+    },
+    {
+      "frame_index": 63,
+      "media_time_s": 6.3,
+      "bbox_xyxy_approx": [
+        651,
+        264,
+        735,
+        405
+      ],
+      "identity_confidence": "high",
+      "note": "Recovering visibility left of follower; motorcycle and torso overlap another foreground rider."
+    },
+    {
+      "frame_index": 66,
+      "media_time_s": 6.6,
+      "bbox_xyxy_approx": [
+        636,
+        261,
+        722,
+        393
+      ],
+      "identity_confidence": "high",
+      "note": "Riders clear again; some bike occlusion from foreground striped helmet rider."
+    },
+    {
+      "frame_index": 70,
+      "media_time_s": 7.0,
+      "bbox_xyxy_approx": [
+        635,
+        254,
+        712,
+        373
+      ],
+      "identity_confidence": "high",
+      "note": "Rider group left of blue follower, above/right of grey BMW; lower scooter obscured."
+    },
+    {
+      "frame_index": 80,
+      "media_time_s": 8.0,
+      "bbox_xyxy_approx": [
+        654,
+        245,
+        717,
+        361
+      ],
+      "identity_confidence": "high",
+      "note": "Target stopped near intersection; paired helmets/green torso visible."
+    },
+    {
+      "frame_index": 100,
+      "media_time_s": 10.0,
+      "bbox_xyxy_approx": [
+        661,
+        244,
+        727,
+        359
+      ],
+      "identity_confidence": "high",
+      "note": "Stationary queue position; same rider group; lower scooter partly overlapped."
+    },
+    {
+      "frame_index": 120,
+      "media_time_s": 12.0,
+      "bbox_xyxy_approx": [
+        659,
+        243,
+        727,
+        360
+      ],
+      "identity_confidence": "high",
+      "note": "Stationary/starting to move; same paired helmets and backpack."
+    },
+    {
+      "frame_index": 150,
+      "media_time_s": 15.0,
+      "bbox_xyxy_approx": [
+        803,
+        211,
+        852,
+        299
+      ],
+      "identity_confidence": "high",
+      "note": "Departing intersection, leftmost of near outbound scooter group; green passenger and purple driver still recognizable."
+    },
+    {
+      "frame_index": 170,
+      "media_time_s": 17.0,
+      "bbox_xyxy_approx": [
+        923,
+        172,
+        956,
+        237
+      ],
+      "identity_confidence": "high",
+      "note": "Smaller but continuous identity recognizable; left of white-jacket rider ahead and dark plaid rider to right."
+    },
+    {
+      "frame_index": 180,
+      "media_time_s": 18.0,
+      "bbox_xyxy_approx": [
+        965,
+        165,
+        996,
+        224
+      ],
+      "identity_confidence": "high",
+      "note": "Small; pair of helmets and black/green passenger outline still visible. Lower section partly overlapped by red-shirt follower."
+    },
+    {
+      "frame_index": 200,
+      "media_time_s": 20.0,
+      "bbox_xyxy_approx": [
+        1010,
+        156,
+        1035,
+        198
+      ],
+      "identity_confidence": "medium",
+      "note": "Small and adjacent riders. Identity supported by temporal continuity; appearance detail weak."
+    },
+    {
+      "frame_index": 220,
+      "media_time_s": 22.0,
+      "bbox_xyxy_approx": [
+        1032,
+        151,
+        1053,
+        181
+      ],
+      "identity_confidence": "medium",
+      "note": "Last confidently associated sampled point by continuous trajectory. Very small; lower part overlapped by outbound group."
+    }
+  ],
+  "occlusion": {
+    "type": "partial",
+    "strongest_sampled_interval_s": [
+      5.4,
+      6.0
+    ],
+    "visibility_recovers_by_sample_s": 6.6,
+    "prolonged_full_occlusion_observed": false,
+    "note": "At sampled times through overlap, some helmet/clothing remains visible. A detector may still fail even though visual evidence exists. Do not claim this natural segment demonstrates total-blackout ReID recovery."
+  },
+  "last_reliably_associated_sample": {
+    "media_time_s": 22.0,
+    "frame_index": 220,
+    "confidence": "medium",
+    "bbox_xyxy_approx": [
+      1032,
+      151,
+      1053,
+      181
+    ],
+    "interpretation": "Last reviewed sample with confident temporal identity, not exact time the target exits the image."
+  },
+  "after_last_anchor": {
+    "media_time_s": [
+      23.0,
+      25.0
+    ],
+    "confidence": "low",
+    "note": "Likely continues with the small outbound group near the right-side tree. Tiny size and neighboring riders make exact identity/visibility ambiguous; do not assert observed target location after 22 s without independent algorithmic and visual evidence."
+  },
+  "review_artifacts": [
+    "occlusion_detail.jpg",
+    "departure_detail.jpg",
+    "last_visibility.jpg",
+    "grid_partial.jpg",
+    "grid_departure.jpg"
+  ]
+}

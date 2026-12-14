@@ -1,0 +1,51 @@
+{
+  "video": "kao1.mp4",
+  "frames": 611,
+  "fps": 10,
+  "width": 1270,
+  "height": 720,
+  "detector": "YOLOv10n ONNX 640",
+  "appearance": "OSNet x0.25 MSMT17 community ONNX export",
+  "roi": [
+    280,
+    180,
+    1080,
+    720
+  ],
+  "detector_min_confidence": 0.08,
+  "classes": [
+    0,
+    3
+  ],
+  "merge_nms_iou": 0.65,
+  "cache_schema": {
+    "frame": [
+      12876
+    ],
+    "detections": [
+      12876,
+      6
+    ],
+    "features": [
+      12876,
+      512
+    ],
+    "counts": [
+      611
+    ],
+    "origin": [
+      12876
+    ],
+    "roi": [
+      4
+    ],
+    "fps": [],
+    "offsets": [
+      612
+    ],
+    "width": [],
+    "height": []
+  },
+  "elapsed_seconds": 112.34,
+  "seeded_target": false
+}

@@ -2,6 +2,12 @@
 
 ## Scope and controlled autonomy
 
+- Experimental tracking clarification (2026-12-13): within the authorized road
+  tracking task, independently develop, change algorithms/parameters, and verify
+  experiments under `./test` without per-change confirmation. Keep case inputs
+  and experimental parameters explicit. Use the fixed `test/` location and overwrite small revisions in place;
+  retaining failed experiment versions is no longer required (2026-12-13 user direction). This permission does not extend to SSAS production source, services,
+  data, deployment, or integration, which still require explicit direction.
 - Within the user's explicitly authorized task, independently inspect evidence,
   implement the specified change, run relevant checks, and update the handoff.
   Do not repeatedly ask permission for steps already authorized.
@@ -55,6 +61,9 @@ Then read the applicable reference before work in that area:
 
 ## Work and verification
 
+- Tracking visualization (2026-12-13): vehicle ID labels always use a red
+  background, white text, and a white outer border. Apply this to future tracking
+  renderers; this display rule does not authorize changes to frontend files.
 - Establish the authorized outcome and affected files from the user's request and
   current evidence. Inspect existing changes; preserve unrelated work.
 - Use focused changes and relevant regression checks. Each tested API needs an

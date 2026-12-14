@@ -1,4 +1,5 @@
 import html2canvas from "html2canvas";
+import { reportDisabledAccount } from "./accountDisabled";
 
 const safeFilename = (value) => `${String(value || "ai-ssas-export").replace(/[\\/:*?"<>|]+/g, "-")}.png`;
 
@@ -37,7 +38,11 @@ export async function exportElementAsPng(element, filename) {
 
 export async function loadImageFromUrl(url) {
   const response = await fetch(url, { credentials: "same-origin" });
-  if (!response.ok) throw new Error(`影像載入失敗 (${response.status})`);
+  if (!response.ok) {
+    const data = await response.json().catch(() => null);
+    if (new URL(url, window.location.href).origin === window.location.origin) reportDisabledAccount(response.status, data);
+    throw new Error(data?.detail?.message || `影像載入失敗 (${response.status})`);
+  }
   const blob = await response.blob();
   const objectUrl = URL.createObjectURL(blob);
   try {

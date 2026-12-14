@@ -1,0 +1,156 @@
+{
+  "review_type": "Independent human visual inspection of automatic output overlays. No tracker outputs edited; no manual correction applied.",
+  "files_reviewed": {
+    "appearance": {
+      "path": "/workspace/scratch/8faf409c1067/oc12_work/outputs/final/appearance.json",
+      "sha256": "df2793fc23bab18e9f530cf78abf9af97d51ee384a4c0219093c2ee1a0bd2d29"
+    },
+    "motion": {
+      "path": "/workspace/scratch/8faf409c1067/oc12_work/outputs/final/motion.json",
+      "sha256": "16843a79551aa9d248b24bf8e3e548e700ca16186319a9aab586bf81d4069441"
+    }
+  },
+  "target": "OC12 rider group: pale/white-helmet purple-sleeved driver plus dark-helmet green-shirt passenger/backpack, same scooter.",
+  "appearance_reviewed_frames": [
+    9,
+    20,
+    30,
+    40,
+    50,
+    54,
+    55,
+    56,
+    57,
+    58,
+    59,
+    60,
+    61,
+    62,
+    63,
+    64,
+    65,
+    66,
+    70,
+    80,
+    100,
+    120,
+    150,
+    160,
+    161,
+    162,
+    163,
+    164,
+    165,
+    166,
+    167,
+    168,
+    169,
+    170,
+    171,
+    172,
+    173,
+    174,
+    175,
+    176,
+    177,
+    178,
+    179,
+    180,
+    181,
+    182,
+    183,
+    184,
+    185,
+    186,
+    187,
+    188,
+    189,
+    190,
+    191,
+    192,
+    193,
+    194
+  ],
+  "appearance_reviewed_frame_count": 58,
+  "appearance_false_identity_associations_found_in_reviewed_frames": 0,
+  "appearance_result": "PASS for reviewed identity associations through frame194/time19.4s. This is a targeted visual QA result, not an exhaustive all-frame ground truth benchmark.",
+  "main_partial_occlusion": {
+    "dense_frames": [
+      54,
+      66
+    ],
+    "result": "All measured associations correspond to same OC12. Frame58 is PREDICTED, followed by correct REACQUIRED at59.",
+    "caveat": "Boxes around visible upper bodies can contain part of blue-shirt occluder and do not represent full-vehicle geometry.",
+    "full_occlusion_demonstrated": false,
+    "reid_superiority_at_this_interval_demonstrated": false,
+    "baseline_comparison": "Motion-only also retains correct target at all reviewed main-occlusion frames."
+  },
+  "far_region": {
+    "dense_frames": [
+      160,
+      194
+    ],
+    "result": "All appearance measurements at these frames remain correct OC12 after multiscale detection repair; previous red-rider ID swap no longer seen."
+  },
+  "last_correct_measured_appearance": {
+    "frame": 194,
+    "time_s": 19.4,
+    "state": "OBSERVED",
+    "bbox": [
+      1002.717,
+      160.354,
+      1017.273,
+      186.054
+    ],
+    "detection_confidence": 0.12045,
+    "appearance_similarity": 0.74561,
+    "association_score": 0.78602,
+    "candidate_margin": null,
+    "detection_index": 6392,
+    "appearance_gallery_updated": false,
+    "gap_frames": 0
+  },
+  "appearance_after_last_measurement": {
+    "predicted_frames_inclusive": [
+      195,
+      244
+    ],
+    "expired_from_frame": 245,
+    "actual_observations_after194": false,
+    "caveat": "Predicted boxes are not evidence of continued visual observation, nor evidence of later successful reidentification."
+  },
+  "motion_baseline_spot_checks": [
+    {
+      "frame": 194,
+      "time_s": 19.4,
+      "result": "correct",
+      "note": "Same actual OC12 measurement as appearance."
+    },
+    {
+      "frame": 201,
+      "time_s": 20.1,
+      "result": "mixed/ambiguous extent, not an unequivocal identity switch",
+      "note": "Box still covers much of true OC12 but includes the white helmet of following red-shirt rider; do not assert first ID switch at this frame from this inspection alone."
+    },
+    {
+      "frame": 219,
+      "time_s": 21.9,
+      "result": "clear wrong association",
+      "note": "Box has jumped substantially downward onto the white-hoodie/blue-rider group, while true OC12 is farther above."
+    }
+  ],
+  "contact_sheets": [
+    "final_dense_occlusion.jpg",
+    "final_dense_far_0.jpg",
+    "final_dense_far_1.jpg",
+    "final_dense_far_2.jpg",
+    "final_baseline_compare.jpg",
+    "final_early_anchors.jpg"
+  ],
+  "delivery_caveats": [
+    "Do not present forecast-only frames195–244 as measured tracking.",
+    "Do not report formal accuracy, IDF1, or zero ID-switch rate for uninspected frames.",
+    "The scene demonstrates partial occlusion, not prolonged total visual blackout.",
+    "Appearance similarity values are not identity probabilities."
+  ]
+}

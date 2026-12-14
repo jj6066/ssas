@@ -11,6 +11,7 @@ WorkingDirectory=/var/www/ssas/aerialdata
 EnvironmentFile=/etc/ssas/ssas-api.env
 EnvironmentFile=/etc/ssas/ssas-worker.env
 Environment=PYTHONPATH=/var/www/ssas/aerialdata
+Environment=PYTHONNOUSERSITE=1
 ExecStart=@SSAS_RUNTIME_HOME@/anaconda3/envs/earth/bin/python /var/www/ssas/workers/full_analysis_worker.py --analysis-root /var/www/ssas/aerialdata --python @SSAS_RUNTIME_HOME@/anaconda3/envs/earth/bin/python --hls-root /var/lib/nginx/hls --poll-seconds 2
 Restart=always
 RestartSec=5

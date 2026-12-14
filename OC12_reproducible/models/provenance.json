@@ -1,0 +1,17 @@
+{
+  "note": "Model exports are community-hosted ONNX binaries. OSNet filename indicates MSMT17 training, not independently authenticated against original training checkpoint. No finetuning was performed.",
+  "models": [
+    {
+      "file": "yolov10n.onnx",
+      "source_url": "https://huggingface.co/onnx-community/yolov10n/resolve/main/onnx/model.onnx",
+      "size": 9386116,
+      "sha256": "a77dd863933f184a19e84361c64b788228a7c7dacc2c78939239a96ad3efca3b"
+    },
+    {
+      "file": "osnet_x0_25_msmt17.onnx",
+      "source_url": "https://huggingface.co/anriha/osnet_x0_25_msmt17/resolve/main/osnet_x0_25_msmt17.onnx",
+      "size": 907169,
+      "sha256": "e78604f4ccda49b8f41cd0f8f7303800ce75d2361895ebb0729513c1bf53d277"
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "@/api/client";
+import { ACCOUNT_DISABLED_MESSAGE } from "@/lib/accountDisabled";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -14,7 +15,7 @@ import { t } from "@/lib/i18n";
 export default function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
+  const [error, setError] = useState(() => new URLSearchParams(window.location.search).get("reason") === "account_disabled" ? ACCOUNT_DISABLED_MESSAGE : "");
   const [loading, setLoading] = useState(false);
   const [providerLoading, setProviderLoading] = useState(true);
   const [providers, setProviders] = useState({ email: false, google: false, github: false });
@@ -97,7 +98,7 @@ export default function Login() {
       </div>
 
       {error && (
-        <div className="mb-4 p-3 rounded-lg bg-destructive/10 text-destructive text-sm">
+        <div role="alert" className="mb-4 p-3 rounded-lg bg-destructive/10 text-destructive text-sm">
           {error}
         </div>
       )}

@@ -1,0 +1,43 @@
+{
+  "video": "kao1.mp4",
+  "input_cache": "detections_osnet_merged.npz",
+  "output_cache": "detections_osnet_multiscale.npz",
+  "frames": 611,
+  "fps": 10.0,
+  "width": 1270,
+  "height": 720,
+  "detector": "YOLOv10n ONNX 640",
+  "appearance": "OSNet x0.25 MSMT17 community ONNX export",
+  "origin_codes": {
+    "0": "full frame",
+    "1": "road ROI",
+    "2": "far-road ROI"
+  },
+  "road_roi": [
+    280,
+    180,
+    1080,
+    720
+  ],
+  "far_roi": [
+    700,
+    100,
+    1130,
+    340
+  ],
+  "artificial_border_margin_px": 3.0,
+  "detector_min_confidence": 0.08,
+  "classes": [
+    0,
+    3
+  ],
+  "merge_nms_iou": 0.65,
+  "old_roi_border_rejections": 1374,
+  "far_roi_border_rejections": 1372,
+  "newly_encoded_far_detections": 5215,
+  "retained_old_embeddings": 9489,
+  "total_detections": 14704,
+  "elapsed_seconds": 60.6,
+  "seeded_target": false,
+  "note": "Old full-frame/road detections and embeddings reused, with artificial crop-border rejection; new fixed far ROI added. No target trajectory used."
+}

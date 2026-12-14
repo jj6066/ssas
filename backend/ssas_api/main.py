@@ -24,6 +24,7 @@ from fastapi import Cookie, Depends, FastAPI, HTTPException, Request, Response, 
 from fastapi.responses import RedirectResponse, JSONResponse
 from fastapi.encoders import jsonable_encoder
 from pydantic import BaseModel, EmailStr, Field
+from psycopg import OperationalError
 from psycopg.rows import dict_row
 from psycopg_pool import ConnectionPool
 from psycopg.types.json import Jsonb
@@ -33,6 +34,7 @@ from .analysis_jobs import (
     PhysicalTimeRequiredError,
     enqueue_project_reanalysis,
 )
+from .account_admin import DISABLED_DETAIL, reject_blocked_account, register_account_admin_routes
 from .config import Settings
 from .emailer import MailUnavailable, send_verification_code
 from .origin import mutation_origin_is_allowed
@@ -48,7 +50,23 @@ from .security import (
 
 
 settings = Settings.from_env()
-pool = ConnectionPool(settings.database_dsn, min_size=1, max_size=10, open=False, kwargs={"row_factory": dict_row})
+
+
+def check_database_connection(conn):
+    try:
+        ConnectionPool.check_connection(conn)
+    except OperationalError:
+        # A database restart can invalidate every idle connection. Clear the
+        # remaining stale connections before checkout backoff exhausts its timeout.
+        # No application transaction has started and no request is replayed.
+        pool.check()
+        raise
+
+
+pool = ConnectionPool(
+    settings.database_dsn, min_size=1, max_size=10, open=False,
+    kwargs={"row_factory": dict_row}, check=check_database_connection,
+)
 
 
 @asynccontextmanager
@@ -295,16 +313,19 @@ def current_user(ssas_session: Annotated[str | None, Cookie()] = None) -> dict:
     with pool.connection() as conn, conn.cursor() as cur:
         cur.execute(
             """
-            SELECT u.id, u.email, u.display_name, u.status, u.is_system_admin
+            SELECT u.id, u.email, u.display_name, u.status, u.is_system_admin, s.revoked_at
             FROM iam.auth_session s
             JOIN iam.app_user u ON u.id = s.user_id
-            WHERE s.jti = %s AND s.user_id = %s AND s.revoked_at IS NULL
-              AND s.expires_at > now() AND u.status = 'active'
+            WHERE s.jti = %s AND s.user_id = %s
+              AND s.expires_at > now()
             """,
             (jti, user_id),
         )
         row = cur.fetchone()
     if not row:
+        raise HTTPException(status_code=401, detail="Session expired")
+    reject_blocked_account(row)
+    if row['revoked_at'] is not None or row['status'] != 'active':
         raise HTTPException(status_code=401, detail="Session expired")
     return row
 
@@ -344,6 +365,7 @@ def register(payload: RegisterRequest, request: Request, response: Response) -> 
             (email,),
         )
         existing = cur.fetchone()
+        reject_blocked_account(existing)
         if existing and existing["status"] == "active":
             raise HTTPException(status_code=409, detail="此電子郵件已註冊")
         if existing:
@@ -378,14 +400,15 @@ def register(payload: RegisterRequest, request: Request, response: Response) -> 
 
 @app.post("/api/auth/resend-otp", status_code=status.HTTP_202_ACCEPTED)
 async def resend_otp(payload: ResendRequest) -> dict:
-    if settings.mail_mode not in {"smtp", "console"}:
-        raise HTTPException(status_code=503, detail="電子郵件驗證服務尚未設定")
     email = normalized_email(str(payload.email))
     with pool.connection() as conn, conn.transaction(), conn.cursor() as cur:
         cur.execute("SELECT id, status FROM iam.app_user WHERE lower(email) = %s FOR UPDATE", (email,))
         user = cur.fetchone()
+        reject_blocked_account(user)
         if not user or user["status"] == "active":
             return {"message": "若帳號尚待驗證，驗證碼將會寄出"}
+        if settings.mail_mode not in {"smtp", "console"}:
+            raise HTTPException(status_code=503, detail="電子郵件驗證服務尚未設定")
         code = issue_email_code(cur, user["id"], email)
     try:
         await send_verification_code(settings, email, code)
@@ -404,6 +427,7 @@ def verify_otp(payload: VerifyRequest, request: Request, response: Response) -> 
             (email,),
         )
         user_row = cur.fetchone()
+        reject_blocked_account(user_row)
         if not user_row:
             raise HTTPException(status_code=400, detail="驗證碼無效或已過期")
         cur.execute(
@@ -463,6 +487,8 @@ def login(payload: LoginRequest, request: Request, response: Response) -> dict:
         )
         if not valid or not user:
             failure_detail = (401, "電子郵件或密碼不正確")
+        elif user["status"] == "disabled":
+            failure_detail = (403, DISABLED_DETAIL)
         elif user["status"] == "pending":
             failure_detail = (403, "請先完成電子郵件驗證")
         elif user["status"] != "active":
@@ -1884,9 +1910,11 @@ async def oauth_callback(provider: str, request: Request, code: str, state: str)
             (provider, provider_user_id),
         )
         user = cur.fetchone()
+        reject_blocked_account(user)
         if not user:
             cur.execute("SELECT id, email, display_name, status FROM iam.app_user WHERE lower(email) = %s FOR UPDATE", (email,))
             user = cur.fetchone()
+            reject_blocked_account(user)
             if user:
                 cur.execute(
                     "UPDATE iam.app_user SET status = 'active', display_name = COALESCE(display_name, %s), updated_at = now() WHERE id = %s RETURNING id, email, display_name, status",
@@ -1960,3 +1988,5 @@ async def physical_time_request_validation(request, exc):
         return JSONResponse(status_code=422, content={"detail": {
             "code":"invalid_physical_time","message":"物理時間輸入格式無效","fields":fields}})
     return await request_validation_exception_handler(request, exc)
+
+register_account_admin_routes(app, pool, current_user)

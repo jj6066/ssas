@@ -1,6 +1,7 @@
 import React, { useRef, useState } from "react";
 import { Download, Loader2 } from "lucide-react";
 import { api } from "@/api/client";
+import { reportDisabledAccount } from "@/lib/accountDisabled";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 
@@ -32,7 +33,8 @@ export default function VissimExportButton({ runId }) {
       const response = await fetch(bundle.content_url, { credentials: "same-origin" });
       if (!response.ok) {
         const detail = await response.json().catch(() => null);
-        throw new Error(typeof detail?.detail === "string" ? detail.detail : `下載失敗（${response.status}）`);
+        reportDisabledAccount(response.status, detail);
+        throw new Error(typeof detail?.detail === "string" ? detail.detail : detail?.detail?.message || `下載失敗（${response.status}）`);
       }
       const disposition = response.headers.get("Content-Disposition") || "";
       const encodedName = disposition.match(/filename\*=UTF-8''([^;]+)/i)?.[1];
