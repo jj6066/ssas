@@ -1,0 +1,14 @@
+{
+  "source_sha256": "bf70aa8ee7e5dac66324e819daa183e2f591736a2f23562107e1ee19aaa37506",
+  "original_svg_elements_preserved": 489,
+  "extension_corner_distances_m": [
+    30.0,
+    29.999999999999986,
+    30.0,
+    30.0
+  ],
+  "extension_center_matches_observation": true,
+  "projected_observations": 8055,
+  "maximum_projection_difference_svg_units": 0.0,
+  "limits": "Validates use of supplied artwork and consistent scaling only; original calibration and OSM road alignment remain unverified"
+}

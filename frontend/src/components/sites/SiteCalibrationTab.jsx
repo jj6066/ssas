@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { rememberAnalysisJob } from "@/lib/analysisJobTracking";
 import { mayFollowCalibration } from "@/lib/calibrationFollowup";
+import { calibrationImageUrl } from "@/lib/calibrationImageUrl";
 import { api } from "@/api/client";
 import { Button } from "@/components/ui/button";
 import PngExportButton from "@/components/ui/PngExportButton";
@@ -70,7 +71,7 @@ function calibrationOutputStatus(calibration) {
 const ACTIVE_ANALYSIS_STATUSES = new Set(["queued", "running"]);
 const ANALYSIS_POLL_MILLISECONDS = 3000;
 
-export default function SiteCalibrationTab({ site, initialCalibration, projectVideo, autoRequestAnalysis = true, readOnly = false }) {
+export default function SiteCalibrationTab({ site, initialCalibration, projectVideo, autoRequestAnalysis = true, readOnly = false, onCalibrationChange = undefined }) {
   const [calibration, setCalibration] = useState(initialCalibration);
   const hasSiteLocation = typeof site.latitude === "number" && typeof site.longitude === "number";
   const latitude = hasSiteLocation ? site.latitude : 22.6372;
@@ -85,7 +86,9 @@ export default function SiteCalibrationTab({ site, initialCalibration, projectVi
   const serverThumbnailUrl = projectVideo?.thumbnail_artifact_id ? `/api/artifacts/${projectVideo.thumbnail_artifact_id}/content` : "";
   const [outputStatus, setOutputStatus] = useState(() => calibrationOutputStatus(initialCalibration));
   const [outputArtifactId, setOutputArtifactId] = useState(initialCalibration.aerialmap_artifact?.id || "");
-  const aerialImageUrl = outputArtifactId ? `/api/artifacts/${outputArtifactId}/content` : "";
+  const aerialImageUrl = calibrationImageUrl(
+    { ...calibration.aerialmap_artifact, id: outputArtifactId }, calibration.etag,
+  );
   const [outputError, setOutputError] = useState(initialCalibration.latest_job?.error_summary || "");
   const [staleConflict, setStaleConflict] = useState(false);
   const [reloading, setReloading] = useState(false);
@@ -111,10 +114,11 @@ export default function SiteCalibrationTab({ site, initialCalibration, projectVi
     setAerialZoom(1);
     setAerialFitMode("full");
     setAerialPan({ x: 0, y: 0 });
-  }, [outputArtifactId]);
+  }, [aerialImageUrl]);
 
   const applyCalibration = useCallback((nextCalibration, { replacePoints = false } = {}) => {
     setCalibration(nextCalibration);
+    onCalibrationChange?.(nextCalibration);
     setOutputArtifactId(nextCalibration.aerialmap_artifact?.id || "");
     setOutputStatus(calibrationOutputStatus(nextCalibration));
     setOutputError(nextCalibration.latest_job?.error_summary || "");
@@ -122,7 +126,7 @@ export default function SiteCalibrationTab({ site, initialCalibration, projectVi
       setPoints(createPointsFromCalibration(nextCalibration));
       setStaleConflict(false);
     }
-  }, []);
+  }, [onCalibrationChange]);
 
   const reloadCalibration = useCallback(async ({ replacePoints = false } = {}) => {
     if (!calibration.project_id) return null;

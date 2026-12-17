@@ -31,6 +31,7 @@ from geocord import estimate_homography
 from physical_kinematics import VEHICLE_LENGTH_M_BY_CLASS
 from rendersumonetvideo import read_network
 from sumotrajectory import VEHICLE_TYPES
+from sumo_depart_speed import DEPART_SPEED_NOTE, estimated_depart_speeds
 from sumo_runtime import sumo_environment, validate_export_xml
 from video_hls import publish_hls_video, _validate_published_playlist
 
@@ -187,8 +188,10 @@ def export_observations(rows: list[dict], output: Path, *, height_m: float, offs
     return tracks
 
 
-def export_demand(rows, geometry, output: Path, *, height_m: float, offset):
+def export_demand(rows, geometry, output: Path, *, height_m: float, offset, speeds=None):
     """Export first-observed single-edge demand; never claim simulated motion is measured."""
+    if speeds is None:
+        speeds = estimated_depart_speeds(rows)
     first = {}
     samples_by_vehicle = {}
     for row in rows:
@@ -239,7 +242,7 @@ def export_demand(rows, geometry, output: Path, *, height_m: float, offset):
                             'semantics':'simulation demand assignment only; measured coordinates unchanged'})
         attrs = dict(type=VEHICLE_TYPES[row['classid']], route='route_' + edge_id,
                      departLane=lane_id.rsplit('_', 1)[-1], departPos=repr(position),
-                     departSpeed='0')
+                     departSpeed=repr(speeds[vehicle]))
         ET.SubElement(routes, 'vehicle', id=str(vehicle),
                       depart=repr(row['physical_time_seconds']), **attrs)
         ET.SubElement(flows, 'flow', id='flow_' + str(vehicle),
@@ -256,9 +259,11 @@ def export_demand(rows, geometry, output: Path, *, height_m: float, offset):
         write_xml(output / name, config)
 
 
-def build_export(context, rows, traffic, source: Path, output: Path, playlist: Path) -> dict:
+def build_export(context, rows, traffic, source: Path, output: Path, playlist: Path, *, speeds=None) -> dict:
     if output.exists() or playlist.parent.exists():
         raise FileExistsError('SUMO output already exists; refusing to overwrite published media')
+    if speeds is None:
+        speeds = estimated_depart_speeds(rows)
     sumo, sumo_env = sumo_environment()
     aerial = cv2.imread(str(context.aerialmap))
     if aerial is None:
@@ -290,7 +295,7 @@ def build_export(context, rows, traffic, source: Path, output: Path, playlist: P
             raise ValueError('Observation frames fall outside source video')
         fcd_rows = [row for row in rows if fcd_row_problem(row) is None]
         export_demand(fcd_rows, geometry, staging, height_m=(height - 1) * context.grid_meters,
-                      offset=offset)
+                      offset=offset, speeds=speeds)
         validate_export_xml(staging, sumo_env)
         for name in ('simulation.sumocfg', 'flows.sumocfg'):
             completed = subprocess.run([
@@ -336,6 +341,7 @@ def build_export(context, rows, traffic, source: Path, output: Path, playlist: P
             'limitations': source_manifest.get('limitations', []) + [
                 'HLS replays measured anchors, not SUMO-simulated movement.',
                 'FCD omits unqualified physical poses with explicit fcd-exclusions.json; HLS retains their measured anchors.',
+                DEPART_SPEED_NOTE,
                 'Routes/flows describe first-observed single-edge demand, not detector counts.',
                 'Road image is rendered by native SUMO GUI standard scheme; edit handles are not included.',
             ],
@@ -400,10 +406,11 @@ def main(argv=None):
             else:
                 query = sql.SQL('SELECT * FROM analysis.{} WHERE run_id=%s').format(sql.Identifier(table))
             traffic[table] = conn.execute(query, (args.run_id,)).fetchall()
+    speeds = estimated_depart_speeds(rows)
     configured = args.road_render_config or os.environ.get('SSAS_ROAD_RENDER_CONFIG')
     source = args.network_export or automatic_network_source(
         context, rows, args.output.resolve(), Path(configured) if configured else None)
-    result = build_export(context, rows, traffic, source, args.output.resolve(), args.playlist.resolve())
+    result = build_export(context, rows, traffic, source, args.output.resolve(), args.playlist.resolve(), speeds=speeds)
     print(json.dumps({key: value for key, value in result.items() if key != 'files'}, ensure_ascii=False))
     return 0
 

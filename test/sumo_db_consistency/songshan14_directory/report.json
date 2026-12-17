@@ -1,0 +1,156 @@
+{
+  "checked_at": "2026-12-17T11:41:06.050096+00:00",
+  "input_directory": "/home/eric/Downloads/songshan14",
+  "requested_project": "songshan14",
+  "name_candidates": [
+    {
+      "id": "c7f28be8-68e5-4f8b-901c-59721cddec6d",
+      "name": "songshan14-c7f28be8",
+      "current_run_id": null,
+      "calibration_id": "c0cfdeba-0380-40db-8f72-e3d0b23561b2"
+    },
+    {
+      "id": "423a49d0-bc55-4f34-aabb-dcd3891b0f31",
+      "name": "songshan14-423a49d0",
+      "current_run_id": "e6a4ae81-a6ab-4159-ae37-fe7eca8930d7",
+      "calibration_id": "c0cfdeba-0380-40db-8f72-e3d0b23561b2"
+    }
+  ],
+  "input_file_sha256": {
+    "demand-assignments.json": "c3a116daf80be20466271d62f81679e752a568e0e3cef7bbdce6e4dc0c12c15b",
+    "display-manifest.json": "e1c91224fdb6bcc51b77f66fd859985c27b0d708fe969e66a4bfb85bf34ed974",
+    "edges.edg.xml": "3a008344efe0530827f31733615d26b4330b44a527cfc9b7e5a900f3611c2c03",
+    "existing-traffic.json": "ad4612b08facdb98bfb5ece97993ac41df565a10f4b8e85752c3b77dfce13b54",
+    "fcd-exclusions.json": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+    "flows.rou.xml": "1353f23fbbc329fa6308ca61150a51502e88aab984411d8faf1aa54c1a20c212",
+    "flows.sumocfg": "bf185373b4cd0f2413dc44c8dd60cbe7a4cd94e52f1da148f4d0c44492a3c5e0",
+    "geometry-evidence.json": "f3c7177b399520f222cbe1afa7fe303e1d754555dfa98769a26948c15f135efb",
+    "marking-mask.png": "3eab650f41c4f1d0990ec6553af6a91f44939ffbf9d01c2de17edf3b73db3e19",
+    "native-render.json": "73c09abb2932dbca53e5eb6e0c8e5ee4ae25e2b96a1b9ef9c46d23cb5b132c82",
+    "net.xml": "04e5f8f8f889f4fda91e99917c7084ba7e92ba5ae02fbfc46b29401348496476",
+    "network-source-manifest.json": "128689d55412a075969ef98a8f69e37f932946dab6238bef45ef76435493660e",
+    "network.png": "56526afe5fd79254df5cc96390ec35b158445179661ea17f8605f69c11c370b8",
+    "nodes.nod.xml": "ef6083f8aa9135f059b3a799c96643838c7386157cab2dd3f40e7cb9d78814bc",
+    "observed.fcd.xml": "051d9c94a224f9a9dbc3495001cf75f47e398a7ffe77abba95b3799f933996ee",
+    "road-mask.png": "a021d1d8cff9103eedad67b51c6e910b78c25c55cde6822a4d94f0c2ce94fe66",
+    "routes.rou.xml": "0a3f2d468a184370bab5b9101781ef6d057c1eaf0a463ddb486b68127ae2b985",
+    "simulation.sumocfg": "d1512685193c00e7913e6d4598ba72255d4af8e7903311e7a46ef9f5d0f8eefd",
+    "source-image.png": "951763f82991238005c8af1288cb9ff2f925028b96c2ad5f4f849f588c65ca4f",
+    "source-observations.json": "c937d91974adfd6d24a661b58aecd70d383c23d117c00d19ecfae93e730b6855"
+  },
+  "run_id": "e6a4ae81-a6ab-4159-ae37-fe7eca8930d7",
+  "project": {
+    "id": "423a49d0-bc55-4f34-aabb-dcd3891b0f31",
+    "name": "songshan14-423a49d0",
+    "current_run_id": "e6a4ae81-a6ab-4159-ae37-fe7eca8930d7",
+    "calibration_id": "c0cfdeba-0380-40db-8f72-e3d0b23561b2"
+  },
+  "snapshot": {
+    "time": "2026-12-17 19:41:05.453308+08:00",
+    "read_only": "on"
+  },
+  "database_row_groups": [
+    {
+      "negative_flag": false,
+      "null_class": false,
+      "count": 65206
+    },
+    {
+      "negative_flag": true,
+      "null_class": false,
+      "count": 33107
+    }
+  ],
+  "selected_db_rows": 65206,
+  "source_rows": 65206,
+  "unique_vehicles": 886,
+  "db_source": {
+    "duplicate_db_keys": [],
+    "duplicate_source_keys": [],
+    "missing_keys": [],
+    "extra_keys": [],
+    "field_mismatches": {},
+    "examples": []
+  },
+  "calibration": {
+    "grid_meters": 0.03,
+    "aerial_grid_height": 2520,
+    "aerial_grid_width": 912
+  },
+  "manifest_calibration_matches": true,
+  "manifest_checksums": {
+    "fcd-exclusions.json": true,
+    "network-source-manifest.json": true,
+    "marking-mask.png": true,
+    "routes.rou.xml": true,
+    "demand-assignments.json": true,
+    "simulation.sumocfg": true,
+    "native-render.json": true,
+    "observed.fcd.xml": true,
+    "network.png": true,
+    "existing-traffic.json": true,
+    "flows.sumocfg": true,
+    "net.xml": true,
+    "road-mask.png": true,
+    "source-image.png": true,
+    "geometry-evidence.json": true,
+    "nodes.nod.xml": true,
+    "source-observations.json": true,
+    "edges.edg.xml": true,
+    "flows.rou.xml": true
+  },
+  "fcd": {
+    "count": 65206,
+    "duplicates": [],
+    "missing_keys": [],
+    "extra_keys": [],
+    "invalid_db_poses": [],
+    "export_exclusions": [],
+    "differences": {},
+    "maximum_errors": {
+      "center_position_error_m": 7.993605777301127e-15,
+      "heading_error_deg": 0.0,
+      "speed_error": 0.0,
+      "acceleration_error": 0.0
+    },
+    "missing_speed_in_db": 5316,
+    "missing_speed_in_fcd": 5316,
+    "network_offset": [
+      0.0,
+      0.0
+    ]
+  },
+  "demand": {
+    "routes": {
+      "count": 886,
+      "duplicates": [],
+      "missing_ids": [],
+      "extra_ids": [],
+      "differences": {},
+      "depart_speed_values": {
+        "0": 886
+      },
+      "db_initial_speed_null": 886,
+      "known_initial_speed_mismatches": 0,
+      "examples": []
+    },
+    "flows": {
+      "count": 886,
+      "duplicates": [],
+      "missing_ids": [],
+      "extra_ids": [],
+      "differences": {},
+      "depart_speed_values": {
+        "0": 886
+      },
+      "db_initial_speed_null": 886,
+      "known_initial_speed_mismatches": 0,
+      "examples": []
+    }
+  },
+  "limits": [
+    "Compares current stored observations to this directory; does not validate video detection accuracy or physical lane geometry.",
+    "Demand trajectories are autonomous simulation inputs, not measured replay.",
+    "Class lengths and type mapping are existing exporter assumptions, not measured vehicle dimensions."
+  ]
+}

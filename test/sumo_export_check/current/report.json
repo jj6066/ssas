@@ -1,0 +1,132 @@
+{
+  "source": "/home/eric/data/trans/site-6cbf3fd6/projects/songshan13-564d4060/sumo",
+  "schemas": {
+    "net.xml": {
+      "passed": true,
+      "errors": ""
+    },
+    "routes.rou.xml": {
+      "passed": true,
+      "errors": ""
+    },
+    "flows.rou.xml": {
+      "passed": true,
+      "errors": ""
+    },
+    "observed.fcd.xml": {
+      "passed": true,
+      "errors": ""
+    },
+    "observed-mapped.fcd.xml": {
+      "passed": true,
+      "errors": ""
+    },
+    "simulation.sumocfg": {
+      "passed": false,
+      "errors": "/home/eric/data/trans/site-6cbf3fd6/projects/songshan13-564d4060/sumo/simulation.sumocfg:2:0:ERROR:SCHEMASV:SCHEMAV_CVC_ELT_1: Element 'configuration': No matching global declaration available for the validation root."
+    },
+    "flows.sumocfg": {
+      "passed": false,
+      "errors": "/home/eric/data/trans/site-6cbf3fd6/projects/songshan13-564d4060/sumo/flows.sumocfg:2:0:ERROR:SCHEMASV:SCHEMAV_CVC_ELT_1: Element 'configuration': No matching global declaration available for the validation root."
+    }
+  },
+  "checksums": {
+    "export-manifest.json/observed.fcd.xml": true,
+    "export-manifest.json/source-observations.json": true,
+    "export-manifest.json/existing-traffic.json": true,
+    "export-manifest.json/export_existing.py": true,
+    "trajectory-export-manifest.json/observed.fcd.xml": true,
+    "trajectory-export-manifest.json/source-observations.json": true,
+    "trajectory-export-manifest.json/existing-traffic.json": true,
+    "trajectory-export-manifest.json/export_existing.py": true,
+    "network-export-manifest.json/recognition-evidence.json": true,
+    "network-export-manifest.json/netedit-preview.png": true,
+    "network-export-manifest.json/routes.rou.xml": true,
+    "network-export-manifest.json/native-render.log": true,
+    "network-export-manifest.json/export_existing_sumo.py": true,
+    "network-export-manifest.json/simulation.sumocfg": true,
+    "network-export-manifest.json/observed.fcd.xml": true,
+    "network-export-manifest.json/network.png": true,
+    "network-export-manifest.json/existing-traffic.json": true,
+    "network-export-manifest.json/flows.sumocfg": true,
+    "network-export-manifest.json/net.xml": true,
+    "network-export-manifest.json/road-mask.png": true,
+    "network-export-manifest.json/observed-mapped.fcd.xml": true,
+    "network-export-manifest.json/source-image.png": true,
+    "network-export-manifest.json/viewsettings.xml": true,
+    "network-export-manifest.json/export_existing.py": true,
+    "network-export-manifest.json/geometry-evidence.json": true,
+    "network-export-manifest.json/nodes.nod.xml": true,
+    "network-export-manifest.json/island-mask.png": true,
+    "network-export-manifest.json/netedit-preview.log": true,
+    "network-export-manifest.json/source-observations.json": true,
+    "network-export-manifest.json/edges.edg.xml": true,
+    "network-export-manifest.json/geometry-overlay.png": true,
+    "network-export-manifest.json/flows.rou.xml": true
+  },
+  "simulations": {
+    "simulation.sumocfg": {
+      "exit_code": 0,
+      "last_step": {
+        "time": "3590.00",
+        "loaded": "457",
+        "inserted": "457",
+        "running": "0",
+        "waiting": "0",
+        "ended": "457",
+        "arrived": "457",
+        "collisions": "0",
+        "teleports": "0",
+        "halting": "0",
+        "stopped": "0",
+        "meanWaitingTime": "1.60",
+        "meanTravelTime": "9.01",
+        "meanSpeed": "-1.00",
+        "meanSpeedRelative": "-1.00",
+        "discarded": "0",
+        "duration": "0"
+      },
+      "stderr": ""
+    },
+    "flows.sumocfg": {
+      "exit_code": 0,
+      "last_step": {
+        "time": "3590.00",
+        "loaded": "457",
+        "inserted": "457",
+        "running": "0",
+        "waiting": "0",
+        "ended": "457",
+        "arrived": "457",
+        "collisions": "0",
+        "teleports": "0",
+        "halting": "0",
+        "stopped": "0",
+        "meanWaitingTime": "1.60",
+        "meanTravelTime": "9.01",
+        "meanSpeed": "-1.00",
+        "meanSpeedRelative": "-1.00",
+        "discarded": "0",
+        "duration": "0"
+      },
+      "stderr": ""
+    }
+  },
+  "observations": {
+    "count": 47968,
+    "unique_ids": 457,
+    "timesteps": 12013,
+    "time_range": [
+      47.73688439220354,
+      3584.8
+    ],
+    "strict_time_order": true,
+    "missing_speed": 2742,
+    "source_rows": 47968
+  },
+  "source_match": {
+    "unmatched": 0,
+    "maximum_coordinate_error_m": 1.4210854715202004e-14
+  },
+  "passed": false
+}

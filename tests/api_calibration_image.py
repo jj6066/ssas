@@ -34,6 +34,10 @@ def main():
         api.expect(response, 200)
         if response.content != expected:
             raise ApiTestFailure('HTTP image differs from the explicitly supplied image')
+        revised = api.request('GET', f'/api/artifacts/{args.artifact_id}/content?revision={checksum}')
+        api.expect(revised, 200)
+        if revised.content != expected:
+            raise ApiTestFailure('Revision URL does not return the current calibration image')
         if row['checksum_sha256'] != checksum or row['size_bytes'] != len(expected):
             raise ApiTestFailure('Artifact checksum/size does not match the image')
         if row['metadata'].get('road_render') or row['metadata'].get('display_style') == 'sumo_road':

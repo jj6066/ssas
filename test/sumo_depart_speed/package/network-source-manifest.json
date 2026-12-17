@@ -1,0 +1,27 @@
+{
+  "context": {
+    "project_id": "423a49d0-bc55-4f34-aabb-dcd3891b0f31",
+    "calibration_id": "c0cfdeba-0380-40db-8f72-e3d0b23561b2",
+    "current_run_id": "e6a4ae81-a6ab-4159-ae37-fe7eca8930d7",
+    "aerial_grid_width": 912,
+    "aerial_grid_height": 2520,
+    "grid_meters": 0.03
+  },
+  "status": "automatic_estimated_observation_window",
+  "limitations": [
+    "Image-estimated longitudinal observation window; no inferred signal plans or intersection links.",
+    "Occluded curbs and undivided directional separation are estimated from current-video evidence.",
+    "Unmarked roadway is represented as a measured drivable ribbon, not a verified lane count."
+  ],
+  "files": {
+    "observed-road-support.png": "38df3350a3d9a1811bf8daf323bc23850b9ef44983509fb1e604926c0343d2b5",
+    "marking-mask.png": "3eab650f41c4f1d0990ec6553af6a91f44939ffbf9d01c2de17edf3b73db3e19",
+    "net.xml": "04e5f8f8f889f4fda91e99917c7084ba7e92ba5ae02fbfc46b29401348496476",
+    "road-mask.png": "a021d1d8cff9103eedad67b51c6e910b78c25c55cde6822a4d94f0c2ce94fe66",
+    "source-image.png": "951763f82991238005c8af1288cb9ff2f925028b96c2ad5f4f849f588c65ca4f",
+    "semantic-road-mask.png": "ffe27b8635960cce53f5b0ba6b45765201777ebad47a8c7b96d69666edb30174",
+    "geometry-evidence.json": "f3c7177b399520f222cbe1afa7fe303e1d754555dfa98769a26948c15f135efb",
+    "nodes.nod.xml": "ef6083f8aa9135f059b3a799c96643838c7386157cab2dd3f40e7cb9d78814bc",
+    "edges.edg.xml": "3a008344efe0530827f31733615d26b4330b44a527cfc9b7e5a900f3611c2c03"
+  }
+}

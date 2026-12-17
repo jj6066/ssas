@@ -1,0 +1,6204 @@
+[
+  {
+    "vehicle_id": 1,
+    "lane_id": "up_0",
+    "distance_m": 1.2851506629171972,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 2,
+    "lane_id": "up_1",
+    "distance_m": 0.14390653898870867,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 3,
+    "lane_id": "up_1",
+    "distance_m": 2.4412182200171104,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 4,
+    "lane_id": "up_0",
+    "distance_m": 0.1306285706751065,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 5,
+    "lane_id": "up_0",
+    "distance_m": 1.44635728641317,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 6,
+    "lane_id": "up_1",
+    "distance_m": 1.3719008733522977,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 7,
+    "lane_id": "down_1",
+    "distance_m": 0.5672934035172368,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 8,
+    "lane_id": "up_1",
+    "distance_m": 1.928265388853741,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 9,
+    "lane_id": "down_2",
+    "distance_m": 0.008854750112275019,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 10,
+    "lane_id": "down_1",
+    "distance_m": 0.10693658443028135,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 11,
+    "lane_id": "down_1",
+    "distance_m": 0.7462264248376613,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 12,
+    "lane_id": "down_1",
+    "distance_m": 0.018078695164841323,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 13,
+    "lane_id": "down_3",
+    "distance_m": 0.11358629434734517,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 14,
+    "lane_id": "down_1",
+    "distance_m": 0.3637331058457691,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 15,
+    "lane_id": "down_2",
+    "distance_m": 0.7290724610603576,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 16,
+    "lane_id": "down_2",
+    "distance_m": 0.36150080358333464,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 17,
+    "lane_id": "down_1",
+    "distance_m": 0.26260897608588335,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 18,
+    "lane_id": "down_1",
+    "distance_m": 0.10248859896258918,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 19,
+    "lane_id": "up_1",
+    "distance_m": 2.5801241563285213,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 20,
+    "lane_id": "down_3",
+    "distance_m": 0.05418886626882199,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 21,
+    "lane_id": "down_2",
+    "distance_m": 0.01990498097039355,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 22,
+    "lane_id": "down_2",
+    "distance_m": 0.4928930654473676,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 23,
+    "lane_id": "down_1",
+    "distance_m": 0.23760633166163833,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 24,
+    "lane_id": "down_3",
+    "distance_m": 0.20410315996442197,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 25,
+    "lane_id": "down_3",
+    "distance_m": 0.08819445440617517,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 26,
+    "lane_id": "down_2",
+    "distance_m": 0.21153817424760984,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 27,
+    "lane_id": "down_2",
+    "distance_m": 0.008305126032481807,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 28,
+    "lane_id": "down_3",
+    "distance_m": 1.1031899927032336,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 29,
+    "lane_id": "down_3",
+    "distance_m": 1.0221540640670173,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 30,
+    "lane_id": "down_1",
+    "distance_m": 0.27193614834285934,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 31,
+    "lane_id": "down_2",
+    "distance_m": 1.369309190681392,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 32,
+    "lane_id": "down_3",
+    "distance_m": 1.1579626556580733,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 33,
+    "lane_id": "up_1",
+    "distance_m": 1.576532618052145,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 34,
+    "lane_id": "up_0",
+    "distance_m": 0.1864579967270649,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 35,
+    "lane_id": "down_1",
+    "distance_m": 0.04671941272656282,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 36,
+    "lane_id": "down_1",
+    "distance_m": 0.5312244134190982,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 37,
+    "lane_id": "up_1",
+    "distance_m": 1.920775730846882,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 38,
+    "lane_id": "down_2",
+    "distance_m": 0.39147277490268323,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 39,
+    "lane_id": "down_3",
+    "distance_m": 0.8009154369429057,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 40,
+    "lane_id": "down_2",
+    "distance_m": 0.002198926595802078,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 41,
+    "lane_id": "down_2",
+    "distance_m": 0.8017044010928578,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 42,
+    "lane_id": "up_0",
+    "distance_m": 0.510053634440423,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 43,
+    "lane_id": "up_1",
+    "distance_m": 1.7720053699202845,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 44,
+    "lane_id": "down_2",
+    "distance_m": 0.6574265077498259,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 45,
+    "lane_id": "down_1",
+    "distance_m": 0.965595245307969,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 46,
+    "lane_id": "up_0",
+    "distance_m": 1.97370847766835,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 47,
+    "lane_id": "up_1",
+    "distance_m": 1.7491776641399872,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 48,
+    "lane_id": "up_1",
+    "distance_m": 1.7618185964957669,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 49,
+    "lane_id": "down_2",
+    "distance_m": 0.7099570556311403,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 50,
+    "lane_id": "down_1",
+    "distance_m": 0.40637301482541305,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 51,
+    "lane_id": "down_1",
+    "distance_m": 0.6898141817900252,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 52,
+    "lane_id": "down_1",
+    "distance_m": 0.8774462329110779,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 53,
+    "lane_id": "down_1",
+    "distance_m": 0.21590692392988778,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 54,
+    "lane_id": "down_2",
+    "distance_m": 0.7380423959246257,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 55,
+    "lane_id": "down_0",
+    "distance_m": 1.1850844500931383,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 56,
+    "lane_id": "down_0",
+    "distance_m": 0.9188061040571612,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 57,
+    "lane_id": "up_0",
+    "distance_m": 2.312304216390605,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 58,
+    "lane_id": "up_0",
+    "distance_m": 0.16596077186904157,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 59,
+    "lane_id": "up_0",
+    "distance_m": 0.08530581069476637,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 60,
+    "lane_id": "up_0",
+    "distance_m": 1.3298332515965379,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 61,
+    "lane_id": "up_0",
+    "distance_m": 0.857127069829531,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 62,
+    "lane_id": "up_0",
+    "distance_m": 0.22660488777659715,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 63,
+    "lane_id": "up_0",
+    "distance_m": 0.3741220770703922,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 64,
+    "lane_id": "up_1",
+    "distance_m": 0.677379328964109,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 65,
+    "lane_id": "up_1",
+    "distance_m": 2.036303326658751,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 66,
+    "lane_id": "up_1",
+    "distance_m": 1.805981309168356,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 67,
+    "lane_id": "up_1",
+    "distance_m": 0.9731171753010356,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 68,
+    "lane_id": "down_3",
+    "distance_m": 0.734431818718682,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 69,
+    "lane_id": "up_1",
+    "distance_m": 2.3894119850785556,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 70,
+    "lane_id": "down_2",
+    "distance_m": 0.5052396810621186,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 71,
+    "lane_id": "up_1",
+    "distance_m": 1.888175690815017,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 72,
+    "lane_id": "down_2",
+    "distance_m": 1.5916550570347758,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 73,
+    "lane_id": "down_1",
+    "distance_m": 0.12899913130449753,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 74,
+    "lane_id": "down_1",
+    "distance_m": 0.30991119288611446,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 75,
+    "lane_id": "down_2",
+    "distance_m": 0.018758079026784093,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 76,
+    "lane_id": "down_1",
+    "distance_m": 0.08647684995263168,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 77,
+    "lane_id": "up_0",
+    "distance_m": 0.9196357286590016,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 78,
+    "lane_id": "down_2",
+    "distance_m": 0.3415897123987747,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 79,
+    "lane_id": "down_1",
+    "distance_m": 1.1089608815836314,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 80,
+    "lane_id": "up_0",
+    "distance_m": 1.1241144501741716,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 81,
+    "lane_id": "down_1",
+    "distance_m": 0.16363045868352966,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 82,
+    "lane_id": "up_0",
+    "distance_m": 0.3582737026023759,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 83,
+    "lane_id": "up_1",
+    "distance_m": 0.1271512022208102,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 84,
+    "lane_id": "up_1",
+    "distance_m": 0.8141154677816371,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 85,
+    "lane_id": "up_0",
+    "distance_m": 0.716724216489411,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 86,
+    "lane_id": "up_1",
+    "distance_m": 1.176869395707755,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 87,
+    "lane_id": "up_1",
+    "distance_m": 0.8042460639428335,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 88,
+    "lane_id": "up_0",
+    "distance_m": 0.273681715433961,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 89,
+    "lane_id": "up_1",
+    "distance_m": 1.793873855163055,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 90,
+    "lane_id": "up_0",
+    "distance_m": 0.19515802338989008,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 91,
+    "lane_id": "down_1",
+    "distance_m": 0.11939379547896031,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 92,
+    "lane_id": "up_0",
+    "distance_m": 2.061701976208816,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 93,
+    "lane_id": "up_0",
+    "distance_m": 1.4583707453461505,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 94,
+    "lane_id": "down_0",
+    "distance_m": 0.9098119419688776,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 95,
+    "lane_id": "down_2",
+    "distance_m": 0.5934261361794051,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 96,
+    "lane_id": "down_1",
+    "distance_m": 0.9469788311628358,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 97,
+    "lane_id": "down_1",
+    "distance_m": 0.7495737382938402,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 98,
+    "lane_id": "up_0",
+    "distance_m": 0.6125809297334393,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 99,
+    "lane_id": "up_0",
+    "distance_m": 2.1947066988815647,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 100,
+    "lane_id": "up_0",
+    "distance_m": 0.1874142505896451,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 101,
+    "lane_id": "up_1",
+    "distance_m": 0.10298732746612255,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 102,
+    "lane_id": "down_1",
+    "distance_m": 0.8763256153765815,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 103,
+    "lane_id": "up_1",
+    "distance_m": 1.5005468527672057,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 104,
+    "lane_id": "up_1",
+    "distance_m": 1.4116632643408027,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 105,
+    "lane_id": "up_0",
+    "distance_m": 1.4572454879806176,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 106,
+    "lane_id": "up_1",
+    "distance_m": 2.214277269490458,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 107,
+    "lane_id": "down_1",
+    "distance_m": 0.5839669298576541,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 108,
+    "lane_id": "down_2",
+    "distance_m": 0.5658955419170661,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 109,
+    "lane_id": "up_1",
+    "distance_m": 2.4123369095467453,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 110,
+    "lane_id": "down_2",
+    "distance_m": 0.0834350332594697,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 111,
+    "lane_id": "up_0",
+    "distance_m": 0.8258274111785527,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 112,
+    "lane_id": "down_2",
+    "distance_m": 0.5899450476843835,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 113,
+    "lane_id": "down_1",
+    "distance_m": 0.15788219619979685,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 114,
+    "lane_id": "down_1",
+    "distance_m": 0.3242064427586945,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 115,
+    "lane_id": "down_2",
+    "distance_m": 0.6746644084708899,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 116,
+    "lane_id": "down_2",
+    "distance_m": 1.6087515716106606,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 117,
+    "lane_id": "down_1",
+    "distance_m": 0.9661200148342243,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 118,
+    "lane_id": "down_2",
+    "distance_m": 0.547478779216101,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 119,
+    "lane_id": "down_3",
+    "distance_m": 1.5652271483233136,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 120,
+    "lane_id": "down_1",
+    "distance_m": 0.3367106069774532,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 121,
+    "lane_id": "down_3",
+    "distance_m": 1.1190554757012696,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 122,
+    "lane_id": "down_2",
+    "distance_m": 1.0673726063708262,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 123,
+    "lane_id": "down_2",
+    "distance_m": 0.32644563956017614,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 124,
+    "lane_id": "up_0",
+    "distance_m": 1.7396318527112904,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 125,
+    "lane_id": "up_1",
+    "distance_m": 0.6762295789712368,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 126,
+    "lane_id": "down_1",
+    "distance_m": 0.247714216259371,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 127,
+    "lane_id": "down_2",
+    "distance_m": 0.7235332280240476,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 128,
+    "lane_id": "down_1",
+    "distance_m": 0.3170552819797993,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 129,
+    "lane_id": "up_0",
+    "distance_m": 0.08936064344590898,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 130,
+    "lane_id": "up_0",
+    "distance_m": 1.0031440142917372,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 131,
+    "lane_id": "up_0",
+    "distance_m": 0.27847811369143494,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 132,
+    "lane_id": "down_3",
+    "distance_m": 1.0845340102074015,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 133,
+    "lane_id": "up_1",
+    "distance_m": 2.1217903700217695,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 134,
+    "lane_id": "up_1",
+    "distance_m": 2.3474569969343735,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 135,
+    "lane_id": "down_1",
+    "distance_m": 0.31244626641796536,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 136,
+    "lane_id": "up_1",
+    "distance_m": 2.3410345377281385,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 137,
+    "lane_id": "up_0",
+    "distance_m": 0.6897764908873683,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 138,
+    "lane_id": "up_0",
+    "distance_m": 1.022129963612908,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 139,
+    "lane_id": "up_0",
+    "distance_m": 0.7645030724717284,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 140,
+    "lane_id": "up_1",
+    "distance_m": 2.0787466647106223,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 141,
+    "lane_id": "down_1",
+    "distance_m": 1.0209592443587165,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 142,
+    "lane_id": "down_2",
+    "distance_m": 0.6048189628873519,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 143,
+    "lane_id": "down_3",
+    "distance_m": 0.14085121377603557,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 144,
+    "lane_id": "down_2",
+    "distance_m": 0.38828727643109984,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 145,
+    "lane_id": "up_1",
+    "distance_m": 1.2430206065626106,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 146,
+    "lane_id": "up_0",
+    "distance_m": 0.2966194125588947,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 147,
+    "lane_id": "down_2",
+    "distance_m": 0.0966224041291965,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 148,
+    "lane_id": "down_1",
+    "distance_m": 0.06159231353324005,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 149,
+    "lane_id": "down_2",
+    "distance_m": 0.6213354688919315,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 150,
+    "lane_id": "down_3",
+    "distance_m": 0.1757294564866611,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 151,
+    "lane_id": "down_2",
+    "distance_m": 1.0770200487356782,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 152,
+    "lane_id": "up_1",
+    "distance_m": 1.4234675353149133,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 153,
+    "lane_id": "down_2",
+    "distance_m": 0.17588102856447588,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 154,
+    "lane_id": "up_1",
+    "distance_m": 2.292030445537035,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 155,
+    "lane_id": "down_1",
+    "distance_m": 0.222641702222662,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 156,
+    "lane_id": "down_1",
+    "distance_m": 0.040665316629932426,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 157,
+    "lane_id": "down_2",
+    "distance_m": 0.12468961560427373,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 158,
+    "lane_id": "down_2",
+    "distance_m": 0.6243607272545066,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 159,
+    "lane_id": "down_2",
+    "distance_m": 0.28117428175503784,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 160,
+    "lane_id": "down_1",
+    "distance_m": 0.5246159600053968,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 161,
+    "lane_id": "down_2",
+    "distance_m": 0.6963060660425624,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 162,
+    "lane_id": "down_1",
+    "distance_m": 0.2999992576639286,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 163,
+    "lane_id": "up_0",
+    "distance_m": 0.8667145083099012,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 164,
+    "lane_id": "down_2",
+    "distance_m": 0.8449654844367454,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 165,
+    "lane_id": "up_0",
+    "distance_m": 0.08430470130002439,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 166,
+    "lane_id": "down_2",
+    "distance_m": 0.051572263775511024,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 167,
+    "lane_id": "up_1",
+    "distance_m": 1.2394259627827455,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 168,
+    "lane_id": "up_0",
+    "distance_m": 1.253532444838142,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 169,
+    "lane_id": "up_0",
+    "distance_m": 2.542715993682144,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 170,
+    "lane_id": "up_1",
+    "distance_m": 1.6245022188589189,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 171,
+    "lane_id": "down_2",
+    "distance_m": 0.31693501769013477,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 172,
+    "lane_id": "down_0",
+    "distance_m": 0.8079596202504487,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 173,
+    "lane_id": "down_1",
+    "distance_m": 0.6318738857279458,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 174,
+    "lane_id": "up_0",
+    "distance_m": 0.1327569460064755,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 175,
+    "lane_id": "up_0",
+    "distance_m": 2.534428846133182,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 176,
+    "lane_id": "up_0",
+    "distance_m": 0.9417167286117532,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 177,
+    "lane_id": "up_1",
+    "distance_m": 0.9655460424003096,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 178,
+    "lane_id": "up_0",
+    "distance_m": 2.547746165361807,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 179,
+    "lane_id": "down_3",
+    "distance_m": 0.8512112507487897,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 180,
+    "lane_id": "down_1",
+    "distance_m": 0.6631708888214193,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 181,
+    "lane_id": "up_1",
+    "distance_m": 2.2315246641743123,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 182,
+    "lane_id": "down_2",
+    "distance_m": 0.22043667882154463,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 183,
+    "lane_id": "down_1",
+    "distance_m": 0.07247333346509852,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 184,
+    "lane_id": "up_1",
+    "distance_m": 1.2870623062440831,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 185,
+    "lane_id": "down_1",
+    "distance_m": 0.09239917438897562,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 186,
+    "lane_id": "up_0",
+    "distance_m": 1.8156540371852112,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 187,
+    "lane_id": "down_1",
+    "distance_m": 0.6373289249951276,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 188,
+    "lane_id": "down_1",
+    "distance_m": 0.11760630631232423,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 189,
+    "lane_id": "up_0",
+    "distance_m": 0.4219664420555059,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 190,
+    "lane_id": "down_2",
+    "distance_m": 1.2460402203349297,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 191,
+    "lane_id": "down_1",
+    "distance_m": 0.44970979949924117,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 192,
+    "lane_id": "down_3",
+    "distance_m": 0.19048494593186932,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 193,
+    "lane_id": "down_1",
+    "distance_m": 0.4061903257706204,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 194,
+    "lane_id": "down_1",
+    "distance_m": 0.15333795135190897,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 195,
+    "lane_id": "up_0",
+    "distance_m": 0.736263598753702,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 196,
+    "lane_id": "up_0",
+    "distance_m": 0.4717139615907891,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 197,
+    "lane_id": "down_2",
+    "distance_m": 0.20994269568172708,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 198,
+    "lane_id": "down_3",
+    "distance_m": 0.32557900842213305,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 199,
+    "lane_id": "down_1",
+    "distance_m": 0.8411501388021424,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 200,
+    "lane_id": "up_0",
+    "distance_m": 0.5561967307110145,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 201,
+    "lane_id": "up_0",
+    "distance_m": 0.078355948154059,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 202,
+    "lane_id": "up_1",
+    "distance_m": 1.230782943891045,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 203,
+    "lane_id": "up_1",
+    "distance_m": 1.5694236662605427,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 204,
+    "lane_id": "up_0",
+    "distance_m": 2.570035855566102,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 205,
+    "lane_id": "up_0",
+    "distance_m": 0.7836028902039095,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 206,
+    "lane_id": "down_2",
+    "distance_m": 0.7646313288388732,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 207,
+    "lane_id": "down_2",
+    "distance_m": 0.4879857572976641,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 208,
+    "lane_id": "up_0",
+    "distance_m": 0.06387635270271544,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 209,
+    "lane_id": "up_1",
+    "distance_m": 1.9340301006623928,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 210,
+    "lane_id": "up_1",
+    "distance_m": 1.9690261291656144,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 211,
+    "lane_id": "up_1",
+    "distance_m": 1.189730027074264,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 212,
+    "lane_id": "up_1",
+    "distance_m": 2.389449222594695,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 213,
+    "lane_id": "up_0",
+    "distance_m": 1.6377432406784438,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 214,
+    "lane_id": "down_3",
+    "distance_m": 0.7351169394837979,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 215,
+    "lane_id": "up_1",
+    "distance_m": 0.9642174779253238,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 216,
+    "lane_id": "down_1",
+    "distance_m": 0.33654884067711144,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 217,
+    "lane_id": "down_1",
+    "distance_m": 0.9094822323231538,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 218,
+    "lane_id": "down_3",
+    "distance_m": 0.4803638437981211,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 219,
+    "lane_id": "down_2",
+    "distance_m": 0.02138411898639208,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 220,
+    "lane_id": "down_2",
+    "distance_m": 0.35213944346861736,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 221,
+    "lane_id": "down_1",
+    "distance_m": 0.013036768438928752,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 222,
+    "lane_id": "up_1",
+    "distance_m": 2.2949457405570963,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 223,
+    "lane_id": "down_1",
+    "distance_m": 0.19858949745719448,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 224,
+    "lane_id": "down_2",
+    "distance_m": 0.1890149272251316,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 225,
+    "lane_id": "down_1",
+    "distance_m": 0.0033765651783735813,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 226,
+    "lane_id": "down_1",
+    "distance_m": 0.07229149174352582,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 227,
+    "lane_id": "down_1",
+    "distance_m": 0.17665179784047497,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 228,
+    "lane_id": "down_2",
+    "distance_m": 0.4329558691439562,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 229,
+    "lane_id": "down_1",
+    "distance_m": 0.018358944393023626,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 230,
+    "lane_id": "down_2",
+    "distance_m": 0.12638358119516155,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 231,
+    "lane_id": "up_0",
+    "distance_m": 0.8763796184362644,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 232,
+    "lane_id": "up_1",
+    "distance_m": 1.7654006247999858,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 233,
+    "lane_id": "up_0",
+    "distance_m": 1.3580376155885123,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 234,
+    "lane_id": "up_1",
+    "distance_m": 1.202750797586986,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 235,
+    "lane_id": "up_1",
+    "distance_m": 0.8826954823423973,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 236,
+    "lane_id": "up_1",
+    "distance_m": 2.037089340403614,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 237,
+    "lane_id": "up_0",
+    "distance_m": 0.11726597023895678,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 238,
+    "lane_id": "up_0",
+    "distance_m": 0.3100311617391486,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 239,
+    "lane_id": "up_1",
+    "distance_m": 2.423396669563298,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 240,
+    "lane_id": "up_0",
+    "distance_m": 0.767769688618291,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 241,
+    "lane_id": "up_1",
+    "distance_m": 0.8717160149385667,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 242,
+    "lane_id": "down_2",
+    "distance_m": 0.4673954629476585,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 243,
+    "lane_id": "down_0",
+    "distance_m": 1.1208334504974116,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 244,
+    "lane_id": "down_0",
+    "distance_m": 1.0568959115226875,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 245,
+    "lane_id": "up_0",
+    "distance_m": 0.8113311029289046,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 246,
+    "lane_id": "up_0",
+    "distance_m": 1.4682593504286652,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 247,
+    "lane_id": "up_1",
+    "distance_m": 1.7591941838237777,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 248,
+    "lane_id": "up_1",
+    "distance_m": 2.445998010135684,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 249,
+    "lane_id": "up_1",
+    "distance_m": 2.017388137949048,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 250,
+    "lane_id": "up_0",
+    "distance_m": 1.521434265239095,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 251,
+    "lane_id": "down_2",
+    "distance_m": 1.0464710040962377,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 252,
+    "lane_id": "down_1",
+    "distance_m": 0.022828703102705985,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 253,
+    "lane_id": "down_2",
+    "distance_m": 0.6134316966664709,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 254,
+    "lane_id": "down_1",
+    "distance_m": 0.08703615449706201,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 255,
+    "lane_id": "down_1",
+    "distance_m": 1.0066080226434322,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 256,
+    "lane_id": "down_1",
+    "distance_m": 0.36214417491054945,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 257,
+    "lane_id": "down_3",
+    "distance_m": 1.0020421418835865,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 258,
+    "lane_id": "down_2",
+    "distance_m": 0.8916766441111833,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 259,
+    "lane_id": "down_3",
+    "distance_m": 1.7581926858471266,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 260,
+    "lane_id": "down_2",
+    "distance_m": 0.28638627628100505,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 261,
+    "lane_id": "down_2",
+    "distance_m": 0.39162310719321963,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 262,
+    "lane_id": "up_1",
+    "distance_m": 1.9300636932451507,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 263,
+    "lane_id": "up_1",
+    "distance_m": 1.8146562179563668,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 264,
+    "lane_id": "down_2",
+    "distance_m": 1.3876385414240722,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 265,
+    "lane_id": "down_2",
+    "distance_m": 0.9337774767952853,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 266,
+    "lane_id": "up_1",
+    "distance_m": 0.9846540492406862,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 267,
+    "lane_id": "up_0",
+    "distance_m": 0.5358163809768196,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 268,
+    "lane_id": "up_1",
+    "distance_m": 0.26930737055618387,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 269,
+    "lane_id": "down_3",
+    "distance_m": 1.4135119593866812,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 270,
+    "lane_id": "up_0",
+    "distance_m": 0.3950555962174084,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 271,
+    "lane_id": "up_0",
+    "distance_m": 0.07172662205638021,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 272,
+    "lane_id": "up_1",
+    "distance_m": 0.469993015942686,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 273,
+    "lane_id": "down_1",
+    "distance_m": 0.6266618473683653,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 274,
+    "lane_id": "down_2",
+    "distance_m": 0.5028574045058549,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 275,
+    "lane_id": "down_1",
+    "distance_m": 0.3072108351947963,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 276,
+    "lane_id": "up_1",
+    "distance_m": 2.4264690031318334,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 277,
+    "lane_id": "up_0",
+    "distance_m": 2.1900391736598137,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 278,
+    "lane_id": "up_1",
+    "distance_m": 1.8463601640219003,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 279,
+    "lane_id": "down_1",
+    "distance_m": 0.3810088665515091,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 280,
+    "lane_id": "down_1",
+    "distance_m": 0.6873742548975947,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 281,
+    "lane_id": "down_3",
+    "distance_m": 0.5542425210456049,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 282,
+    "lane_id": "up_1",
+    "distance_m": 0.972485767092937,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 283,
+    "lane_id": "down_2",
+    "distance_m": 0.9417087140736801,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 284,
+    "lane_id": "down_2",
+    "distance_m": 0.2735423649828036,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 285,
+    "lane_id": "down_1",
+    "distance_m": 0.13835163537080172,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 286,
+    "lane_id": "down_1",
+    "distance_m": 0.3626136618741719,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 287,
+    "lane_id": "up_0",
+    "distance_m": 1.793209831126033,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 288,
+    "lane_id": "up_1",
+    "distance_m": 2.270105657478308,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 289,
+    "lane_id": "down_2",
+    "distance_m": 0.04397698296462341,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 290,
+    "lane_id": "up_1",
+    "distance_m": 2.0231705704157084,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 291,
+    "lane_id": "down_2",
+    "distance_m": 0.3518024675396894,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 292,
+    "lane_id": "down_1",
+    "distance_m": 0.762439247945083,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 293,
+    "lane_id": "up_1",
+    "distance_m": 2.1175710981063736,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 294,
+    "lane_id": "up_0",
+    "distance_m": 0.912286246158727,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 295,
+    "lane_id": "up_1",
+    "distance_m": 1.1141497396054678,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 296,
+    "lane_id": "down_1",
+    "distance_m": 0.8873331849112492,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 297,
+    "lane_id": "up_1",
+    "distance_m": 0.7701173163679944,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 298,
+    "lane_id": "up_0",
+    "distance_m": 1.1461033926665742,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 299,
+    "lane_id": "up_1",
+    "distance_m": 2.3593493382910573,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 300,
+    "lane_id": "up_0",
+    "distance_m": 2.6381068635578875,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 301,
+    "lane_id": "up_0",
+    "distance_m": 0.8152604271728321,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 302,
+    "lane_id": "up_0",
+    "distance_m": 0.883726055603247,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 303,
+    "lane_id": "up_0",
+    "distance_m": 0.9044306526127234,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 304,
+    "lane_id": "down_1",
+    "distance_m": 0.04463154440335242,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 305,
+    "lane_id": "down_1",
+    "distance_m": 1.0403924739996995,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 306,
+    "lane_id": "down_1",
+    "distance_m": 0.6171341875216731,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 307,
+    "lane_id": "down_2",
+    "distance_m": 0.06009954303299098,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 308,
+    "lane_id": "down_1",
+    "distance_m": 0.5220094001361738,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 309,
+    "lane_id": "up_0",
+    "distance_m": 2.45140354413981,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 310,
+    "lane_id": "up_1",
+    "distance_m": 1.73182108396036,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 311,
+    "lane_id": "up_0",
+    "distance_m": 1.9795984206020805,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 312,
+    "lane_id": "down_2",
+    "distance_m": 0.10680293984612285,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 313,
+    "lane_id": "down_1",
+    "distance_m": 0.5496231339812189,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 314,
+    "lane_id": "up_1",
+    "distance_m": 0.35411997664579353,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 315,
+    "lane_id": "down_1",
+    "distance_m": 1.0530253938128755,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 316,
+    "lane_id": "down_1",
+    "distance_m": 0.1267674081453991,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 317,
+    "lane_id": "up_1",
+    "distance_m": 0.3818491704794006,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 318,
+    "lane_id": "down_3",
+    "distance_m": 0.43691130422460334,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 319,
+    "lane_id": "up_0",
+    "distance_m": 1.9187600339888875,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 320,
+    "lane_id": "down_1",
+    "distance_m": 0.25435741483847757,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 321,
+    "lane_id": "down_1",
+    "distance_m": 0.31147851774935087,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 322,
+    "lane_id": "down_2",
+    "distance_m": 0.5939534081066442,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 323,
+    "lane_id": "down_2",
+    "distance_m": 0.3285812181034766,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 324,
+    "lane_id": "down_1",
+    "distance_m": 0.24401885940866136,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 325,
+    "lane_id": "down_1",
+    "distance_m": 0.11894143459761178,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 326,
+    "lane_id": "up_1",
+    "distance_m": 1.4940537469453457,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 327,
+    "lane_id": "down_2",
+    "distance_m": 0.7365466910326747,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 328,
+    "lane_id": "down_1",
+    "distance_m": 0.08881113208424209,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 329,
+    "lane_id": "down_1",
+    "distance_m": 0.3732195077523265,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 330,
+    "lane_id": "down_2",
+    "distance_m": 0.0895590004672074,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 331,
+    "lane_id": "down_1",
+    "distance_m": 0.1956422744758416,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 332,
+    "lane_id": "down_3",
+    "distance_m": 0.19627542912052032,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 333,
+    "lane_id": "down_2",
+    "distance_m": 0.376991852842658,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 334,
+    "lane_id": "down_1",
+    "distance_m": 0.06255739855135282,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 335,
+    "lane_id": "down_2",
+    "distance_m": 0.586684453570353,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 336,
+    "lane_id": "up_1",
+    "distance_m": 2.0501372874365424,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 337,
+    "lane_id": "up_0",
+    "distance_m": 2.4940083021412467,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 338,
+    "lane_id": "up_1",
+    "distance_m": 0.4109864542664787,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 339,
+    "lane_id": "down_2",
+    "distance_m": 0.0006979313215610437,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 340,
+    "lane_id": "up_0",
+    "distance_m": 1.4643252271832616,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 341,
+    "lane_id": "up_0",
+    "distance_m": 0.6091243588770663,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 342,
+    "lane_id": "up_1",
+    "distance_m": 2.2071071391640906,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 343,
+    "lane_id": "down_1",
+    "distance_m": 0.9703685053662513,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 344,
+    "lane_id": "up_0",
+    "distance_m": 1.737817586056413,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 345,
+    "lane_id": "down_2",
+    "distance_m": 0.37985825904185094,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 346,
+    "lane_id": "down_1",
+    "distance_m": 0.5196942850726408,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 347,
+    "lane_id": "down_1",
+    "distance_m": 0.22765053451060566,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 348,
+    "lane_id": "down_1",
+    "distance_m": 0.32252046205114343,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 349,
+    "lane_id": "up_0",
+    "distance_m": 2.4554890973626153,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 350,
+    "lane_id": "up_0",
+    "distance_m": 1.4156922305277382,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 351,
+    "lane_id": "up_0",
+    "distance_m": 0.8585858096186774,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 352,
+    "lane_id": "up_1",
+    "distance_m": 1.4336051593376473,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 353,
+    "lane_id": "up_1",
+    "distance_m": 2.3307938590011963,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 354,
+    "lane_id": "up_1",
+    "distance_m": 0.8682329879154019,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 355,
+    "lane_id": "up_0",
+    "distance_m": 1.3900252125953776,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 356,
+    "lane_id": "up_1",
+    "distance_m": 1.9734004029021706,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 357,
+    "lane_id": "down_2",
+    "distance_m": 1.3342672649146443,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 358,
+    "lane_id": "down_3",
+    "distance_m": 0.2661901445785383,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 359,
+    "lane_id": "up_1",
+    "distance_m": 1.8380558496262864,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 360,
+    "lane_id": "down_2",
+    "distance_m": 0.38465515856786603,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 361,
+    "lane_id": "down_2",
+    "distance_m": 0.9410806948456462,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 362,
+    "lane_id": "down_2",
+    "distance_m": 0.4105012406158301,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 363,
+    "lane_id": "up_1",
+    "distance_m": 2.195124498936327,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 364,
+    "lane_id": "down_2",
+    "distance_m": 0.7164890689782026,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 365,
+    "lane_id": "up_1",
+    "distance_m": 0.8363187353888716,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 366,
+    "lane_id": "down_2",
+    "distance_m": 0.7608312132700364,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 367,
+    "lane_id": "down_2",
+    "distance_m": 0.7063091425832693,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 368,
+    "lane_id": "up_0",
+    "distance_m": 2.4036321395138085,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 369,
+    "lane_id": "up_1",
+    "distance_m": 2.341446730158731,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 370,
+    "lane_id": "up_1",
+    "distance_m": 0.062404112404788485,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 371,
+    "lane_id": "up_0",
+    "distance_m": 2.2500004355476215,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 372,
+    "lane_id": "up_1",
+    "distance_m": 1.0794309845579413,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 373,
+    "lane_id": "up_0",
+    "distance_m": 0.06910769340401166,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 374,
+    "lane_id": "up_0",
+    "distance_m": 2.322828321434639,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 375,
+    "lane_id": "up_0",
+    "distance_m": 1.39638529363003,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 376,
+    "lane_id": "up_0",
+    "distance_m": 0.2770310027584637,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 377,
+    "lane_id": "down_2",
+    "distance_m": 0.25537617573195626,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 378,
+    "lane_id": "down_2",
+    "distance_m": 0.17434225124475355,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 379,
+    "lane_id": "down_1",
+    "distance_m": 0.8922465453978725,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 380,
+    "lane_id": "down_2",
+    "distance_m": 0.30996671582040797,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 381,
+    "lane_id": "up_1",
+    "distance_m": 2.5917616311705647,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 382,
+    "lane_id": "up_1",
+    "distance_m": 2.192694505262508,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 383,
+    "lane_id": "up_0",
+    "distance_m": 0.5146781939165641,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 384,
+    "lane_id": "up_1",
+    "distance_m": 1.1001784894655608,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 385,
+    "lane_id": "up_1",
+    "distance_m": 2.1278363572317973,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 386,
+    "lane_id": "up_1",
+    "distance_m": 1.5774853121444044,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 387,
+    "lane_id": "up_1",
+    "distance_m": 2.0898936111842152,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 388,
+    "lane_id": "down_2",
+    "distance_m": 0.7200116081248616,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 389,
+    "lane_id": "down_2",
+    "distance_m": 1.1659803336113064,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 390,
+    "lane_id": "up_0",
+    "distance_m": 1.523364729182053,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 391,
+    "lane_id": "down_3",
+    "distance_m": 0.03133604051242099,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 392,
+    "lane_id": "down_2",
+    "distance_m": 0.3065561991319455,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 393,
+    "lane_id": "up_0",
+    "distance_m": 1.2083161694544764,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 394,
+    "lane_id": "down_1",
+    "distance_m": 1.020644672913435,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 395,
+    "lane_id": "down_2",
+    "distance_m": 0.8946259308493115,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 396,
+    "lane_id": "down_2",
+    "distance_m": 0.0018376896158694268,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 397,
+    "lane_id": "down_3",
+    "distance_m": 0.394082734430212,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 398,
+    "lane_id": "up_0",
+    "distance_m": 1.1000155660832625,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 399,
+    "lane_id": "down_1",
+    "distance_m": 0.8130646861931788,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 400,
+    "lane_id": "down_2",
+    "distance_m": 0.35539518947898285,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 401,
+    "lane_id": "down_2",
+    "distance_m": 1.103780349480843,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 402,
+    "lane_id": "down_1",
+    "distance_m": 0.6207976230342738,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 403,
+    "lane_id": "up_1",
+    "distance_m": 1.6772687767202235,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 404,
+    "lane_id": "up_0",
+    "distance_m": 1.7692105887776612,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 405,
+    "lane_id": "up_0",
+    "distance_m": 0.16303835059917957,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 406,
+    "lane_id": "up_0",
+    "distance_m": 1.104505097803522,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 407,
+    "lane_id": "up_0",
+    "distance_m": 1.7718993051355076,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 408,
+    "lane_id": "up_1",
+    "distance_m": 0.3374219314042185,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 409,
+    "lane_id": "up_1",
+    "distance_m": 0.35513925602050395,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 410,
+    "lane_id": "down_2",
+    "distance_m": 0.3203290585208259,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 411,
+    "lane_id": "down_0",
+    "distance_m": 2.1737169216499312,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 412,
+    "lane_id": "down_1",
+    "distance_m": 0.5845481790670136,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 413,
+    "lane_id": "down_3",
+    "distance_m": 0.732951212120174,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 414,
+    "lane_id": "down_2",
+    "distance_m": 0.5181767181388605,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 415,
+    "lane_id": "down_1",
+    "distance_m": 0.5339954930392667,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 416,
+    "lane_id": "up_0",
+    "distance_m": 0.9068015830937561,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 417,
+    "lane_id": "up_1",
+    "distance_m": 1.5463811959729814,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 418,
+    "lane_id": "up_1",
+    "distance_m": 1.563439427160438,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 419,
+    "lane_id": "down_1",
+    "distance_m": 0.7674550548156631,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 420,
+    "lane_id": "up_1",
+    "distance_m": 1.4331914591085513,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 421,
+    "lane_id": "up_1",
+    "distance_m": 1.20550612691373,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 422,
+    "lane_id": "down_2",
+    "distance_m": 1.6662667979626289,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 423,
+    "lane_id": "up_0",
+    "distance_m": 0.7929289875209311,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 424,
+    "lane_id": "down_2",
+    "distance_m": 0.5496925658828383,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 425,
+    "lane_id": "down_3",
+    "distance_m": 0.35254484424190496,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 426,
+    "lane_id": "down_2",
+    "distance_m": 0.8658455466386006,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 427,
+    "lane_id": "down_2",
+    "distance_m": 0.8660029527651709,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 428,
+    "lane_id": "up_1",
+    "distance_m": 0.0880259296162994,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 429,
+    "lane_id": "down_3",
+    "distance_m": 0.6332117633729017,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 430,
+    "lane_id": "down_2",
+    "distance_m": 0.432990792763298,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 431,
+    "lane_id": "up_1",
+    "distance_m": 0.47269990580811755,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 432,
+    "lane_id": "down_2",
+    "distance_m": 0.23674079531155104,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 433,
+    "lane_id": "down_2",
+    "distance_m": 0.5857689507006556,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 434,
+    "lane_id": "down_2",
+    "distance_m": 0.2970660505042024,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 435,
+    "lane_id": "down_3",
+    "distance_m": 1.008807874891574,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 436,
+    "lane_id": "down_1",
+    "distance_m": 0.5091058588448983,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 437,
+    "lane_id": "up_1",
+    "distance_m": 0.37714174271251066,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 438,
+    "lane_id": "down_2",
+    "distance_m": 0.4645272417701613,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 439,
+    "lane_id": "down_3",
+    "distance_m": 1.2955684010123434,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 440,
+    "lane_id": "down_1",
+    "distance_m": 0.3176215392032155,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 441,
+    "lane_id": "down_0",
+    "distance_m": 0.12564589918358784,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 442,
+    "lane_id": "down_3",
+    "distance_m": 1.7583281266032644,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 443,
+    "lane_id": "up_0",
+    "distance_m": 0.09684424395699655,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 444,
+    "lane_id": "up_0",
+    "distance_m": 0.9344743842065751,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 445,
+    "lane_id": "up_1",
+    "distance_m": 2.2175450770076193,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 446,
+    "lane_id": "up_1",
+    "distance_m": 1.5277784697327088,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 447,
+    "lane_id": "up_0",
+    "distance_m": 0.9646734837829588,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 448,
+    "lane_id": "down_2",
+    "distance_m": 0.25056534115191403,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 449,
+    "lane_id": "up_0",
+    "distance_m": 1.3292081989271542,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 450,
+    "lane_id": "up_0",
+    "distance_m": 1.3533150111907253,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 451,
+    "lane_id": "up_0",
+    "distance_m": 0.19243743522291748,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 452,
+    "lane_id": "up_1",
+    "distance_m": 1.3276561949394374,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 453,
+    "lane_id": "up_0",
+    "distance_m": 0.7428816658504641,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 454,
+    "lane_id": "up_1",
+    "distance_m": 2.488559208597108,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 455,
+    "lane_id": "up_0",
+    "distance_m": 0.5803396708705585,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 456,
+    "lane_id": "up_0",
+    "distance_m": 0.550373390784805,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 457,
+    "lane_id": "up_0",
+    "distance_m": 0.2633450949003438,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 458,
+    "lane_id": "up_1",
+    "distance_m": 0.21299954430928233,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 459,
+    "lane_id": "down_2",
+    "distance_m": 0.6173752652288396,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 460,
+    "lane_id": "down_2",
+    "distance_m": 0.724314760200875,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 461,
+    "lane_id": "down_2",
+    "distance_m": 0.588417352078419,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 462,
+    "lane_id": "down_2",
+    "distance_m": 0.2205341901619202,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 463,
+    "lane_id": "up_1",
+    "distance_m": 1.6062260869592597,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 464,
+    "lane_id": "down_2",
+    "distance_m": 0.8244139410094697,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 465,
+    "lane_id": "up_1",
+    "distance_m": 1.6530943457942535,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 466,
+    "lane_id": "down_3",
+    "distance_m": 1.571027080050319,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 467,
+    "lane_id": "down_2",
+    "distance_m": 0.23597183711511274,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 468,
+    "lane_id": "down_0",
+    "distance_m": 0.8404343166431317,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 469,
+    "lane_id": "down_2",
+    "distance_m": 0.3659215459257802,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 470,
+    "lane_id": "down_2",
+    "distance_m": 0.10057213440367688,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 471,
+    "lane_id": "down_2",
+    "distance_m": 0.31979721283496015,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 472,
+    "lane_id": "down_1",
+    "distance_m": 0.19847233635980405,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 473,
+    "lane_id": "down_3",
+    "distance_m": 1.5195727709864464,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 474,
+    "lane_id": "down_2",
+    "distance_m": 0.18165220941547902,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 475,
+    "lane_id": "down_2",
+    "distance_m": 0.21623216345279475,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 476,
+    "lane_id": "down_1",
+    "distance_m": 0.6993847535408141,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 477,
+    "lane_id": "down_1",
+    "distance_m": 0.8399386385248487,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 478,
+    "lane_id": "down_3",
+    "distance_m": 1.1009849297718521,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 479,
+    "lane_id": "down_2",
+    "distance_m": 1.0379356353017957,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 480,
+    "lane_id": "down_2",
+    "distance_m": 0.6764119720139459,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 481,
+    "lane_id": "down_2",
+    "distance_m": 0.078742532626332,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 482,
+    "lane_id": "down_1",
+    "distance_m": 0.8240016865027698,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 483,
+    "lane_id": "down_1",
+    "distance_m": 0.9241565133413397,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 484,
+    "lane_id": "down_2",
+    "distance_m": 1.1200254702763406,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 485,
+    "lane_id": "down_1",
+    "distance_m": 0.5418573206313617,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 486,
+    "lane_id": "down_2",
+    "distance_m": 0.8757837509269731,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 487,
+    "lane_id": "down_2",
+    "distance_m": 0.7320741367386181,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 488,
+    "lane_id": "down_2",
+    "distance_m": 0.13056534590707572,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 489,
+    "lane_id": "up_0",
+    "distance_m": 1.6166655991387917,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 490,
+    "lane_id": "down_2",
+    "distance_m": 0.4027274052602134,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 491,
+    "lane_id": "down_1",
+    "distance_m": 0.2671654415035689,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 492,
+    "lane_id": "down_3",
+    "distance_m": 0.5443701417689831,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 493,
+    "lane_id": "up_0",
+    "distance_m": 0.9480185560374705,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 494,
+    "lane_id": "down_2",
+    "distance_m": 1.1874606508561307,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 495,
+    "lane_id": "down_1",
+    "distance_m": 0.8118920845724639,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 496,
+    "lane_id": "up_1",
+    "distance_m": 2.012597793185699,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 497,
+    "lane_id": "up_1",
+    "distance_m": 1.598324273157532,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 498,
+    "lane_id": "up_0",
+    "distance_m": 1.5798854110390488,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 499,
+    "lane_id": "up_1",
+    "distance_m": 1.4417802442600922,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 500,
+    "lane_id": "up_0",
+    "distance_m": 0.7723869784709179,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 501,
+    "lane_id": "down_3",
+    "distance_m": 1.4534344741234824,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 502,
+    "lane_id": "up_0",
+    "distance_m": 0.4266177365821724,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 503,
+    "lane_id": "up_0",
+    "distance_m": 1.7384119341380235,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 504,
+    "lane_id": "up_0",
+    "distance_m": 0.0380484428657237,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 505,
+    "lane_id": "up_0",
+    "distance_m": 0.44897393459375223,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 506,
+    "lane_id": "up_0",
+    "distance_m": 0.4056635005095406,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 507,
+    "lane_id": "up_0",
+    "distance_m": 0.7277547622060283,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 508,
+    "lane_id": "down_1",
+    "distance_m": 0.4918660312182849,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 509,
+    "lane_id": "down_2",
+    "distance_m": 0.41933485802897263,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 510,
+    "lane_id": "down_2",
+    "distance_m": 0.38404602016339284,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 511,
+    "lane_id": "down_1",
+    "distance_m": 0.20497598779242274,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 512,
+    "lane_id": "down_1",
+    "distance_m": 0.6285317206807154,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 513,
+    "lane_id": "down_1",
+    "distance_m": 0.5347641473666356,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 514,
+    "lane_id": "up_0",
+    "distance_m": 0.17189496355453765,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 515,
+    "lane_id": "up_0",
+    "distance_m": 0.16849683190477605,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 516,
+    "lane_id": "up_1",
+    "distance_m": 0.10358747478341289,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 517,
+    "lane_id": "up_1",
+    "distance_m": 1.6408073931366465,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 518,
+    "lane_id": "up_1",
+    "distance_m": 0.3631485714397102,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 519,
+    "lane_id": "up_0",
+    "distance_m": 0.4507442222204897,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 520,
+    "lane_id": "down_2",
+    "distance_m": 0.36417163807633207,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 521,
+    "lane_id": "down_1",
+    "distance_m": 0.8534422807706915,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 522,
+    "lane_id": "down_2",
+    "distance_m": 0.09680773866870124,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 523,
+    "lane_id": "down_1",
+    "distance_m": 0.9673443842717351,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 524,
+    "lane_id": "down_3",
+    "distance_m": 1.773683109166443,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 525,
+    "lane_id": "down_1",
+    "distance_m": 0.5406620450515693,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 526,
+    "lane_id": "down_1",
+    "distance_m": 0.3172704048580883,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 527,
+    "lane_id": "down_2",
+    "distance_m": 0.38438800024685593,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 528,
+    "lane_id": "down_3",
+    "distance_m": 0.7925299724974962,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 529,
+    "lane_id": "down_2",
+    "distance_m": 0.0692736135156355,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 530,
+    "lane_id": "down_2",
+    "distance_m": 0.7935988999591456,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 531,
+    "lane_id": "down_2",
+    "distance_m": 0.24685519230186362,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 532,
+    "lane_id": "down_2",
+    "distance_m": 1.0796153586427564,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 533,
+    "lane_id": "down_2",
+    "distance_m": 0.5051726653320049,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 534,
+    "lane_id": "down_1",
+    "distance_m": 0.6743970437427628,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 535,
+    "lane_id": "down_3",
+    "distance_m": 0.8259546115337849,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 536,
+    "lane_id": "down_1",
+    "distance_m": 1.0638022441766106,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 537,
+    "lane_id": "down_3",
+    "distance_m": 0.17954351431910837,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 538,
+    "lane_id": "down_1",
+    "distance_m": 0.5968326100524795,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 539,
+    "lane_id": "up_0",
+    "distance_m": 2.3462329754748916,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 540,
+    "lane_id": "down_1",
+    "distance_m": 0.2410634113925638,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 541,
+    "lane_id": "down_2",
+    "distance_m": 0.9344341164158064,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 542,
+    "lane_id": "up_1",
+    "distance_m": 1.5632581288435072,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 543,
+    "lane_id": "down_1",
+    "distance_m": 1.0599262569244363,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 544,
+    "lane_id": "up_0",
+    "distance_m": 0.847103071579192,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 545,
+    "lane_id": "up_1",
+    "distance_m": 2.5367580372759546,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 546,
+    "lane_id": "up_0",
+    "distance_m": 1.2994514959492174,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 547,
+    "lane_id": "up_0",
+    "distance_m": 0.9005131093940183,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 548,
+    "lane_id": "up_0",
+    "distance_m": 0.19479163539575325,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 549,
+    "lane_id": "up_0",
+    "distance_m": 0.9194730128475261,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 550,
+    "lane_id": "up_0",
+    "distance_m": 1.2005255958124963,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 551,
+    "lane_id": "up_1",
+    "distance_m": 2.4182841313194308,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 552,
+    "lane_id": "up_1",
+    "distance_m": 1.7523343100515247,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 553,
+    "lane_id": "up_1",
+    "distance_m": 2.82104966873061,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 554,
+    "lane_id": "down_2",
+    "distance_m": 0.3829592127674504,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 555,
+    "lane_id": "down_1",
+    "distance_m": 0.16774038425888224,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 556,
+    "lane_id": "down_1",
+    "distance_m": 0.05069411510651707,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 557,
+    "lane_id": "up_0",
+    "distance_m": 2.170788090065226,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 558,
+    "lane_id": "up_0",
+    "distance_m": 1.207366195151553,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 559,
+    "lane_id": "up_0",
+    "distance_m": 1.4147242164554776,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 560,
+    "lane_id": "up_0",
+    "distance_m": 1.4578449354807808,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 561,
+    "lane_id": "up_0",
+    "distance_m": 0.6680823930365246,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 562,
+    "lane_id": "down_1",
+    "distance_m": 0.8797340848413256,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 563,
+    "lane_id": "up_0",
+    "distance_m": 2.1207113415070413,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 564,
+    "lane_id": "up_0",
+    "distance_m": 1.4049924914068843,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 565,
+    "lane_id": "down_2",
+    "distance_m": 0.4816761414185421,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 566,
+    "lane_id": "up_1",
+    "distance_m": 1.5401323266331735,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 567,
+    "lane_id": "down_1",
+    "distance_m": 0.8097671120236488,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 568,
+    "lane_id": "down_2",
+    "distance_m": 0.5054854672068644,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 569,
+    "lane_id": "down_2",
+    "distance_m": 1.397393581958322,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 570,
+    "lane_id": "down_2",
+    "distance_m": 1.2040448203477832,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 571,
+    "lane_id": "up_0",
+    "distance_m": 1.8674108645967027,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 572,
+    "lane_id": "down_2",
+    "distance_m": 0.5621186719078843,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 573,
+    "lane_id": "up_1",
+    "distance_m": 0.02237809273804783,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 574,
+    "lane_id": "up_0",
+    "distance_m": 0.44671397973861443,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 575,
+    "lane_id": "down_2",
+    "distance_m": 0.45751639760602986,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 576,
+    "lane_id": "down_2",
+    "distance_m": 0.652069495307104,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 577,
+    "lane_id": "down_2",
+    "distance_m": 0.4819648241610527,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 578,
+    "lane_id": "down_3",
+    "distance_m": 0.8124372580442648,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 579,
+    "lane_id": "up_0",
+    "distance_m": 1.202546567610907,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 580,
+    "lane_id": "up_1",
+    "distance_m": 0.5797443007587889,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 581,
+    "lane_id": "up_1",
+    "distance_m": 2.023140748881961,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 582,
+    "lane_id": "down_1",
+    "distance_m": 0.6514571393914765,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 583,
+    "lane_id": "down_2",
+    "distance_m": 0.4639737556884341,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 584,
+    "lane_id": "up_1",
+    "distance_m": 1.31713529848119,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 585,
+    "lane_id": "up_0",
+    "distance_m": 0.5954983274204758,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 586,
+    "lane_id": "up_0",
+    "distance_m": 0.2566180888529818,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 587,
+    "lane_id": "up_0",
+    "distance_m": 1.1872597150048598,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 588,
+    "lane_id": "up_1",
+    "distance_m": 1.5790673642928466,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 589,
+    "lane_id": "up_0",
+    "distance_m": 0.20979707074844864,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 590,
+    "lane_id": "up_1",
+    "distance_m": 1.700737848507495,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 591,
+    "lane_id": "up_1",
+    "distance_m": 2.175818647285227,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 592,
+    "lane_id": "down_2",
+    "distance_m": 0.2401397852947546,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 593,
+    "lane_id": "up_1",
+    "distance_m": 1.918593410995832,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 594,
+    "lane_id": "up_0",
+    "distance_m": 1.050554355951523,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 595,
+    "lane_id": "down_2",
+    "distance_m": 0.6592751527781192,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 596,
+    "lane_id": "up_1",
+    "distance_m": 1.7880000534688405,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 597,
+    "lane_id": "down_2",
+    "distance_m": 0.23025940436409645,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 598,
+    "lane_id": "down_2",
+    "distance_m": 0.8653653472516872,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 599,
+    "lane_id": "down_2",
+    "distance_m": 0.6702260239228005,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 600,
+    "lane_id": "down_2",
+    "distance_m": 0.5137689274470815,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 601,
+    "lane_id": "down_2",
+    "distance_m": 0.5494446553445276,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 602,
+    "lane_id": "down_2",
+    "distance_m": 0.16841517547778348,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 603,
+    "lane_id": "down_2",
+    "distance_m": 0.9906958146839853,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 604,
+    "lane_id": "down_3",
+    "distance_m": 1.69066690786129,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 605,
+    "lane_id": "down_2",
+    "distance_m": 0.8145057469445355,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 606,
+    "lane_id": "down_2",
+    "distance_m": 0.07474878035046587,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 607,
+    "lane_id": "down_3",
+    "distance_m": 1.594723592924885,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 608,
+    "lane_id": "down_1",
+    "distance_m": 0.4328268926764023,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 609,
+    "lane_id": "up_0",
+    "distance_m": 2.178881461599368,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 610,
+    "lane_id": "up_0",
+    "distance_m": 1.1575257766765168,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 611,
+    "lane_id": "up_1",
+    "distance_m": 1.5670834039061705,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 612,
+    "lane_id": "up_0",
+    "distance_m": 1.5197012942330188,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 613,
+    "lane_id": "up_1",
+    "distance_m": 1.7774699343583786,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 614,
+    "lane_id": "up_0",
+    "distance_m": 0.6415297682920187,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 615,
+    "lane_id": "up_0",
+    "distance_m": 0.1522783631012433,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 616,
+    "lane_id": "up_0",
+    "distance_m": 0.2936383287004314,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 617,
+    "lane_id": "up_0",
+    "distance_m": 1.3116540132111947,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 618,
+    "lane_id": "down_1",
+    "distance_m": 0.955168785300363,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 619,
+    "lane_id": "down_1",
+    "distance_m": 1.0728581804891404,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 620,
+    "lane_id": "down_1",
+    "distance_m": 0.5526463711484357,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 621,
+    "lane_id": "up_1",
+    "distance_m": 2.544069768776485,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 622,
+    "lane_id": "up_0",
+    "distance_m": 0.4789470341488737,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 623,
+    "lane_id": "up_0",
+    "distance_m": 1.8312266369831538,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 624,
+    "lane_id": "down_1",
+    "distance_m": 0.2894921596474651,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 625,
+    "lane_id": "down_3",
+    "distance_m": 0.2357189202095646,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 626,
+    "lane_id": "down_3",
+    "distance_m": 0.11839969170309154,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 627,
+    "lane_id": "down_2",
+    "distance_m": 0.1842978839299019,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 628,
+    "lane_id": "up_1",
+    "distance_m": 1.8072890318048322,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 629,
+    "lane_id": "down_1",
+    "distance_m": 0.2244807615426906,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 630,
+    "lane_id": "up_1",
+    "distance_m": 1.5393681074561845,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 631,
+    "lane_id": "down_2",
+    "distance_m": 0.9282819005500312,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 632,
+    "lane_id": "up_0",
+    "distance_m": 0.7072930151788055,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 633,
+    "lane_id": "down_1",
+    "distance_m": 0.7240991854547387,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 634,
+    "lane_id": "up_1",
+    "distance_m": 2.0355066635231784,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 635,
+    "lane_id": "down_3",
+    "distance_m": 0.017352455883961584,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 636,
+    "lane_id": "up_1",
+    "distance_m": 2.0020835548982805,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 637,
+    "lane_id": "down_3",
+    "distance_m": 0.2809657637281042,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 638,
+    "lane_id": "down_1",
+    "distance_m": 0.050496318238597855,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 639,
+    "lane_id": "down_3",
+    "distance_m": 1.1347224344313105,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 640,
+    "lane_id": "up_1",
+    "distance_m": 1.147995760903205,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 641,
+    "lane_id": "down_3",
+    "distance_m": 0.23166672357586696,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 642,
+    "lane_id": "down_2",
+    "distance_m": 0.28278393470867924,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 643,
+    "lane_id": "down_1",
+    "distance_m": 0.7237452893295491,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 644,
+    "lane_id": "up_0",
+    "distance_m": 0.45523086769127363,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 645,
+    "lane_id": "up_0",
+    "distance_m": 0.548727158200938,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 646,
+    "lane_id": "up_0",
+    "distance_m": 0.7780689108094844,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 647,
+    "lane_id": "up_0",
+    "distance_m": 1.2015665411656975,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 648,
+    "lane_id": "up_1",
+    "distance_m": 2.119035962151819,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 649,
+    "lane_id": "up_0",
+    "distance_m": 1.4670807732340139,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 650,
+    "lane_id": "up_1",
+    "distance_m": 1.3020171746518348,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 651,
+    "lane_id": "down_2",
+    "distance_m": 0.0752091980093233,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 652,
+    "lane_id": "up_1",
+    "distance_m": 1.5266911172863413,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 653,
+    "lane_id": "down_2",
+    "distance_m": 0.4812491427781977,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 654,
+    "lane_id": "up_1",
+    "distance_m": 2.0175157699880817,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 655,
+    "lane_id": "down_2",
+    "distance_m": 0.17660453646593485,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 656,
+    "lane_id": "down_3",
+    "distance_m": 1.5644649034548173,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 657,
+    "lane_id": "up_1",
+    "distance_m": 1.9450259341474196,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 658,
+    "lane_id": "up_1",
+    "distance_m": 0.312308358620851,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 659,
+    "lane_id": "down_2",
+    "distance_m": 0.46118742961166304,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 660,
+    "lane_id": "down_1",
+    "distance_m": 0.14029187216411979,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 661,
+    "lane_id": "up_1",
+    "distance_m": 1.8347171100414439,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 662,
+    "lane_id": "down_1",
+    "distance_m": 0.5874901877205289,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 663,
+    "lane_id": "up_0",
+    "distance_m": 2.25884595595899,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 664,
+    "lane_id": "down_2",
+    "distance_m": 0.7485890497330495,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 665,
+    "lane_id": "down_1",
+    "distance_m": 0.7280937652823893,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 666,
+    "lane_id": "down_3",
+    "distance_m": 0.3002561247500954,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 667,
+    "lane_id": "down_1",
+    "distance_m": 0.7402586557649521,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 668,
+    "lane_id": "down_2",
+    "distance_m": 0.7268837046618487,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 669,
+    "lane_id": "down_2",
+    "distance_m": 0.645631508297818,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 670,
+    "lane_id": "down_1",
+    "distance_m": 1.0274213217526225,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 671,
+    "lane_id": "down_3",
+    "distance_m": 1.252508221389291,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 672,
+    "lane_id": "down_2",
+    "distance_m": 1.8164560977634838,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 673,
+    "lane_id": "down_1",
+    "distance_m": 0.5438420178160065,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 674,
+    "lane_id": "down_3",
+    "distance_m": 0.7387461171028438,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 675,
+    "lane_id": "up_0",
+    "distance_m": 2.1208047385108557,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 676,
+    "lane_id": "up_0",
+    "distance_m": 0.44333536664088363,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 677,
+    "lane_id": "up_0",
+    "distance_m": 2.444451359322115,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 678,
+    "lane_id": "up_0",
+    "distance_m": 1.8145731934416844,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 679,
+    "lane_id": "up_0",
+    "distance_m": 1.3214024041608468,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 680,
+    "lane_id": "up_1",
+    "distance_m": 1.3742716270435666,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 681,
+    "lane_id": "up_1",
+    "distance_m": 1.073746097294501,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 682,
+    "lane_id": "down_1",
+    "distance_m": 0.5142719374484006,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 683,
+    "lane_id": "up_1",
+    "distance_m": 2.282834926103791,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 684,
+    "lane_id": "up_1",
+    "distance_m": 1.762155417482341,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 685,
+    "lane_id": "up_1",
+    "distance_m": 2.213062704784288,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 686,
+    "lane_id": "up_1",
+    "distance_m": 1.3418409447917625,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 687,
+    "lane_id": "up_0",
+    "distance_m": 0.043041592466998846,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 688,
+    "lane_id": "up_1",
+    "distance_m": 2.4262713864946126,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 689,
+    "lane_id": "down_2",
+    "distance_m": 0.5082768194435123,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 690,
+    "lane_id": "down_2",
+    "distance_m": 0.06024128716901814,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 691,
+    "lane_id": "down_3",
+    "distance_m": 0.05190991181655828,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 692,
+    "lane_id": "down_3",
+    "distance_m": 0.4485398683004031,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 693,
+    "lane_id": "down_2",
+    "distance_m": 0.7412193862355863,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 694,
+    "lane_id": "down_2",
+    "distance_m": 0.0862640816343276,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 695,
+    "lane_id": "up_1",
+    "distance_m": 2.295307949730283,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 696,
+    "lane_id": "down_3",
+    "distance_m": 0.9191271223251407,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 697,
+    "lane_id": "down_1",
+    "distance_m": 0.6801019830346272,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 698,
+    "lane_id": "down_2",
+    "distance_m": 0.42046526911122956,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 699,
+    "lane_id": "down_3",
+    "distance_m": 0.6946729593644487,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 700,
+    "lane_id": "down_1",
+    "distance_m": 1.0939211967287097,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 701,
+    "lane_id": "down_2",
+    "distance_m": 0.8888170078181702,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 702,
+    "lane_id": "down_2",
+    "distance_m": 0.3095439980240063,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 703,
+    "lane_id": "up_1",
+    "distance_m": 1.3311555419650944,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 704,
+    "lane_id": "down_2",
+    "distance_m": 0.08394735454026216,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 705,
+    "lane_id": "down_2",
+    "distance_m": 0.6267234647994107,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 706,
+    "lane_id": "down_2",
+    "distance_m": 0.03634283096703483,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 707,
+    "lane_id": "up_0",
+    "distance_m": 0.995964797980811,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 708,
+    "lane_id": "down_2",
+    "distance_m": 0.986797259567731,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 709,
+    "lane_id": "down_2",
+    "distance_m": 0.04705632618114136,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 710,
+    "lane_id": "up_0",
+    "distance_m": 2.5619254139334067,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 711,
+    "lane_id": "up_0",
+    "distance_m": 0.34917077617120446,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 712,
+    "lane_id": "up_1",
+    "distance_m": 2.765904836477279,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 713,
+    "lane_id": "down_1",
+    "distance_m": 0.14758844353420852,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 714,
+    "lane_id": "down_2",
+    "distance_m": 0.6032332816840015,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 715,
+    "lane_id": "up_1",
+    "distance_m": 0.4759119228898643,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 716,
+    "lane_id": "up_0",
+    "distance_m": 1.0522340594690949,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 717,
+    "lane_id": "up_0",
+    "distance_m": 0.09231895079718543,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 718,
+    "lane_id": "up_0",
+    "distance_m": 1.5224757465501613,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 719,
+    "lane_id": "up_1",
+    "distance_m": 0.755748929037947,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 720,
+    "lane_id": "up_1",
+    "distance_m": 0.7935059979011821,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 721,
+    "lane_id": "up_1",
+    "distance_m": 1.6687383834434735,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 722,
+    "lane_id": "up_1",
+    "distance_m": 0.38797135987169706,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 723,
+    "lane_id": "down_3",
+    "distance_m": 0.20451117366409824,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 724,
+    "lane_id": "up_0",
+    "distance_m": 0.5054662173233239,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 725,
+    "lane_id": "down_2",
+    "distance_m": 0.7161162325111606,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 726,
+    "lane_id": "down_2",
+    "distance_m": 0.08284420627410727,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 727,
+    "lane_id": "up_1",
+    "distance_m": 3.1728240789999984,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 728,
+    "lane_id": "up_0",
+    "distance_m": 0.7824636774504352,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 729,
+    "lane_id": "down_2",
+    "distance_m": 0.4492630630342836,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 730,
+    "lane_id": "up_1",
+    "distance_m": 1.4843998829259712,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 731,
+    "lane_id": "down_3",
+    "distance_m": 1.4380369123267025,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 732,
+    "lane_id": "down_2",
+    "distance_m": 0.4258132171420083,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 733,
+    "lane_id": "up_1",
+    "distance_m": 0.9065265325559568,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 734,
+    "lane_id": "down_2",
+    "distance_m": 0.41816494284879346,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 735,
+    "lane_id": "down_2",
+    "distance_m": 0.6380994095393143,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 736,
+    "lane_id": "down_2",
+    "distance_m": 0.40071394400777416,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 737,
+    "lane_id": "down_1",
+    "distance_m": 0.9055611599636951,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 738,
+    "lane_id": "up_0",
+    "distance_m": 0.5444023439626129,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 739,
+    "lane_id": "down_2",
+    "distance_m": 0.529904410992526,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 740,
+    "lane_id": "down_2",
+    "distance_m": 0.5569039107172638,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 741,
+    "lane_id": "down_1",
+    "distance_m": 0.9378072220530662,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 742,
+    "lane_id": "up_0",
+    "distance_m": 1.8283048407709723,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 743,
+    "lane_id": "up_0",
+    "distance_m": 0.6287477424147447,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 744,
+    "lane_id": "up_0",
+    "distance_m": 1.4643715968499063,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 745,
+    "lane_id": "up_0",
+    "distance_m": 1.4599350452263418,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 746,
+    "lane_id": "up_1",
+    "distance_m": 0.7094240300511846,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 747,
+    "lane_id": "up_0",
+    "distance_m": 0.3208637778430745,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 748,
+    "lane_id": "up_0",
+    "distance_m": 0.32361184419925326,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 749,
+    "lane_id": "up_0",
+    "distance_m": 1.8912269320465602,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 750,
+    "lane_id": "up_1",
+    "distance_m": 1.9539371541342663,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 751,
+    "lane_id": "up_1",
+    "distance_m": 2.3261902419865295,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 752,
+    "lane_id": "up_0",
+    "distance_m": 1.4219080534367676,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 753,
+    "lane_id": "up_1",
+    "distance_m": 1.4826531561822374,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 754,
+    "lane_id": "down_2",
+    "distance_m": 0.3119355469264442,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 755,
+    "lane_id": "down_2",
+    "distance_m": 0.15359901115610294,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 756,
+    "lane_id": "down_1",
+    "distance_m": 0.34705324293535494,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 757,
+    "lane_id": "down_0",
+    "distance_m": 1.177221628567552,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 758,
+    "lane_id": "down_1",
+    "distance_m": 0.3428337109386791,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 759,
+    "lane_id": "down_2",
+    "distance_m": 0.1301209627273956,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 760,
+    "lane_id": "up_1",
+    "distance_m": 1.9856418751221412,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 761,
+    "lane_id": "up_0",
+    "distance_m": 0.6453814493548048,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 762,
+    "lane_id": "down_2",
+    "distance_m": 0.36482366170070646,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 763,
+    "lane_id": "up_1",
+    "distance_m": 1.3042754651510697,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 764,
+    "lane_id": "down_3",
+    "distance_m": 0.5887834860864564,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 765,
+    "lane_id": "down_1",
+    "distance_m": 0.28352166063398154,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 766,
+    "lane_id": "down_2",
+    "distance_m": 0.4502095958376638,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 767,
+    "lane_id": "down_2",
+    "distance_m": 0.22928887737776443,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 768,
+    "lane_id": "down_2",
+    "distance_m": 0.6625596192114692,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 769,
+    "lane_id": "up_0",
+    "distance_m": 1.9640750987476019,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 770,
+    "lane_id": "down_2",
+    "distance_m": 0.9819588682369981,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 771,
+    "lane_id": "down_2",
+    "distance_m": 0.21622810174165988,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 772,
+    "lane_id": "up_1",
+    "distance_m": 1.812252190772438,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 773,
+    "lane_id": "down_2",
+    "distance_m": 0.923617845042078,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 774,
+    "lane_id": "down_2",
+    "distance_m": 1.0275381297431212,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 775,
+    "lane_id": "down_2",
+    "distance_m": 0.7345407635756291,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 776,
+    "lane_id": "down_2",
+    "distance_m": 0.5632632694779369,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 777,
+    "lane_id": "up_1",
+    "distance_m": 0.6153761401347084,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 778,
+    "lane_id": "up_1",
+    "distance_m": 1.847997748564777,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 779,
+    "lane_id": "up_0",
+    "distance_m": 0.8057215642529028,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 780,
+    "lane_id": "up_0",
+    "distance_m": 2.2048852773077217,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 781,
+    "lane_id": "up_0",
+    "distance_m": 0.7339311216866264,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 782,
+    "lane_id": "up_0",
+    "distance_m": 0.07217591123412373,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 783,
+    "lane_id": "down_0",
+    "distance_m": 1.2250494259243216,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 784,
+    "lane_id": "down_2",
+    "distance_m": 0.7111751847363315,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 785,
+    "lane_id": "down_1",
+    "distance_m": 0.3815912543463094,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 786,
+    "lane_id": "down_0",
+    "distance_m": 1.2493083092681236,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 787,
+    "lane_id": "up_1",
+    "distance_m": 1.5108333595979089,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 788,
+    "lane_id": "up_1",
+    "distance_m": 1.4169073609652163,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 789,
+    "lane_id": "up_1",
+    "distance_m": 1.3467481719535481,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 790,
+    "lane_id": "down_3",
+    "distance_m": 1.4094068824522301,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 791,
+    "lane_id": "down_2",
+    "distance_m": 0.7841740976588704,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 792,
+    "lane_id": "down_2",
+    "distance_m": 0.6888260757201792,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 793,
+    "lane_id": "up_0",
+    "distance_m": 1.2129807614464563,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 794,
+    "lane_id": "down_3",
+    "distance_m": 0.2909024431672629,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 795,
+    "lane_id": "down_3",
+    "distance_m": 0.006505168041373281,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 796,
+    "lane_id": "up_1",
+    "distance_m": 2.3833608529246955,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 797,
+    "lane_id": "down_2",
+    "distance_m": 0.1319147092543283,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 798,
+    "lane_id": "down_2",
+    "distance_m": 0.44712358791901835,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 799,
+    "lane_id": "down_2",
+    "distance_m": 0.543742496188443,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 800,
+    "lane_id": "up_1",
+    "distance_m": 2.2118447315770204,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 801,
+    "lane_id": "down_2",
+    "distance_m": 0.3805922782679685,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 802,
+    "lane_id": "down_2",
+    "distance_m": 0.7547064059421695,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 803,
+    "lane_id": "up_0",
+    "distance_m": 2.4424042408891347,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 804,
+    "lane_id": "down_2",
+    "distance_m": 0.18440463534555496,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 805,
+    "lane_id": "down_2",
+    "distance_m": 1.6396904094591358,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 806,
+    "lane_id": "down_2",
+    "distance_m": 0.2221301241436266,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 807,
+    "lane_id": "down_2",
+    "distance_m": 1.32621119914195,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 808,
+    "lane_id": "up_0",
+    "distance_m": 2.315151208747238,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 809,
+    "lane_id": "down_2",
+    "distance_m": 0.634218369407139,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 810,
+    "lane_id": "down_3",
+    "distance_m": 0.5132355338956431,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 811,
+    "lane_id": "up_0",
+    "distance_m": 1.1505522857833757,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 812,
+    "lane_id": "up_0",
+    "distance_m": 0.6106896198731055,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 813,
+    "lane_id": "up_0",
+    "distance_m": 0.1087716642114628,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 814,
+    "lane_id": "up_0",
+    "distance_m": 0.05924202825343267,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 815,
+    "lane_id": "up_0",
+    "distance_m": 0.38718936965959194,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 816,
+    "lane_id": "up_0",
+    "distance_m": 0.4059014768404413,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 817,
+    "lane_id": "down_1",
+    "distance_m": 1.0620033262531339,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 818,
+    "lane_id": "up_1",
+    "distance_m": 2.1522729330591863,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 819,
+    "lane_id": "up_0",
+    "distance_m": 1.083152580647829,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 820,
+    "lane_id": "up_1",
+    "distance_m": 0.5939918449372792,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 821,
+    "lane_id": "up_0",
+    "distance_m": 1.3147063226815519,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 822,
+    "lane_id": "down_2",
+    "distance_m": 0.6878197416800074,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 823,
+    "lane_id": "down_3",
+    "distance_m": 0.08738926274056803,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 824,
+    "lane_id": "up_0",
+    "distance_m": 0.9106683953435509,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 825,
+    "lane_id": "down_2",
+    "distance_m": 0.8930441550845576,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 826,
+    "lane_id": "down_2",
+    "distance_m": 0.7434755145194487,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 827,
+    "lane_id": "down_2",
+    "distance_m": 0.041562249337723234,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 828,
+    "lane_id": "down_2",
+    "distance_m": 0.10434852374181638,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 829,
+    "lane_id": "down_3",
+    "distance_m": 0.608696806851526,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 830,
+    "lane_id": "down_3",
+    "distance_m": 1.1951075208245803,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 831,
+    "lane_id": "up_0",
+    "distance_m": 2.219340131571262,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 832,
+    "lane_id": "down_2",
+    "distance_m": 0.35331649138802873,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 833,
+    "lane_id": "down_2",
+    "distance_m": 0.2995957839966978,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 834,
+    "lane_id": "down_3",
+    "distance_m": 0.6024464394929293,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 835,
+    "lane_id": "down_2",
+    "distance_m": 0.4086157027427876,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 836,
+    "lane_id": "down_2",
+    "distance_m": 0.3598166581553367,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 837,
+    "lane_id": "down_2",
+    "distance_m": 0.11338401075153762,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 838,
+    "lane_id": "down_2",
+    "distance_m": 0.20115171786371264,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 839,
+    "lane_id": "up_1",
+    "distance_m": 1.9716155833241091,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 840,
+    "lane_id": "down_2",
+    "distance_m": 0.13475986729160963,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 841,
+    "lane_id": "down_2",
+    "distance_m": 1.725313173935509,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 842,
+    "lane_id": "up_0",
+    "distance_m": 0.9782487700158925,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 843,
+    "lane_id": "up_0",
+    "distance_m": 1.3522256213298751,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 844,
+    "lane_id": "down_2",
+    "distance_m": 0.04093697672477619,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 845,
+    "lane_id": "down_2",
+    "distance_m": 0.32935088822293446,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 846,
+    "lane_id": "up_1",
+    "distance_m": 1.406674147275306,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 847,
+    "lane_id": "up_0",
+    "distance_m": 0.4955684187069704,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 848,
+    "lane_id": "down_2",
+    "distance_m": 0.6046800213488478,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 849,
+    "lane_id": "up_1",
+    "distance_m": 1.9735388029617027,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 850,
+    "lane_id": "down_2",
+    "distance_m": 0.44357758297037314,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 851,
+    "lane_id": "up_0",
+    "distance_m": 0.9219635554190041,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 852,
+    "lane_id": "up_0",
+    "distance_m": 1.6238524481783012,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 853,
+    "lane_id": "down_1",
+    "distance_m": 0.67201712593882,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 854,
+    "lane_id": "up_0",
+    "distance_m": 0.4676167231103381,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 855,
+    "lane_id": "up_1",
+    "distance_m": 1.744028925571544,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 856,
+    "lane_id": "up_0",
+    "distance_m": 0.9403174312927624,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 857,
+    "lane_id": "up_1",
+    "distance_m": 1.7555872343861165,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 858,
+    "lane_id": "down_2",
+    "distance_m": 0.2939529630838647,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 859,
+    "lane_id": "down_3",
+    "distance_m": 0.14590074689445778,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 860,
+    "lane_id": "down_3",
+    "distance_m": 1.7813523184722702,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 861,
+    "lane_id": "up_1",
+    "distance_m": 1.2283356168690396,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 862,
+    "lane_id": "down_2",
+    "distance_m": 0.017039858506949303,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 863,
+    "lane_id": "down_2",
+    "distance_m": 1.3795100764997508,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 864,
+    "lane_id": "down_2",
+    "distance_m": 1.8070084171293725,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 865,
+    "lane_id": "down_2",
+    "distance_m": 0.8456707363977739,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 866,
+    "lane_id": "down_3",
+    "distance_m": 0.17330835998063296,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 867,
+    "lane_id": "down_2",
+    "distance_m": 0.9582045959592427,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 868,
+    "lane_id": "down_3",
+    "distance_m": 0.5293205812490243,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 869,
+    "lane_id": "down_3",
+    "distance_m": 0.7180490904851995,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 870,
+    "lane_id": "down_2",
+    "distance_m": 0.8068543862807509,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 871,
+    "lane_id": "down_2",
+    "distance_m": 0.3900112902076686,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 872,
+    "lane_id": "down_2",
+    "distance_m": 0.8226131168448473,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 873,
+    "lane_id": "down_3",
+    "distance_m": 1.1835390516220483,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 874,
+    "lane_id": "down_2",
+    "distance_m": 0.06474043015568996,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 875,
+    "lane_id": "up_1",
+    "distance_m": 2.5585722881592936,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 876,
+    "lane_id": "down_2",
+    "distance_m": 0.682475908455753,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 877,
+    "lane_id": "down_2",
+    "distance_m": 0.013209440373442047,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 878,
+    "lane_id": "up_1",
+    "distance_m": 1.81910397381433,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 879,
+    "lane_id": "up_1",
+    "distance_m": 1.6148110131156002,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 880,
+    "lane_id": "up_0",
+    "distance_m": 0.4543581288737882,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 881,
+    "lane_id": "up_0",
+    "distance_m": 1.4574672488457603,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 882,
+    "lane_id": "up_1",
+    "distance_m": 1.613440964819936,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 883,
+    "lane_id": "up_0",
+    "distance_m": 0.9103570874564806,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 884,
+    "lane_id": "up_0",
+    "distance_m": 0.8733643604200184,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 885,
+    "lane_id": "up_1",
+    "distance_m": 2.4953494754637306,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  },
+  {
+    "vehicle_id": 886,
+    "lane_id": "up_0",
+    "distance_m": 1.786053757962955,
+    "direction_compatible": true,
+    "semantics": "simulation demand assignment only; measured coordinates unchanged"
+  }
+]

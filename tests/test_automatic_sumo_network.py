@@ -139,3 +139,16 @@ def test_transverse_paint_is_not_a_longitudinal_lane_separator():
     paint=np.zeros_like(road);paint[:,80:82]=True;paint[40:44,30:70]=True
     models,_=infer_lanes(road,paint,fixture_rows(),canvas)
     assert len(models['down'])==2
+
+
+def test_mixed_traffic_curb_paint_does_not_suppress_dashed_separator():
+    canvas = Canvas(160, 240, .1, np.eye(3))
+    road = np.zeros((240, 160), bool)
+    road[:, 20:140] = True
+    paint = np.zeros_like(road)
+    paint[:, 31:33] = True
+    for y in range(0, 240, 40):
+        paint[y:y+20, 79:81] = True
+    rows = fixture_rows() + [dict(row, flag=2, classid=2) for row in fixture_rows()]
+    models, _ = infer_lanes(road, paint, rows, canvas)
+    assert [lane['width'] for lane in models['down']] == pytest.approx([5.95, 5.95], abs=canvas.grid_meters)

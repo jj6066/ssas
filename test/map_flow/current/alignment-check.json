@@ -1,0 +1,30 @@
+{
+  "observations": 8055,
+  "roundtrip_max_image_px": 2.7661201467245607e-12,
+  "left_right_side_mismatches": 0,
+  "near_far_mismatches": 0,
+  "far_up": true,
+  "extension_each_end_m": 30,
+  "observation_centered": true,
+  "heldout_marking_checks": [
+    {
+      "time_seconds": 6.392857142857143,
+      "yellow_pixels": 63122,
+      "median_distance_to_fitted_divider_px": 10.896577374043076,
+      "p90_distance_px": 21.701726551531802
+    },
+    {
+      "time_seconds": 95.89285714285714,
+      "yellow_pixels": 56454,
+      "median_distance_to_fitted_divider_px": 10.43291794460724,
+      "p90_distance_px": 20.455823833728957
+    },
+    {
+      "time_seconds": 172.60714285714286,
+      "yellow_pixels": 57916,
+      "median_distance_to_fitted_divider_px": 10.854418642215634,
+      "p90_distance_px": 21.053268326856852
+    }
+  ],
+  "limits": "Image-plane correspondence only; yellow-pixel checks include possible cars and do not establish absolute geographic accuracy"
+}

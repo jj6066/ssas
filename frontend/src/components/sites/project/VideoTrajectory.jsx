@@ -148,7 +148,7 @@ function VehicleDetail({ data, track, fps, aerialmapUrl, currentTime, onSeek }) 
     <div className="grid gap-4 lg:grid-cols-3 lg:items-stretch">
       <section className="rounded-xl border border-border bg-card p-4 shadow-soft"><div className="flex items-center justify-between gap-3"><div><h3 className="font-display text-sm font-bold">鳥瞰軌跡</h3><p className="mt-0.5 text-xs text-muted-foreground">固定場址座標 · {formatTime(currentTime, true)}</p></div><MapPinned className="h-4 w-4 text-accent" /></div><TrajectoryPlot samples={chartData} current={current} backgroundUrl={aerialmapUrl} bounds={data.coordinate_bounds} filename={`V${String(track.vehicle_id).padStart(4, "0")}-aerial-trajectory`} /></section>
       <MotionChart compact title="速度" unit="km/h" data={chartData} dataKey="speed_kmh" color="#168ca5" currentTime={currentTime} onSeek={onSeek} exportName={`V${String(track.vehicle_id).padStart(4, "0")}-speed`} />
-      <MotionChart compact title="縱向加速度" unit="m/s²" data={chartData} dataKey="acceleration_mps2" color="#e07a38" currentTime={currentTime} onSeek={onSeek} exportName={`V${String(track.vehicle_id).padStart(4, "0")}-acceleration`} />
+      <MotionChart compact title="加速度" unit="m/s²" data={chartData} dataKey="acceleration_mps2" color="#e07a38" currentTime={currentTime} onSeek={onSeek} exportName={`V${String(track.vehicle_id).padStart(4, "0")}-acceleration`} />
     </div>
     <div className="flex flex-wrap items-center gap-x-5 gap-y-1 px-1 text-[10px] text-muted-foreground">
       <span className="font-mono font-bold text-accent">V{String(track.vehicle_id).padStart(4, "0")}</span>

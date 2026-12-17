@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- generated on 2026-11-03T16:44:39.594898+08:00 by Eclipse SUMO netconvert 1.27.1
+<netconvertConfiguration xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/netconvertConfiguration.xsd">
+
+    <input>
+        <node-files value="/tmp/ssas-sumo-export-hy81axhv/nodes.nod.xml"/>
+        <edge-files value="/tmp/ssas-sumo-export-hy81axhv/edges.edg.xml"/>
+    </input>
+
+    <output>
+        <output-file value="/tmp/ssas-sumo-export-hy81axhv/net.xml"/>
+    </output>
+
+    <processing>
+        <offset.disable-normalization value="true"/>
+    </processing>
+
+    <junctions>
+        <no-turnarounds value="true"/>
+    </junctions>
+
+</netconvertConfiguration>
+-->
+
+<net version="1.20" junctionCornerDetail="5" limitTurnSpeed="5.50" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/net_file.xsd">
+
+    <location netOffset="0.00,0.00" convBoundary="9.12,0.00,23.20,75.57" origBoundary="5.15,0.00,27.41,75.57" projParameter="!"/>
+
+    <edge id="down" from="down_from" to="down_to" priority="-1" spreadType="center">
+        <lane id="down_0" index="0" speed="17.75" length="75.60" width="4.63" customShape="1" shape="6.01,75.61 5.15,0.00"/>
+        <lane id="down_1" index="1" speed="17.75" length="75.60" width="3.55" customShape="1" shape="10.10,75.57 9.24,-0.00"/>
+        <lane id="down_2" index="2" speed="17.75" length="75.60" width="3.87" customShape="1" shape="13.81,75.57 12.96,-0.04"/>
+    </edge>
+    <edge id="up" from="up_from" to="up_to" priority="-1" spreadType="center">
+        <lane id="up_0" index="0" speed="17.75" length="75.58" width="5.35" customShape="1" shape="27.15,-0.02 27.41,75.57"/>
+        <lane id="up_1" index="1" speed="17.75" length="75.58" width="3.57" customShape="1" shape="22.69,0.00 22.95,75.57"/>
+        <lane id="up_2" index="2" speed="17.75" length="75.58" width="3.87" customShape="1" shape="18.97,0.00 19.24,75.58"/>
+    </edge>
+
+    <junction id="down_from" type="dead_end" x="9.98" y="75.57" incLanes="" intLanes="" shape="15.75,75.51 3.70,75.64"/>
+    <junction id="down_to" type="dead_end" x="9.12" y="0.00" incLanes="down_0 down_1 down_2" intLanes="" shape="2.84,0.07 14.90,-0.07"/>
+    <junction id="up_from" type="dead_end" x="22.93" y="0.00" incLanes="" intLanes="" shape="17.04,0.02 29.82,-0.02"/>
+    <junction id="up_to" type="dead_end" x="23.20" y="75.57" incLanes="up_0 up_1 up_2" intLanes="" shape="30.08,75.55 17.31,75.59"/>
+
+</net>

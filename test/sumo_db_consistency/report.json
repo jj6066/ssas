@@ -1,0 +1,120 @@
+{
+  "checked_at": "2026-12-17T11:37:15.116655+00:00",
+  "input_zip": "/home/eric/Downloads/sumo-export (9).zip",
+  "zip_sha256": "b40fa48f5255ca7e484433b672a84f1136b332878e83c99b19abe8dd58eb7835",
+  "run_id": "e6a4ae81-a6ab-4159-ae37-fe7eca8930d7",
+  "project": {
+    "id": "423a49d0-bc55-4f34-aabb-dcd3891b0f31",
+    "name": "songshan14-423a49d0",
+    "current_run_id": "e6a4ae81-a6ab-4159-ae37-fe7eca8930d7",
+    "calibration_id": "c0cfdeba-0380-40db-8f72-e3d0b23561b2"
+  },
+  "snapshot": {
+    "time": "2026-12-17 19:37:14.561468+08:00",
+    "read_only": "on"
+  },
+  "database_row_groups": [
+    {
+      "negative_flag": false,
+      "null_class": false,
+      "count": 65206
+    },
+    {
+      "negative_flag": true,
+      "null_class": false,
+      "count": 33107
+    }
+  ],
+  "selected_db_rows": 65206,
+  "source_rows": 65206,
+  "unique_vehicles": 886,
+  "db_source": {
+    "duplicate_db_keys": [],
+    "duplicate_source_keys": [],
+    "missing_keys": [],
+    "extra_keys": [],
+    "field_mismatches": {},
+    "examples": []
+  },
+  "calibration": {
+    "grid_meters": 0.03,
+    "aerial_grid_height": 2520,
+    "aerial_grid_width": 912
+  },
+  "manifest_calibration_matches": true,
+  "zip_checksums": {
+    "fcd-exclusions.json": true,
+    "network-source-manifest.json": true,
+    "marking-mask.png": true,
+    "routes.rou.xml": true,
+    "demand-assignments.json": true,
+    "simulation.sumocfg": true,
+    "native-render.json": true,
+    "observed.fcd.xml": true,
+    "network.png": true,
+    "existing-traffic.json": true,
+    "flows.sumocfg": true,
+    "net.xml": true,
+    "road-mask.png": true,
+    "source-image.png": true,
+    "geometry-evidence.json": true,
+    "nodes.nod.xml": true,
+    "source-observations.json": true,
+    "edges.edg.xml": true,
+    "flows.rou.xml": true
+  },
+  "fcd": {
+    "count": 65206,
+    "duplicates": [],
+    "missing_keys": [],
+    "extra_keys": [],
+    "invalid_db_poses": [],
+    "export_exclusions": [],
+    "differences": {},
+    "maximum_errors": {
+      "center_position_error_m": 7.993605777301127e-15,
+      "heading_error_deg": 0.0,
+      "speed_error": 0.0,
+      "acceleration_error": 0.0
+    },
+    "missing_speed_in_db": 5316,
+    "missing_speed_in_fcd": 5316,
+    "network_offset": [
+      0.0,
+      0.0
+    ]
+  },
+  "demand": {
+    "routes": {
+      "count": 886,
+      "duplicates": [],
+      "missing_ids": [],
+      "extra_ids": [],
+      "differences": {},
+      "depart_speed_values": {
+        "0": 886
+      },
+      "db_initial_speed_null": 886,
+      "known_initial_speed_mismatches": 0,
+      "examples": []
+    },
+    "flows": {
+      "count": 886,
+      "duplicates": [],
+      "missing_ids": [],
+      "extra_ids": [],
+      "differences": {},
+      "depart_speed_values": {
+        "0": 886
+      },
+      "db_initial_speed_null": 886,
+      "known_initial_speed_mismatches": 0,
+      "examples": []
+    }
+  },
+  "limits": [
+    "Compares current stored observations to this ZIP; does not validate video detection accuracy or physical lane geometry.",
+    "Demand trajectories are autonomous simulation inputs, not measured replay.",
+    "Class lengths and type mapping are existing exporter assumptions, not measured vehicle dimensions."
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "python": "/home/eric/anaconda3/envs/thb168/bin/python",
+  "roads": "/home/eric/data/osm/taiwan/roads.sqlite",
+  "features": "/home/eric/data/osm/taiwan/features.sqlite",
+  "minimum_radius_m": 85
+}

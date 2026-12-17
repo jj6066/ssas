@@ -1,0 +1,39 @@
+{
+  "camera_direction": "southwest, supplied by user",
+  "north_up": true,
+  "examples": [
+    {
+      "vehicle_id": 107,
+      "first_frame": 1940,
+      "last_frame": 2011,
+      "svg_dx": -96.95300000000003,
+      "svg_dy": 270.318,
+      "direction": "southwest_away_from_camera",
+      "first_image_bottom_center": [
+        1115.5265502929688,
+        763.3699951171875
+      ],
+      "last_image_bottom_center": [
+        1664.408203125,
+        480.8687438964844
+      ]
+    },
+    {
+      "vehicle_id": 100,
+      "first_frame": 1899,
+      "last_frame": 1993,
+      "svg_dx": 89.94100000000003,
+      "svg_dy": -261.819,
+      "direction": "northeast_toward_camera",
+      "first_image_bottom_center": [
+        1403.9370727539062,
+        448.1787109375
+      ],
+      "last_image_bottom_center": [
+        308.1076202392578,
+        592.0179443359375
+      ]
+    }
+  ],
+  "meaning": "Actual serialized playback points checked, not only projection formula; identity quality remains experimental"
+}

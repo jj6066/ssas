@@ -1,0 +1,46 @@
+{
+  "frame": 1942,
+  "labels": {
+    "A": "lt/far-left",
+    "B": "rt/far-right",
+    "C": "rb/near-right",
+    "D": "lb/near-left"
+  },
+  "image_points": [
+    [
+      1396,
+      444
+    ],
+    [
+      1770,
+      495
+    ],
+    [
+      1519,
+      847
+    ],
+    [
+      187,
+      573
+    ]
+  ],
+  "geographic_points_latlon": [
+    [
+      23.462617,
+      120.444434
+    ],
+    [
+      23.462671,
+      120.444302
+    ],
+    [
+      23.463178,
+      120.444507
+    ],
+    [
+      23.463129,
+      120.444634
+    ]
+  ],
+  "status": "camera_plane_alignment_checked_geographic_alignment_unresolved"
+}

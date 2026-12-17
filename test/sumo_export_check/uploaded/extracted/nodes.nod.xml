@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<nodes>
+  <node id="up_from" x="22.96934413909912" y="0.0" type="dead_end" />
+  <node id="up_to" x="23.754216194152832" y="75.56999969482422" type="dead_end" />
+  <node id="down_from" x="9.236148476600647" y="75.56999969482422" type="dead_end" />
+  <node id="down_to" x="8.451276183128357" y="0.0" type="dead_end" />
+</nodes>

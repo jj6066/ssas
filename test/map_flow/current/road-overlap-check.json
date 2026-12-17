@@ -1,0 +1,10 @@
+{
+  "observations": 8424,
+  "outside_road": 0,
+  "outside_examples": [],
+  "maximum_outside_m": 0,
+  "roi_road_overlap_fraction": 0.9999999999999999,
+  "maximum_raw_projection_error_px": 0,
+  "minimum_context_margin_m": 50.0,
+  "yellow_divider_max_residual_m": 0.0033310427858883997
+}

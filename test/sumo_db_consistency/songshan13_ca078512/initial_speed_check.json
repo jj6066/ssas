@@ -1,0 +1,52 @@
+{
+  "checked_at": "2026-12-17T13:07:22.567324+00:00",
+  "project": {
+    "id": "36f0490c-5bda-4a73-a473-4e2a3426bbfb",
+    "name": "songshan13-36f0490c",
+    "current_run_id": "ca078512-8a81-4ef4-b058-deb589e5525b",
+    "calibration_id": "c0cfdeba-0380-40db-8f72-e3d0b23561b2"
+  },
+  "source": {
+    "duplicate_db_keys": [],
+    "duplicate_source_keys": [],
+    "missing_keys": [],
+    "extra_keys": [],
+    "field_mismatches": {},
+    "examples": []
+  },
+  "fcd": {
+    "count": 64556,
+    "duplicates": [],
+    "missing_keys": [],
+    "extra_keys": [],
+    "invalid_db_poses": [],
+    "export_exclusions": [],
+    "differences": {},
+    "maximum_errors": {
+      "center_position_error_m": 7.993605777301127e-15,
+      "heading_error_deg": 0.0,
+      "speed_error": 0.0,
+      "acceleration_error": 0.0
+    },
+    "missing_speed_in_db": 5694,
+    "missing_speed_in_fcd": 5694,
+    "network_offset": [
+      0.0,
+      0.0
+    ]
+  },
+  "selected_db_rows": 64556,
+  "checksums_pass": true,
+  "routes.rou.xml": {
+    "count": 949,
+    "zero_speed": 0,
+    "first_valid_speed_mismatches": 0,
+    "v1_speed_mps": "5.556065992852141"
+  },
+  "flows.rou.xml": {
+    "count": 949,
+    "zero_speed": 0,
+    "first_valid_speed_mismatches": 0,
+    "v1_speed_mps": "5.556065992852141"
+  }
+}

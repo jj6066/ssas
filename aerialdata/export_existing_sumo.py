@@ -22,6 +22,7 @@ def complete_network(context, rows, traffic, args):
     from scipy.optimize import minimize
     from geocord import estimate_homography
     out = args.output.resolve()
+    speeds = estimated_depart_speeds(rows)
     prior = json.loads((out / 'export-manifest.json').read_text())
     if str(context['current_run_id']) != prior['context']['current_run_id']:
         raise ValueError('Current Run changed since trajectory export')
@@ -169,7 +170,7 @@ def complete_network(context, rows, traffic, args):
     def xml(name,root):
         ET.indent(root);(staged/name).write_bytes(ET.tostring(root,encoding='utf-8',xml_declaration=True))
     nodes,edges=ET.Element('nodes'),ET.Element('edges')
-    speed_cap=max(r['speed_mps'] for r in rows if r['speed_mps'] is not None)
+    speed_cap=max(r['speed_mps'] for r in rows if valid_speed(r['speed_mps']))
     for direction,lanes in lane_models.items():
         edge_shape=np.mean([l['shape'] for l in lanes],axis=0)
         for suffix,point in zip(('from','to'),edge_shape):
@@ -220,7 +221,7 @@ def complete_network(context, rows, traffic, args):
         index=min(range(len(distances)),key=lambda i:distances[i][0]);model=lane_models[direction][index]
         depart=first['physical_time_seconds']
         attrs=dict(id=str(vehicle),type=VEHICLE_TYPES[first['classid']],route='route_'+direction,depart=repr(depart),
-            departLane=str(index),departPos=repr(distances[index][1]),departSpeed='0')
+            departLane=str(index),departPos=repr(distances[index][1]),departSpeed=repr(speeds[vehicle]))
         departs.append((depart,vehicle,attrs));assignments[vehicle]=direction
     for _,_,attrs in sorted(departs):ET.SubElement(routes,'vehicle',**attrs)
     times=sorted({r['physical_time_seconds'] for r in rows})
@@ -270,7 +271,7 @@ def complete_network(context, rows, traffic, args):
         'lanes':{k:len(v) for k,v in lane_models.items()},'native_renderer':'SUMO GUI standard scheme, same net.xml',
         'maximum_distance_to_nearest_direction_lane_m':max(distances),
         'lane_distance_quantiles_m':np.quantile(distances,[.5,.9,.95,.99,1]).tolist(),
-        'limitations':[curb['limitation'],'Routes/flows describe first-observed arrivals, not detector crossing counts.',
+        'limitations':[DEPART_SPEED_NOTE,curb['limitation'],'Routes/flows describe first-observed arrivals, not detector crossing counts.',
             'SUMO simulation may delay insertions and move vehicles differently; observed-mapped.fcd.xml retains measured coordinates.',
             'No intersection connectivity or traffic signals inferred beyond the calibrated section.'],
         'verification':{'netconvert':True,'sumo_routes_load':True,'sumo_flows_load':True,'routes_xsd':True,
@@ -446,6 +447,7 @@ p.add_argument('--netedit-preview', action='store_true')
 p.add_argument('--verify-existing', action='store_true')
 a = p.parse_args()
 sys.path[:0] = [str(a.source_tree / 'tests'), str(a.source_tree / 'aerialdata')]
+from sumo_depart_speed import DEPART_SPEED_NOTE, estimated_depart_speeds, valid_speed
 from api_test_runtime import running_api_environment
 from physical_kinematics import VEHICLE_LENGTH_M_BY_CLASS
 from sumotrajectory import VEHICLE_TYPES

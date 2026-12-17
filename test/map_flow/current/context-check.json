@@ -1,0 +1,24 @@
+{
+  "observations": 8055,
+  "outside_drawn_road": 0,
+  "outside_examples": [],
+  "wrong_side_of_drawn_divider": 0,
+  "side_examples": [],
+  "within_1cm_divider_ambiguous": 0,
+  "max_pair_distance_change_m": 5.88418203051333e-15,
+  "max_projection_error_m": 2.3832327871173822e-14,
+  "margins_m": [
+    49.99999999999999,
+    50.256895118876955,
+    50.0,
+    50.275540925917824
+  ],
+  "roads": [
+    "世賢路四段",
+    "未命名道路",
+    "民生南路",
+    "美源街"
+  ],
+  "rigid_transform_no_reflection": true,
+  "limits": "Drawing agreement and relative-side checks; absolute position along road still inherits original calibration, not independent surveyed validation"
+}

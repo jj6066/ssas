@@ -1,0 +1,27 @@
+{
+  "routes.rou.xml": {
+    "vehicles": 886,
+    "first_valid_speed_mismatches": 0,
+    "other_vehicle_attribute_changes": 0,
+    "only_departSpeed_changed": true
+  },
+  "flows.rou.xml": {
+    "vehicles": 886,
+    "first_valid_speed_mismatches": 0,
+    "other_vehicle_attribute_changes": 0,
+    "only_departSpeed_changed": true
+  },
+  "source_mismatches": {},
+  "fcd": {
+    "center_position_error_m": 7.993605777301127e-15,
+    "heading_error_deg": 0.0,
+    "speed_error": 0.0,
+    "acceleration_error": 0.0
+  },
+  "changed_files": [
+    "routes.rou.xml",
+    "display-manifest.json",
+    "flows.rou.xml"
+  ],
+  "V0001_estimated_initial_mps": 5.446239375915219
+}

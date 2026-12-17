@@ -1,0 +1,59 @@
+{
+  "source_run": "088550fd-1653-42cc-ac81-040cf7964496",
+  "source_video_sha256": "ab80dbf5435711a8c9057bbcec96fc5baea795d3f1c12b5b20c617fd578100b6",
+  "persisted_observations": 8424,
+  "vehicle_ids": 97,
+  "raw_values_exactly_preserved": true,
+  "consecutive_pairs_checked": 8327,
+  "latitude_or_longitude_sign_inversions": 0,
+  "sign_errors": [],
+  "examples": [
+    {
+      "id": 1,
+      "from_frame": 0,
+      "to_frame": 1,
+      "previous_latitude": 23.462676012411563,
+      "latitude": 23.462677317688527,
+      "previous_longitude": 120.44440081242148,
+      "longitude": 120.44440195129454,
+      "previous_svg": [
+        318.622617170296,
+        618.4750091971035
+      ],
+      "svg": [
+        319.18145448536484,
+        617.7807275752248
+      ],
+      "dlat": 1.3052769638477457e-06,
+      "dlon": 1.1388730598582697e-06,
+      "dx": 0.5588373150688426,
+      "dy": -0.6942816218787584
+    },
+    {
+      "id": 2,
+      "from_frame": 0,
+      "to_frame": 1,
+      "previous_latitude": 23.463023252969577,
+      "latitude": 23.463018502241948,
+      "previous_longitude": 120.44445201219564,
+      "longitude": 120.44445070134903,
+      "previous_svg": [
+        343.74600823856167,
+        433.77641072433477
+      ],
+      "svg": [
+        343.1027863885789,
+        436.30334123654114
+      ],
+      "dlat": -4.750727629954099e-06,
+      "dlon": -1.3108466134781338e-06,
+      "dx": -0.6432218499827513,
+      "dy": 2.526930512206377
+    }
+  ],
+  "image_recalibration": false,
+  "vehicle_rigid_registration": false,
+  "background_rigid_registration": true,
+  "road_snapping": false,
+  "limits": "Checks displayed points against DB coordinates. It does not prove DB calibration agrees with the physical scene."
+}

@@ -1,9 +1,10 @@
 import React, { useRef, useState } from "react";
-import { ArrowRight, Clock, Crosshair, FolderKanban, MapPin, SlidersHorizontal, Spline, Video, X } from "lucide-react";
+import { ArrowRight, Clock, Crosshair, FolderKanban, MapPin, SlidersHorizontal, Spline, X } from "lucide-react";
 import { api } from "@/api/client";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/use-toast";
 import SiteMap from "./SiteMap";
+import SiteGeographicMap from "./SiteGeographicMap";
 import SiteTrackingModeField, { useSiteTrackingMode } from "./SiteTrackingModeField";
 import SitePropertiesFields, { sitePropertiesPayload, siteToProperties, validateSiteProperties } from "./SitePropertiesFields";
 
@@ -15,6 +16,7 @@ function InfoCard({ icon: Icon, label, value }) {
 
 export default function SiteOverviewTab({ site, onNavigate, onSiteUpdated }) {
   const { toast } = useToast();
+  const [showGeographicMap, setShowGeographicMap] = useState(false);
   const [showProperties, setShowProperties] = useState(false);
   const [form, setForm] = useState(() => siteToProperties(site));
   const [initialForm, setInitialForm] = useState(() => siteToProperties(site));
@@ -80,8 +82,8 @@ export default function SiteOverviewTab({ site, onNavigate, onSiteUpdated }) {
   };
   return <div className="space-y-6">
     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <button type="button" onClick={() => setShowGeographicMap(true)} className="rounded-xl border border-border bg-card p-4 text-left shadow-soft transition-colors hover:border-primary/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"><MapPin className="h-4 w-4 text-accent" /><p className="mt-3 font-display text-xl font-bold">地理位置</p><p className="mt-1 text-xs text-muted-foreground">周邊路網與正北方位</p></button>
       <InfoCard icon={FolderKanban} label="分析專案" value={`${number(site.project_count)} 個`} />
-      <InfoCard icon={Video} label="影片" value={`${number(site.video_count)} 支`} />
       <InfoCard icon={Spline} label="車輛軌跡" value={`${number(site.trajectory_count)} 條`} />
       <InfoCard icon={Clock} label="最近分析" value={date(site.last_analysis_date)} />
     </div>
@@ -96,6 +98,8 @@ export default function SiteOverviewTab({ site, onNavigate, onSiteUpdated }) {
       <div className="border-b border-border px-5 py-4"><h3 className="font-display font-semibold">地點位置</h3><p className="mt-1 text-xs text-muted-foreground">中心座標採 WGS84；未設定時不推測位置。</p></div>
       {coordinates ? <SiteMap sites={[site]} onSelect={() => {}} className="h-[clamp(300px,42vh,420px)] rounded-none border-0 shadow-none" /> : <div className="flex h-[clamp(300px,42vh,420px)] flex-col items-center justify-center overflow-hidden bg-muted/20 text-center"><MapPin className="h-8 w-8 text-muted-foreground/40" /><p className="mt-3 text-sm font-semibold">尚未設定中心座標</p><p className="mt-1 text-xs text-muted-foreground">請在地點資料中填入 WGS84 緯度與經度。</p></div>}
     </section>
+
+    {showGeographicMap && <SiteGeographicMap key={site.id} site={site} open={showGeographicMap} onOpenChange={setShowGeographicMap} />}
 
     {showProperties && (
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-foreground/40 p-4 backdrop-blur-sm" onClick={closeProperties}>

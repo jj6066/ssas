@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { Crosshair, Loader2 } from "lucide-react";
 import { api } from "@/api/client";
 import PagePlaceholder from "@/components/PagePlaceholder";
@@ -10,6 +10,9 @@ const actionClass = "inline-flex h-10 items-center justify-center rounded-md bg-
 export default function SiteCalibrationEntry({ site, onNavigate }) {
   const [retry, setRetry] = useState(0);
   const [state, setState] = useState({ loading: true, calibration: null, projectVideo: null, error: "" });
+  const updateCalibration = useCallback((calibration) => {
+    setState((current) => ({ ...current, calibration }));
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -45,13 +48,21 @@ export default function SiteCalibrationEntry({ site, onNavigate }) {
   const referenceVideo = state.projectVideo || {
     thumbnail_artifact_id: site.reference_video_thumbnail_artifact_id,
   };
+  const gridMeters = Number(state.calibration.grid_meters);
+  const roadWidth = Number(state.calibration.aerial_grid_width) * gridMeters;
+  const roadLength = Number(state.calibration.aerial_grid_height) * gridMeters;
+  const dimensionsAvailable = Number.isFinite(roadWidth) && roadWidth > 0
+    && Number.isFinite(roadLength) && roadLength > 0;
   return <div className="space-y-4">
-    <header><h3 className="font-display text-lg font-bold">地點校正</h3><p className="mt-1 text-sm text-muted-foreground">此地點相機的固定校正由各分析專案共用，不屬於單一 Project。</p></header>
+    <header><h3 className="font-display text-lg font-bold">地點校正</h3><p className="mt-1 text-sm text-muted-foreground">{dimensionsAvailable
+      ? `校正路寬 ${roadWidth.toFixed(2)} 公尺 · 道路長度 ${roadLength.toFixed(2)} 公尺`
+      : "尚無路寬與道路長度資料"}</p></header>
     {!state.projectVideo && <div className="rounded-lg border border-border bg-muted/20 px-4 py-3 text-xs text-muted-foreground">目前顯示已儲存的地點校正。若要編輯，請先在專案分析上傳可用的來源影片。</div>}
     <SiteCalibrationTab
       key={`${site.id}:${state.calibration.calibration_id}:${state.calibration.project_id || "site"}`}
       site={site}
       initialCalibration={state.calibration}
+      onCalibrationChange={updateCalibration}
       projectVideo={referenceVideo}
       autoRequestAnalysis={false}
       readOnly={!state.projectVideo || !["owner", "admin", "analyst"].includes(site.membership_role)}

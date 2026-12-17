@@ -1,0 +1,116 @@
+{
+  "site_id": "b5faa581-02c6-49a5-a10f-f5e8e5547499",
+  "site_name": "嘉義市民生南路",
+  "calibration_id": "82f75598-7887-4116-9379-288816487d13",
+  "image": {
+    "lb": {
+      "x": 187,
+      "y": 573
+    },
+    "lt": {
+      "x": 1396,
+      "y": 444
+    },
+    "rb": {
+      "x": 1519,
+      "y": 847
+    },
+    "rt": {
+      "x": 1770,
+      "y": 495
+    }
+  },
+  "geo": {
+    "lbe": {
+      "latitude": 23.463129,
+      "longitude": 120.444634
+    },
+    "lte": {
+      "latitude": 23.462617,
+      "longitude": 120.444434
+    },
+    "rbe": {
+      "latitude": 23.463178,
+      "longitude": 120.444507
+    },
+    "rte": {
+      "latitude": 23.462671,
+      "longitude": 120.444302
+    }
+  },
+  "video": "/home/eric/data/videos/MinshengSouthRoad.mp4",
+  "tracking": "test/road_tracking_results/current",
+  "output": "test/map_flow/current",
+  "map2svg": "map2svg/map2svg.py",
+  "duration_seconds": 180,
+  "map_margin_m": 30,
+  "render_fps": 6,
+  "marker_radius_px": 5,
+  "label_font_px": 12,
+  "source": "read-only core.calibration_version active snapshot 2026-12-15",
+  "note": "Experimental observed bottom-center markers; media time, no canonical vehicle body or speed calculation",
+  "map_settings": {
+    "default_lanes": 2,
+    "lane_width_m": 3.25,
+    "corner_radius_m": 5,
+    "facilities": false,
+    "islands": false,
+    "connections": true
+  },
+  "render_size": [
+    1920,
+    1080
+  ],
+  "font_path": "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
+  "alignment": {
+    "orientation": "far_up_near_down",
+    "divider_reference": "User 2026-12-15: central yellow marking separates directions",
+    "median_samples": 15,
+    "yellow_hsv_low": [
+      15,
+      90,
+      90
+    ],
+    "yellow_hsv_high": [
+      40,
+      255,
+      255
+    ],
+    "mad_gate": 4,
+    "band_rows": 80,
+    "minimum_yellow_pixels": 100,
+    "minimum_bands": 8,
+    "edge_percentiles": [
+      10,
+      90
+    ],
+    "road_display_height": 780,
+    "road_offset_x": 160,
+    "road_offset_y": 110,
+    "canvas_width": 520,
+    "canvas_height": 1020,
+    "extension_each_end_m": 30,
+    "extension_source": "User: extend road 30 metres at both ends; observation region centered"
+  },
+  "svg_source": "/home/eric/Downloads/路口交通工程示意圖 (3).svg",
+  "svg_zoom": 1,
+  "context": {
+    "minimum_margin_m": 50,
+    "include_nearest_named_crossroad": false,
+    "crossroad_context_margin_m": 20,
+    "osm_cache": "test/map_flow/current/osm.json",
+    "target_osm_way": "563461874",
+    "lane_source": "Unknown: no verified lane count or lane-line geometry; internal SUMO directional strips are rendering scaffolding only",
+    "show_inferred_lane_markings": false,
+    "road_boundary_source": "User request: observation road edges must share calibration four-corner boundary"
+  },
+  "motion_display": {
+    "trail_seconds": 0.6,
+    "minimum_displacement_m": 0.3,
+    "meaning": "observed displacement arrow, not canonical body heading"
+  },
+  "persisted_source": {
+    "run_id": "088550fd-1653-42cc-ac81-040cf7964496",
+    "provenance": "Current completed project for exact matching video SHA256, read-only discovery 2026-12-15"
+  }
+}

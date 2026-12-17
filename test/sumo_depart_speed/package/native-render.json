@@ -1,0 +1,40 @@
+{
+  "renderer": "native SUMO GUI",
+  "scheme": "standard",
+  "viewport_boundary_m": [
+    [
+      -1.139863221884497,
+      -0.015
+    ],
+    [
+      28.469863221884495,
+      75.585
+    ]
+  ],
+  "native_size": [
+    902,
+    2303
+  ],
+  "calibrated_size": [
+    912,
+    2520
+  ],
+  "grid_meters": 0.03,
+  "net_offset_m": [
+    0.0,
+    0.0
+  ],
+  "target_to_native_pixels": [
+    [
+      0.9138888888888891,
+      0.0,
+      34.223611111111076
+    ],
+    [
+      0.0,
+      0.913888888888889,
+      -0.043055555555538194
+    ]
+  ],
+  "resampling": "linear; no road geometry redrawn"
+}

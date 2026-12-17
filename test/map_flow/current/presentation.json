@@ -1,0 +1,25 @@
+{
+  "matrix": [
+    [
+      -1.0545247954933155,
+      -0.3001019814088953,
+      1024.912337139545
+    ],
+    [
+      0.4389869036494659,
+      -0.9150791768099287,
+      860.1744262013328
+    ],
+    [
+      5.9633631391324986e-06,
+      0.00019089301387099173,
+      1.0
+    ]
+  ],
+  "road_bearing_degrees": 200.135678037995,
+  "reverse_bearing_degrees": 20.135678037995035,
+  "orientation": "far_up_near_down",
+  "transform": "Common four-corner projective rectification for background, ROI, tracks and arrows; display only",
+  "rectangle_width": 70.88816316308035,
+  "rectangle_height": 289.5080267933932
+}

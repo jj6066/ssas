@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='utf-8'?>
+<configuration>
+  <input>
+    <net-file value="net.xml" />
+    <route-files value="routes.rou.xml" />
+  </input>
+  <time>
+    <end value="3591" />
+  </time>
+</configuration>

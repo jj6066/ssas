@@ -1,0 +1,9 @@
+{
+  "black_path_id": "calibrated-road-boundary",
+  "sampled_edge_points": 202,
+  "maximum_blue_black_separation_svg_px": 2.3703705664956942e-09,
+  "rectangle_top_delta_y": 0.0,
+  "rectangle_bottom_delta_y": 1.1368683772161603e-13,
+  "rectangle_left_delta_x": 5.684341886080802e-14,
+  "rectangle_right_delta_x": -5.684341886080802e-14
+}

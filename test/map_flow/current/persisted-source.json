@@ -1,0 +1,16 @@
+{
+  "run_id": "088550fd-1653-42cc-ac81-040cf7964496",
+  "project_id": "f24652f6-24a2-45ef-b594-b4d2b60310c8",
+  "calibration_id": "82f75598-7887-4116-9379-288816487d13",
+  "checksum_sha256": "ab80dbf5435711a8c9057bbcec96fc5baea795d3f1c12b5b20c617fd578100b6",
+  "fps": 18,
+  "width": 1920,
+  "height": 1080,
+  "frame_count": 10801,
+  "requested_frames": 3240,
+  "exported_observations": 8424,
+  "distinct_vehicle_ids": 97,
+  "csv_sha256": "96ca0bf6e2e1dc622ec5dc96c59c2ace5bc3d6c5505ed732712313b31c5d0c72",
+  "database_access": "BEGIN READ ONLY; SELECT/COPY TO STDOUT only",
+  "data_source": "tracking.carlist persisted latitude/longitude, no image recalibration"
+}

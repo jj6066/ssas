@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- generated on 2026-12-14T17:49:46.850164+08:00 by Eclipse SUMO netconvert 1.27.1
+<netconvertConfiguration xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/netconvertConfiguration.xsd">
+
+    <input>
+        <node-files value="/home/eric/data/trans/site-6cbf3fd6/projects/runs/e6a4ae81-a6ab-4159-ae37-fe7eca8930d7/.automatic-network-cv_j2_ja/nodes.nod.xml"/>
+        <edge-files value="/home/eric/data/trans/site-6cbf3fd6/projects/runs/e6a4ae81-a6ab-4159-ae37-fe7eca8930d7/.automatic-network-cv_j2_ja/edges.edg.xml"/>
+    </input>
+
+    <output>
+        <output-file value="/home/eric/data/trans/site-6cbf3fd6/projects/runs/e6a4ae81-a6ab-4159-ae37-fe7eca8930d7/.automatic-network-cv_j2_ja/net.xml"/>
+    </output>
+
+    <processing>
+        <offset.disable-normalization value="true"/>
+    </processing>
+
+    <junctions>
+        <no-turnarounds value="true"/>
+    </junctions>
+
+</netconvertConfiguration>
+-->
+
+<net version="1.20" junctionCornerDetail="5" limitTurnSpeed="5.50" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/net_file.xsd">
+
+    <location netOffset="0.00,0.00" convBoundary="8.45,0.00,23.75,75.57" origBoundary="4.53,0.00,26.40,75.57" projParameter="!"/>
+
+    <edge id="down" from="down_from" to="down_to" priority="-1" spreadType="center">
+        <lane id="down_0" index="0" speed="16.33" length="75.60" width="4.16" customShape="1" shape="5.32,75.61 4.53,0.00"/>
+        <lane id="down_1" index="1" speed="16.33" length="75.60" width="0.88" customShape="1" shape="7.84,75.58 7.06,0.00"/>
+        <lane id="down_2" index="2" speed="16.33" length="75.60" width="3.55" customShape="1" shape="10.06,75.57 9.27,-0.01"/>
+        <lane id="down_3" index="3" speed="16.33" length="75.60" width="3.79" customShape="1" shape="13.73,75.57 12.94,-0.05"/>
+    </edge>
+    <edge id="up" from="up_from" to="up_to" priority="-1" spreadType="center">
+        <lane id="up_0" index="0" speed="16.33" length="75.60" width="2.65" customShape="1" shape="25.61,-0.03 26.40,75.57"/>
+        <lane id="up_1" index="1" speed="16.33" length="75.60" width="7.93" customShape="1" shape="20.33,0.00 21.11,75.60"/>
+    </edge>
+
+    <junction id="down_from" type="dead_end" x="9.24" y="75.57" incLanes="" intLanes="" shape="15.62,75.50 3.24,75.63"/>
+    <junction id="down_to" type="dead_end" x="8.45" y="0.00" incLanes="down_0 down_1 down_2 down_3" intLanes="" shape="2.45,0.06 14.83,-0.07"/>
+    <junction id="up_from" type="dead_end" x="22.97" y="0.00" incLanes="" intLanes="" shape="16.37,0.07 26.93,-0.04"/>
+    <junction id="up_to" type="dead_end" x="23.75" y="75.57" incLanes="up_0 up_1" intLanes="" shape="27.72,75.53 17.15,75.64"/>
+
+</net>

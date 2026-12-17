@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, Crosshair } from "lucide-react";
 import { api } from "@/api/client";
@@ -10,6 +10,9 @@ export default function ProjectCalibration() {
   const { siteId, projectId } = useParams();
   const navigate = useNavigate();
   const [state, setState] = useState({ loading: true, site: null, calibration: null, projectVideo: null, error: "" });
+  const updateCalibration = useCallback((calibration) => {
+    setState((current) => ({ ...current, calibration }));
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -36,6 +39,12 @@ export default function ProjectCalibration() {
     return <div className="space-y-4"><PagePlaceholder icon={Crosshair} title="無法開啟 Project Calibration" description={state.error} /><div className="flex justify-center"><Button onClick={() => navigate(`/sites/${siteId}?tab=projects`)}>返回專案影片</Button></div></div>;
   }
 
+  const gridMeters = Number(state.calibration.grid_meters);
+  const roadWidth = Number(state.calibration.aerial_grid_width) * gridMeters;
+  const roadLength = Number(state.calibration.aerial_grid_height) * gridMeters;
+  const dimensionsAvailable = Number.isFinite(roadWidth) && roadWidth > 0
+    && Number.isFinite(roadLength) && roadLength > 0;
+
   return <div className="space-y-4">
     <header className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
       <div>
@@ -43,10 +52,12 @@ export default function ProjectCalibration() {
           <ArrowLeft className="h-4 w-4" /> 專案影片
         </button>
         <div className="mt-1 flex items-center gap-2"><Crosshair className="h-5 w-5 text-accent" /><h1 className="font-display text-2xl font-bold tracking-tight">Camera Calibration</h1></div>
-        <p className="mt-1 text-xs text-muted-foreground">{state.calibration.project_name} · 此 Camera 的固定 homography</p>
+        <p className="mt-1 text-xs text-muted-foreground">{dimensionsAvailable
+          ? `校正路寬 ${roadWidth.toFixed(2)} 公尺 · 道路長度 ${roadLength.toFixed(2)} 公尺`
+          : "路寬與道路長度尚未完成計算"}</p>
       </div>
       {state.calibration.current_run_id && <Button variant="outline" onClick={() => navigate(`/sites/${siteId}/projects/${state.calibration.source_video_artifact_id}`)}>查看目前分析結果</Button>}
     </header>
-    <SiteCalibrationTab site={state.site} initialCalibration={state.calibration} projectVideo={state.projectVideo} />
+    <SiteCalibrationTab site={state.site} initialCalibration={state.calibration} projectVideo={state.projectVideo} onCalibrationChange={updateCalibration} />
   </div>;
 }

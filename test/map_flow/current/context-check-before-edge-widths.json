@@ -1,0 +1,75 @@
+{
+  "observations": 8055,
+  "outside_drawn_road": 125,
+  "outside_examples": [
+    {
+      "frame": 147,
+      "id": 22,
+      "distance_m": 0.06757395199418265
+    },
+    {
+      "frame": 148,
+      "id": 22,
+      "distance_m": 0.0706928222574289
+    },
+    {
+      "frame": 149,
+      "id": 22,
+      "distance_m": 0.082320781438816
+    },
+    {
+      "frame": 150,
+      "id": 22,
+      "distance_m": 0.06814369017802609
+    },
+    {
+      "frame": 151,
+      "id": 22,
+      "distance_m": 0.0938814414248167
+    },
+    {
+      "frame": 152,
+      "id": 22,
+      "distance_m": 0.07159919111696096
+    },
+    {
+      "frame": 153,
+      "id": 22,
+      "distance_m": 0.07254300958871403
+    },
+    {
+      "frame": 154,
+      "id": 22,
+      "distance_m": 0.08097552229965899
+    },
+    {
+      "frame": 155,
+      "id": 22,
+      "distance_m": 0.13470689727430368
+    },
+    {
+      "frame": 156,
+      "id": 22,
+      "distance_m": 0.10543902892890215
+    }
+  ],
+  "wrong_side_of_drawn_divider": 0,
+  "side_examples": [],
+  "within_1cm_divider_ambiguous": 0,
+  "max_pair_distance_change_m": 5.88418203051333e-15,
+  "max_projection_error_m": 4.3944641265813476e-14,
+  "margins_m": [
+    49.99999999999999,
+    50.256895118876955,
+    100.86900201187547,
+    101.14454293779332
+  ],
+  "roads": [
+    "世賢路四段",
+    "未命名道路",
+    "民生南路",
+    "美源街"
+  ],
+  "rigid_transform_no_reflection": true,
+  "limits": "Drawing agreement and relative-side checks; absolute position along road still inherits original calibration, not independent surveyed validation"
+}

@@ -2099,12 +2099,14 @@ async def oauth_callback(provider: str, request: Request, code: str, state: str)
 
 from .conflict_routes import register_conflict_routes
 from .project_calibrations import register_project_calibration_routes
+from .geographic_map import register_geographic_map_routes
 from .run_artifacts import fetch_run_stages, register_run_artifact_routes
 from .surrogate_routes import register_surrogate_routes
 from .traffic_routes import register_traffic_routes
 
 register_traffic_routes(app, pool, current_user, _site_row, _audit_site)
 register_project_calibration_routes(app, pool, current_user, _audit_site)
+register_geographic_map_routes(app, pool, current_user)
 register_conflict_routes(app, pool, current_user, _authorized_run)
 register_surrogate_routes(app, pool, current_user, _authorized_run)
 register_run_artifact_routes(app, pool, current_user, _authorized_run)

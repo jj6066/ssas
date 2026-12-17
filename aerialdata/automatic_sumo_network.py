@@ -63,8 +63,7 @@ def infer_lanes(road, paint, rows, canvas):
 
     The calibration convention defines longitudinal travel along Y. Direction
     footprints choose the appropriate road ribbon; they never move observations.
-    Paint support uses Otsu's data-selected threshold. A stripe cannot create a
-    lane narrower than the narrowest vehicle actually observed in this Run.
+    Otsu selects paint within the usable interior of each road ribbon.
     """
     grid = canvas.grid_meters
     groups = {}
@@ -142,7 +141,12 @@ def infer_lanes(road, paint, rows, canvas):
             split = (sum(left)/2 + sum(right)/2)/2
             left[1], right[0] = split, split
     models, evidence = {}, {}
-    minimum_width = min(TYPE_PROPERTIES[VEHICLE_TYPES[r['classid']]][2] for r in rows)
+    # A motorcycle should not by itself justify splitting a mixed road into
+    # narrow strips. Count each observed vehicle width once, independent of
+    # traffic volume, track duration and classes sharing the same dimensions.
+    vehicle_widths = {TYPE_PROPERTIES[VEHICLE_TYPES[r['classid']]][2] for r in rows}
+    minimum_width = min(vehicle_widths)
+    separator_clearance = float(np.median(sorted(vehicle_widths)))
     for direction, observations in profiles.items():
         if len(observations) < 2:
             raise ValueError(f'No longitudinal road support for {direction}')
@@ -171,8 +175,14 @@ def infer_lanes(road, paint, rows, canvas):
             component_width = stats[label, cv2.CC_STAT_WIDTH]
             component_height = stats[label, cv2.CC_STAT_HEIGHT]
             if component_height > component_width:
-                weights[label] = component_height / component_width
+                # Each painted pixel already contributes once. Soften the extra
+                # length factor so separate dashes can compete with solid paint.
+                weights[label] = math.sqrt(component_height) / component_width
         supports = weights[labels].sum(axis=0) / len(profile)
+        physical_width = float(np.median(widths) * grid / math.sqrt(1+common_slope**2))
+        # Exclude curb and divider paint before it can set the Otsu threshold.
+        clearance = np.minimum(fractions, 1 - fractions) * physical_width
+        supports[clearance < separator_clearance] = 0
         intensity = np.rint(supports / supports.max() * 255).astype(np.uint8) if supports.max() else np.zeros(bins, np.uint8)
         cutoff, binary = cv2.threshold(intensity, 0, 255, cv2.THRESH_BINARY | cv2.THRESH_OTSU)
         candidates = []
@@ -184,9 +194,8 @@ def infer_lanes(road, paint, rows, canvas):
         # Accept strongest measured separators first; reject paint that would
         # split off an impossible sliver using the existing vehicle-width model.
         bounds = [0., 1.]
-        physical_width = float(np.median(widths) * grid / math.sqrt(1+common_slope**2))
         for support, position in sorted(candidates, reverse=True):
-            if min(abs(position-existing) for existing in bounds) * physical_width >= minimum_width:
+            if min(abs(position-existing) for existing in bounds) * physical_width >= separator_clearance:
                 bounds.append(position)
         bounds.sort()
         lanes = []
@@ -208,6 +217,7 @@ def infer_lanes(road, paint, rows, canvas):
         evidence[direction] = {'curb_profiles_pixels': measured_profile.tolist(),
                                'regularized_profiles_pixels': profile.tolist(),
                                'joint_longitudinal_slope':common_slope,
+                               'separator_clearance_m': separator_clearance,
                                'paint_support': supports.tolist(), 'otsu_cutoff': float(cutoff),
                                'boundary_fractions': bounds, 'observed_direction_axis': axes[direction].tolist(),
                                'source_observations': source_count,
@@ -309,7 +319,7 @@ def generate_network(context, rows, output: Path, config_path: Path, *, segment=
                     'configuration_sha256':checksum(config_path),
                     'source_paint_otsu_cutoff':float(threshold),
                     'observed_footprint_pixels':int(observed_support.sum()),
-                    'method':'video semantics plus observed inscribed vehicle footprints, robust straight road ribbons and source paint support'}
+                    'method':'video semantics plus observed inscribed vehicle footprints, robust straight road ribbons and clearance-filtered longitudinal paint support'}
         (staged/'geometry-evidence.json').write_text(json.dumps(geometry,ensure_ascii=False,indent=2))
         manifest = {'context': {'project_id':str(context.project_id),'calibration_id':str(context.calibration_id),
                                 'current_run_id':str(context.run_id),'aerial_grid_width':width,
