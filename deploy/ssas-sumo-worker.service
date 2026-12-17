@@ -1,0 +1,29 @@
+[Unit]
+Description=SSAS offline SUMO experiments
+After=postgresql.service
+
+[Service]
+Type=simple
+User=@SSAS_RUNTIME_USER@
+Group=@SSAS_RUNTIME_GROUP@
+WorkingDirectory=/var/www/ssas/backend
+EnvironmentFile=/etc/ssas/ssas-api.env
+Environment=SSAS_SUMO_POLICY=@SSAS_SUMO_POLICY@
+Environment=PYTHONNOUSERSITE=1
+ExecStart=/opt/ssas-api/.venv/bin/python -m ssas_api.sumo.worker
+Restart=on-failure
+KillMode=control-group
+PrivateTmp=true
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=read-only
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+ReadWritePaths=@SSAS_TRANS_PATH@
+RestrictSUIDSGID=true
+LockPersonality=true
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

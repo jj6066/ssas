@@ -139,7 +139,7 @@ def register_run_artifact_routes(app, pool, current_user, authorized_run) -> Non
                        relative_path,checksum_sha256,size_bytes,mime_type,version,
                        metadata,created_at
                 FROM storage.artifact
-                WHERE run_id=%s AND available
+                WHERE run_id=%s AND available AND stage IS DISTINCT FROM 'sumo_simulation'
                 ORDER BY stage NULLS FIRST,artifact_type,version,created_at,id
                 """,
                 (run_id,),
@@ -192,6 +192,8 @@ def register_run_artifact_routes(app, pool, current_user, authorized_run) -> Non
                 (artifact_id, user["id"], list(DOWNLOADABLE_ARTIFACT_TYPES)),
             )
             artifact = cur.fetchone()
+            if not artifact and hasattr(app.state, "simulation_download"):
+                return app.state.simulation_download(conn, user, artifact_id)
             if not artifact:
                 raise HTTPException(
                     status_code=404,

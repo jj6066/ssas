@@ -96,6 +96,13 @@ def project_files(cur, project, config, *, lock=False):
     if cur.fetchone()['busy']:
         raise HTTPException(409, BUSY)
 
+    cur.execute("SELECT to_regclass('simulation.experiment') AS experiments")
+    if cur.fetchone()['experiments']:
+        cur.execute("""SELECT 1 FROM simulation.experiment WHERE run_id=ANY(%s::uuid[])
+                       AND status IN ('queued','running','cancelling') LIMIT 1""", (runs,))
+        if cur.fetchone():
+            raise HTTPException(409, BUSY)
+
     # Lock before checking references. FK writers must finish before we decide
     # what belongs to a surviving video, calibration, report or other run.
     cur.execute("""SELECT id,project_id,run_id,site_id,artifact_type,relative_path,storage_key,storage_backend,

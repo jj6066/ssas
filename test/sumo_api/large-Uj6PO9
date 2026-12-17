@@ -1,0 +1,7 @@
+Success.
+/home/eric/anaconda3/envs/earth/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient as TestClient  # noqa
+routes 2.5281384929985506 succeeded {'observed_samples': 64556, 'expected_vehicles': 949, 'simulated_samples': 47361} None
+{'collision_count': 0, 'paired_vehicles': 917, 'removal_reasons': {}, 'arrived_vehicles': 949, 'removed_vehicles': 0, 'departed_vehicles': 949, 'expected_vehicles': 949, 'teleported_vehicles': 0, 'unfinished_vehicles': 0, 'not_departed_vehicles': 0, 'comparable_speed_vehicles': 904, 'comparable_travel_time_vehicles': 0}
+flows 2.527225901998463 succeeded {'observed_samples': 64556, 'expected_vehicles': 949, 'simulated_samples': 47361} None
+{'collision_count': 0, 'paired_vehicles': 917, 'removal_reasons': {}, 'arrived_vehicles': 949, 'removed_vehicles': 0, 'departed_vehicles': 949, 'expected_vehicles': 949, 'teleported_vehicles': 0, 'unfinished_vehicles': 0, 'not_departed_vehicles': 0, 'comparable_speed_vehicles': 904, 'comparable_travel_time_vehicles': 0}

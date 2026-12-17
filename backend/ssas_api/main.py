@@ -2140,3 +2140,22 @@ async def physical_time_request_validation(request, exc):
 register_account_admin_routes(app, pool, current_user)
 register_archived_project_routes(app, pool, current_user, HLS_ROOT)
 register_maintenance_routes(app, pool, current_user)
+
+# Enabled only after the simulation migration and an explicit deployment policy.
+_sumo_policy_file = Path(os.environ["SSAS_SUMO_POLICY"]) if os.environ.get("SSAS_SUMO_POLICY") else (
+    Path(__file__).resolve().parents[2] / "deploy" / "sumo-policy.json"
+)
+if os.environ.get("SSAS_SUMO_POLICY") or _sumo_policy_file.is_file():
+    from .sumo.common import policy as simulation_policy
+    from .sumo.routes import register as register_simulations
+
+    register_simulations(app, pool, current_user, settings.jwt_secret,
+                         simulation_policy(_sumo_policy_file))
+
+    @app.middleware("http")
+    async def private_simulation_responses(request: Request, call_next):
+        response = await call_next(request)
+        if re.match(r"^/api/(?:runs/[^/]+/sumo-(?:capabilities|simulations)|sumo-simulations)(?:/|$)",
+                    request.url.path):
+            response.headers["Cache-Control"] = "private, no-store"
+        return response

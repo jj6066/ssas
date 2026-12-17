@@ -18,6 +18,7 @@ import ConflictAnalysis from "./project/ConflictAnalysis";
 import ConflictZones from "./project/ConflictZones";
 import SurrogateSafety from "./project/SurrogateSafety";
 import AnalysisReport from "./project/AnalysisReport";
+import SumoSimulation from "./project/SumoSimulation";
 import SumoExportButton from "./project/SumoExportButton";
 import VissimExportButton from "./project/VissimExportButton";
 
@@ -28,6 +29,7 @@ const TABS = [
   { key: "conflicts", icon: CarFront, label: "安全衝突" },
   { key: "conflict-zones", icon: MapPinned, label: "衝突區域" },
   { key: "surrogate", icon: LineChart, label: "替代安全指標" },
+  { key: "sumo", icon: Route, label: "SUMO 模擬" },
   { key: "report", icon: FileBarChart, label: "分析報告" },
 ];
 
@@ -91,6 +93,7 @@ export default function ProjectWorkspace({ site, project, onEditCalibration }) {
       {tab === "conflicts" && <ConflictAnalysis project={displayProject} targetEvent={conflictTarget} />}
       {tab === "conflict-zones" && <ConflictZones project={displayProject} onOpenConflict={openConflictEvidence} />}
       {tab === "surrogate" && <SurrogateSafety project={project} onOpenConflict={openConflictEvidence} />}
+      {tab === "sumo" && <SumoSimulation key={project.run || "no-run"} project={project} />}
       {tab === "report" && <AnalysisReport project={project} site={site} />}
     </div>
   );

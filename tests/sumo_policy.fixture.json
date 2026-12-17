@@ -1,0 +1,14 @@
+{
+  "parameter_policy": {
+    "seed":{"min":0,"max":2147483647,"default":42},
+    "step_length_s":{"min":0.05,"max":1,"default":0.1},
+    "drain_time_s":{"min":0,"max":600,"default":60}
+  },
+  "limits": {
+    "max_active_per_run":2,"max_queued_per_workspace":2,"wall_timeout_s":300,
+    "max_output_bytes":1073741824,"max_window_s":60,"max_points_per_page":5000,
+    "max_list_limit":200,"default_list_limit":50,"poll_after_ms":1000,"source_token_ttl_s":600
+  },
+  "comparison_policy":{"id":"physical_center","version":"v1","max_observed_gap_s":0.5,"max_simulated_gap_s":1},
+  "lease_s":30,"heartbeat_s":1,"cpu_s":240,"memory_bytes":4294967296,"max_input_bytes":536870912,"issue_limit":20
+}

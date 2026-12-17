@@ -1,0 +1,18 @@
+[Unit]
+Description=SSAS offline SUMO experiments
+
+[Service]
+Type=simple
+WorkingDirectory=@SSAS_ROOT@/backend
+Environment=SSAS_SUMO_POLICY=@SSAS_ROOT@/deploy/sumo-policy.json
+Environment=SSAS_SUMO_API_UNIT=ssas-api.service
+Environment=PYTHONNOUSERSITE=1
+ExecStart=@SSAS_PYTHON@ -m ssas_api.sumo.worker
+Restart=on-failure
+RestartSec=@SSAS_LEASE@s
+KillMode=control-group
+NoNewPrivileges=true
+UMask=0077
+
+[Install]
+WantedBy=default.target

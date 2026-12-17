@@ -4,9 +4,10 @@ Read [AGENTS.md](../AGENTS.md). Updated 2026-12-17.
 完整前版見 [12/15 前臺及歷史驗證](archive/handoff-before-archived-projects-20261215.md)。
 
 ## Status
-
+12/17 23:46 依使用者指示收工。API、分析 worker、SUMO worker、Nginx 均 active。台88與國3保留原包，等使用者確認後再處理，不自動重跑。
+12/17 23:22 按指示更新目前 Run SUMO 下載，排除 songshan13。松山14、民生南路、堤頂已替換，行天宮兩案 94b3e02e／248a57f9 利用快取路網新增獨立下載（原 HLS 失敗未改）。5 包 XSD、原生兩模式、正式成員下載及 capabilities 通過，堤頂僅縮減 JSON 空白，隔離兩模式各3938輛完成。見 test/sumo_refresh/ 及備份 deploy/backups/sumo-refresh-20261217-232220/。未重跑影片或修改軌跡。
+12/17 [SUMO 現況比較](sumo-simulation-api.md) 第1至11節已實作。使用者確認正式值，23:17 在 wenzao1 套用060、啟動使用者級 worker 及 API HUP。未送正式實驗。前臺於23:24發布，新增建立／取消、同步回放、逐車比較與下載；見[前臺驗收](sumo-simulation-frontend.md)與[後臺設定](sumo-simulation-operations.md)。
 12/17 SUMO 估計初速已在 wenzao1 發布。sumo_display_export.py、export_existing_sumo.py 共用 sumo_depart_speed.py，按物理時間取第一筆非空、有限、非負速度，保留真零，無有效速度列出 ID 並中止。新匯出程序直接載入。未改 VISSIM、DB、舊 Run 下載或服務。備份 deploy/backups/sumo-depart-speed-20261217-201134。
-
 12/17 GET /api/sites/{site_id}/geographic-map 已在 wenzao1 發布，舊 GET /api/projects/{project_id}/geographic-map 保留。前臺已切換地點API，取消專案選單，標題及下載使用地點名稱；顯示框最大寬與圖片高度放大20%（受螢幕限制），見[地理位置圖](geographic-map-api.md)。東西中心沿用地點，南北改以觀測區上下界中點置中，四周各至少 85 m，松山擴至 108 m。
 
 12/17 依使用者指示直接修正正式 SUMO 車道推估並在 wenzao1 發布。只影響新建路網，未重算既有 Run、快取或下載包。歷史 songshan13 僅供對照，附圖吻合 Run e6a4ae81。
@@ -27,7 +28,6 @@ Read [AGENTS.md](../AGENTS.md). Updated 2026-12-17.
 12/15 使用者通知後臺完成並明確授權啟用；前臺「系統設定 → 封存資料管理」已發布啟用版，ARCHIVED_PROJECTS_API_ENABLED=true。只驗證讀取，未刪除正式專案。
 
 ## Previous-day carry-over
-
 - 12/16 松山歷史包與新包原生模擬通過，車道估計仍有落差。map_flow 為獨立試作，實際標線及地圖定位未驗收。
 - 12/15 已完成下列封存／維護與校正頁變更；map_flow改用正式經緯度後使用者指出底圖錯位，12/16僅處理此test顯示退步。
 - 12/14 完成地點跟蹤模式前後臺與分析分流、描邊 OCR、軌跡分頁優化並本機啟用；新片完整分析及算法獨立驗收仍待完成。封存仍保留資料，永久清理沒有執行。
@@ -52,20 +52,19 @@ Read [AGENTS.md](../AGENTS.md). Updated 2026-12-17.
 
 ## Today's objective
 
+新增獨立 SUMO 背景實驗、回放、比較與下載 API，沿用原 Run 權限，不重算既有分析。
+
 完成地點版地理位置圖後臺。依地點與相機共用校正產圖，無校正仍出圖，無額外可見說明。
 
 修正正式 SUMO 推估中路緣實線壓過虛線、相鄰誤分窄車道問題。
 
 ## Completed work
-
-- 12/17 制定 [SUMO現況模擬API契約](sumo-simulation-api.md)，範圍為背景執行、離線回放及實測比較；僅文件提案，未實作端點、DB、worker或前臺。來源Run固定快照、初速政策、共用座標／物理時間、缺值與截尾、冪等取消、權限及驗收均已定義。
-
+- 12/17 SUMO播放器已補原檢視器風格的符合寬度／完整顯示／縮放／重設／全螢幕，數字車號、疊合標籤去重（保留兩來源位置）。瀏覽器全螢幕進出、同步縮放及標籤驗證、lint/build通過，typecheck仍236項。已發布 index-B0Y1UH88.js，Nginx位元組一致，備份 deploy/backups/sumo-player-20261217-234119。
+- 12/17 修正 SUMO 搜尋車號逐鍵強制格式化，改為保留輸入原文並獨立配對；瀏覽器逐鍵、退格、清空、純數字及場景選車通過，lint/build通過、typecheck既有236項不增。已發布 index-JATbYpc0.js，Nginx位元組一致，備份 deploy/backups/sumo-search-20261217-233658。
+- 12/17 完成 [SUMO現況模擬API契約](sumo-simulation-api.md) 後臺與隔離驗收。已確認松山14舊包拒絕，松山13來源可用。
 - 12/17 最新指示地理位置 SVG 頂部只留指北針及 N，已移除可見標題、說明與比例尺，保留 title、desc 來源，對外發布需另附可見 OSM 署名。9 專案 HTTP、Chrome 解碼、8 項回歸通過，藍框不變。備份 deploy/backups/geographic-header-20261217-133826，驗證 /tmp/ssas-map-header-Ui19jG/。
-
 - 12/17 已移除地理位置 SVG 底部整行署名，將 OpenStreetMap 連結及 ODbL 併入原有上方圖資列。9 專案 HTTP、Chrome 解碼、8 項回歸通過，藍框與比例不變。備份 deploy/backups/geographic-credit-20261217-133637，驗證 /tmp/ssas-map-credit-jHX0Fn/。未改前臺或 7999。
-
 - 12/17 依使用者指定移除地理位置視窗副標與圖下警告清單，保留 API warnings、SVG 署名與錯誤提示。SiteGeographicMap.jsx 已發布，備份 deploy/backups/geographic-copy-20261217-133221。lint、build、前臺契約、Chrome 隔離視窗與 Nginx HTML/JS/CSS 逐位元組驗證通過，typecheck 仍有 236 項既有錯誤，修改檔無錯誤。證據 /tmp/ssas-map-copy-2Wx9O3/。
-
 - 12/16 使用者指出路口密集虛線遮擋，已移除SVG及物件清單中的SUMO內部轉向連接，保留net.xml模擬路徑及connection_count。21項測試及線上HTTP200通過、服務active，民權／松江產圖目視確認路口中央無密集虛線。未補造照片中的兩條實際導引線。證據 /tmp/map2svg-no-guides-tests.log、/tmp/map2svg-no-guides.svg、/tmp/map2svg-no-guides.png；備份 /home/eric/pr_llm/thb168/deploy-backups/no-sumo-guides-20261216。現為5層，取代前次6層。
 - 12/16 使用者授權修改 wenzao1 /home/eric/pr_llm/thb168/map2svg.py 並更新7999，OSM標識自動顯示且分層／列物件。實作車道線、號誌、路面標識等6個SVG/Inkscape圖層，唯一物件ID、JSON/API清單及內嵌metadata；取消三個設施選項和無OSM依據的補畫。獨立OSM設施索引由原PBF及roads.sqlite行政範圍建立，保留原共用資料。符號大小位置示意、號誌無即時燈色；relation設施未支援、缺車道及重疊道路問題未變更。詳細見 /home/eric/pr_llm/thb168/LOCAL_OSM.md。已發布127.0.0.1:7999，服務active。20項測試、JS語法、線上HTTP200與SVG唯一ID／圖層清單檢查通過；瀏覽器指定民權東路／松江路產圖及逐項清單通過，後續crossing_ref=zebra補修已回歸及重啟並目視HTTP產圖。共用features.sqlite共159605設施。證據 /tmp/map2svg-layer-tests.log、/tmp/map2svg-layers.svg、/tmp/map2svg-layers.png；備份 deploy-backups/osm-layers-20261216。原無來源仍補號誌的舊測試首輪失敗，依新需求改為提供明確OSM號誌節點，另驗證缺資料不補畫。未改SSAS服務／前臺或ai-system1，未push。
 - 12/16 map_flow最新依指示改四點共同單應性展平為真正矩形（不再僅旋轉），SVG／車流／尾跡同轉換，原經緯度不動；移除每車方位，僅標整段近→遠與反向方位。矩形、8424筆映射／原值、播放縮放及MP4解碼通過。內部4車道仍為早先目視試作假設，非OSM或3m反推；已向使用者說明，推估白線隱藏。
@@ -88,13 +87,10 @@ Read [AGENTS.md](../AGENTS.md). Updated 2026-12-17.
 - 12/14 軌跡查詢先以 Run 和車輛 ID 取首筆，再彙總當頁。民生南路描邊時鐘補救沿用原有時間驗證，使用者自行重新上傳，勿代跑。
 
 ## Code/data/service changes
-
+- 12/17 migration 060、backend/ssas_api/sumo/、worker unit 範本及測試。main.py 讀 deploy/sumo-policy.json，run_artifacts 分離下載，archived_projects 檢查模擬工作。systemctl --user 的 ssas-sumo-worker 已 enabled/active，linger=yes。正式庫新增 simulation 五表及封存觸發器。
 - 12/17 地點新路由使用 geographic_map.py、map2svg.py 與 project_map.py。不查專案、影片或 Run，缺校正時 calibration_id=null，省略藍框。API HUP 重載，備份 deploy/backups/site-geographic-map-20261217-134559。本輪未改前臺或正式 DB，未排程分析。
-
 - 12/17 後臺 main.py 註冊 geographic_map.py，依成員與專案所屬地點校正讀取。map2svg/ 更新為離線版，runtime.json 沿用本地 thb168 環境和兩個唯讀 SQLite 索引。產圖不依賴 7999。只對 API 主程序 HUP，兩子程序均換新。備份 deploy/backups/geographic-api-20261217-132423。後臺工作未改前臺、DB、校正或分析。
-
 - 12/17 本輪前臺新增 SiteGeographicMap.jsx、api/geographicMap.js，修改 SiteOverviewTab.jsx；契約 docs/geographic-map-api.md。只發布前臺，備份 deploy/backups/geographic-map-ui-20261217-125348，保留舊資產。其他並行來源修改未納入本輪後臺部署。
-
 - 12/17 aerialdata/automatic_sumo_network.py 以各種已觀察車寬去重後的中位數排除靠邊及過近候選，縱向連通區高度改用平方根加權。tests/test_automatic_sumo_network.py 新增混合車流回歸。每次匯出另起 Python 程序，原子替換單檔，未重啟服務。備份 deploy/backups/sumo-lanes-20261217-125143。
 - 059 新增 core.database_maintenance_job。database_maintenance.py、main.py、job_scheduler.py、archive_maintenance.py 實作請求、派發互斥和進度。archive_files.py、archived_projects.py 在原刪檔流程加入 file_cleanup 稽核，不變更 DELETE 回應。已有 49 筆歷史刪除沒有逐檔大小，未回填。
 - 12/15 [058](../migrations/058_archive_maintenance.sql) 新增 pgstattuple 和維護紀錄。archived_projects.py 以交易內刪除計數差額排程。常駐 full_analysis_worker.py 獨立執行緒載入 [archive_maintenance.py](../workers/archive_maintenance.py)，加入 analysis_healthcheck。API 滾動重載，分析 worker 在無工作及可恢復任務時重啟。無前臺修改。
@@ -103,11 +99,11 @@ Read [AGENTS.md](../AGENTS.md). Updated 2026-12-17.
 - 前臺另案新增 ArchivedProjectManagement、api/archivedProjects.js 和 Settings 分類，停用版備份 deploy/backups/archive-ui-disabled-20261215-000621。
 
 ## Verification evidence
-
+- 12/17 SUMO前臺：隔離原生SUMO 2車185樣本、分頁／缺口／NULL／角度插值測試及瀏覽器選車、播放、排序、相同鍵重試、取消、未啟用狀態通過；lint/build通過，typecheck仍236項既有診斷。Nginx HTML/JS/CSS位元組一致（index-DRQMUdBV.js），備份 deploy/backups/sumo-ui-20261217-232440。未送正式POST，正式登入完整模擬尚待驗收。
+- 12/17 deploy/backups/sumo-simulations-20261217-231659/ 有部署前版本及 preflight.log、migrate.log、live.log。33 項、隔離 HTTP、獨立 worker、CPU/CUDA、正式 OpenAPI 10 操作、Nginx 健康、匿名12次401、程序內會員6案兩種GET通過，正式實驗0。
+- 12/17 test/sumo_api/ 的 regression.log 33項、check-wSP4lt 隔離 HTTP、worker.log 常駐程序、case.log 原生兩模式通過。配額失敗初版誤分類保留 check-X5LY7d、check-yQwkzI，已修復。松山13 ca078512 隔離副本 949 輛全部完成，917位置／904速度／0完整旅行時間。松山14 e6a4ae81 當時為舊包，後已更新。兩支影片 FPS 不同造成 verify 切割2與1702，是否改物理時間另需指示。
 - 12/17 test/sumo_depart_speed/sumo-export.zip 用松山 e6a4ae81 原 (9).zip 路網重產，兩 XML 各886車只改 departSpeed，FCD及其他非manifest檔逐位元組相同。兩模式原生 SUMO 完成各886，平均延遲1.40秒，最大19.67秒。獨立入口隔離驗需求段，未重建其路網。tests.log 首次 pytest 路徑先載舊版失敗，指定候選優先後 candidate.log 32通過，live.log 12通過，兩XML XSD、包內19雜湊及worker健檢通過。舊sumocfg根節點限制仍在。
-
 - 12/17 依使用者要求，VideoTrajectory 圖表「縱向加速度」改為「加速度」並發布。建置前核對來源與線上資產一致，新舊 bundle 僅此文案差異；lint/build通過，typecheck前後同為236項既有錯誤。Nginx HTML/JS/CSS逐位元組驗證通過，未修改數據或算法。備份 deploy/backups/acceleration-label-20261217-201116。
-
 - 12/17 地點版前臺發布，備份 deploy/backups/site-geographic-ui-20261217-134833。民權東路-行天宮既有 HTTP 測試200，實際回應隔離瀏覽器顯示／同名下載／無選單通過，test/geographic_map_ui/site-preview.png。前臺契約、lint/build通過，typecheck仍236項既有錯誤，新檔0。Nginx HTML/JS/CSS逐位元組核對通過（index-Ung6fo8O.js）。本輪未改後臺或重啟服務，正式登入分頁未另驗。隔離頁首次沿用舊CSS快取而圖片過大，版本化測試CSS後確認完整顯示；正式發布用雜湊資產。
 
 - 12/17 地點版 tests/api_geographic_map.py --site-id 通過。成員程序內 7 地點及 9 舊專案 200，線上匿名 16 個 401，OpenAPI 雙路由及健康正常。隔離 PostgreSQL 零至多專案、封存、校正切換、缺校正、特殊字、權限及 422/503/504 通過。Chrome 17 張解碼、產圖 8 項、worker 健檢通過，抽驗產圖無外部連線。證據 /tmp/ssas-site-geo-AtPuIw/ 下 first.log、live.log、renderer-connect.log、dom。未測正式登入操作。
@@ -180,6 +176,7 @@ Read [AGENTS.md](../AGENTS.md). Updated 2026-12-17.
 
 ## Next ordered tasks
 
+- 台88 33 ID／611筆、國3 ID274／29筆全無物理時間與速度。依 ID+幀核對原快照與DB一致，原 FCD 已排除。待核准排除政策及驗證調整，保留兩案原包。勿代送正式模擬。前臺另案。
 - 待前臺另行切換地點路由後驗收登入視窗。堤頂觀測區與本地地面路網未重疊，SVG 與 API 已警告，未補高架路網或變更校正，另需指示。
 
 - 明天待使用者續作指示，再核對民權／松江路口的國土測繪正射影像日期、解析度，以及交通部道路設施向量圖資涵蓋／取得條件。尚未授權自動更換資料源，勿自行排程。既有缺車道數與道路重疊問題仍待處理。
