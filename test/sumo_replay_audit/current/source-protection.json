@@ -1,0 +1,151 @@
+{
+  "before": {
+    "observations": {
+      "sig": "c2e2b4e428c283c35cfb5d85b2636b7caf4cacd74666c8779a67e6556a91b34b",
+      "samples": 51490,
+      "vehicles": 368
+    },
+    "files": {
+      "/home/eric/data/trans/site-61c92e81/projects/runs/62ff8bdd-ef84-4875-88ab-2723c7ff9077/sumo/sumo-export.zip": "143adc1387c82860b7f113c2af06634494b95ab8d9d90f63c852d3b645bc9ac2",
+      "/home/eric/data/trans/site-61c92e81/projects/runs/62ff8bdd-ef84-4875-88ab-2723c7ff9077/safety/fhwa-video-obb-v1/normalized-tracks.csv": "798c16406221cb844f1f976289f5a010f718a76c5c77f7772d60d845e5a6e8a6",
+      "/home/eric/data/trans/site-61c92e81/projects/runs/62ff8bdd-ef84-4875-88ab-2723c7ff9077/safety/fhwa-video-obb-v1/physical-kinematics.csv": "9817176f7f00a18eff77bfefdaa20a524b8db59d4eee8b50e108c28fe5197e2e",
+      "/home/eric/data/trans/site-61c92e81/projects/runs/62ff8bdd-ef84-4875-88ab-2723c7ff9077/safety/fhwa-video-obb-v1/br/results.json": "80b1f1f47052e73e44fc0ba6363504173e1fed81c480d028cfa48fc0630499b1",
+      "/home/eric/data/trans/site-61c92e81/projects/runs/62ff8bdd-ef84-4875-88ab-2723c7ff9077/safety/fhwa-video-obb-v1/br/samples.json": "98e788246544fdb2d8bec4d24bbb294e19e93905b10f6dea6f8dcea0e1f87ec5",
+      "/home/eric/data/trans/site-61c92e81/projects/runs/62ff8bdd-ef84-4875-88ab-2723c7ff9077/safety/fhwa-video-obb-v1/br/summary.json": "f629c7c9c02c34bc428e33bc88704f0bec93d7460209ccaafb6431d86805929c",
+      "/home/eric/data/trans/site-61c92e81/projects/runs/62ff8bdd-ef84-4875-88ab-2723c7ff9077/safety/fhwa-video-obb-v1/conflict-zones/allowed-pairs.json": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+      "/home/eric/data/trans/site-61c92e81/projects/runs/62ff8bdd-ef84-4875-88ab-2723c7ff9077/safety/fhwa-video-obb-v1/conflict-zones/observations.json": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+      "/home/eric/data/trans/site-61c92e81/projects/runs/62ff8bdd-ef84-4875-88ab-2723c7ff9077/safety/fhwa-video-obb-v1/conflict-zones/summary.json": "c06e0f6b080581f4ce65f595783ef203787f598924a08e4877ad8c5488e5c426",
+      "/home/eric/data/trans/site-61c92e81/projects/runs/62ff8bdd-ef84-4875-88ab-2723c7ff9077/safety/fhwa-video-obb-v1/conflict-zones/zones.json": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+      "/home/eric/data/trans/site-61c92e81/projects/runs/62ff8bdd-ef84-4875-88ab-2723c7ff9077/safety/fhwa-video-obb-v1/drac/results.json": "e6fe4e0f60982eeaf5e62e271f854f6b3c785e1775e5986be009fd084a311e2a",
+      "/home/eric/data/trans/site-61c92e81/projects/runs/62ff8bdd-ef84-4875-88ab-2723c7ff9077/safety/fhwa-video-obb-v1/drac/samples.json": "e1da30ca805b1b960091e24b84905e91072d69e77bd468483f8e43d2e27e86c1",
+      "/home/eric/data/trans/site-61c92e81/projects/runs/62ff8bdd-ef84-4875-88ab-2723c7ff9077/safety/fhwa-video-obb-v1/drac/summary.json": "0426a08fdb1a79acba803e3f7aa496b6cfbe10ce729172e2ebf5d66a0c3fa7c5",
+      "/home/eric/data/trans/site-61c92e81/projects/runs/62ff8bdd-ef84-4875-88ab-2723c7ff9077/safety/fhwa-video-obb-v1/mdrac/results.json": "3bbb54809a0d0637474da63f5fe049a4f6e0e4f52453593564f873d0583ddace",
+      "/home/eric/data/trans/site-61c92e81/projects/runs/62ff8bdd-ef84-4875-88ab-2723c7ff9077/safety/fhwa-video-obb-v1/mdrac/samples.json": "1ad95d3d2f988e9d1f28dda8fe9ccdfcf8f3cda13434859efbf08de01e6e4c26",
+      "/home/eric/data/trans/site-61c92e81/projects/runs/62ff8bdd-ef84-4875-88ab-2723c7ff9077/safety/fhwa-video-obb-v1/mdrac/summary.json": "3c237bfe21a24489c2d2a3e4a4d990135ef7b2f42a925b46d64728c8308ddbe4",
+      "/home/eric/data/trans/site-61c92e81/projects/runs/62ff8bdd-ef84-4875-88ab-2723c7ff9077/safety/fhwa-video-obb-v1/pet/results.json": "296672b26d85aab60c35cd19f366fd6cb6ebff0b926bcd3a89b537c0e00c44d6",
+      "/home/eric/data/trans/site-61c92e81/projects/runs/62ff8bdd-ef84-4875-88ab-2723c7ff9077/safety/fhwa-video-obb-v1/pet/summary.json": "f0756c9daa1403f297b729435ff1119e6e2d1556f72d5db1d2e178683b7bcf50",
+      "/home/eric/data/trans/site-61c92e81/projects/runs/62ff8bdd-ef84-4875-88ab-2723c7ff9077/safety/fhwa-video-obb-v1/ppet/results.json": "ca852ec270f7333fde929457f38b16bf11978c819d0a022420296da4408a7560",
+      "/home/eric/data/trans/site-61c92e81/projects/runs/62ff8bdd-ef84-4875-88ab-2723c7ff9077/safety/fhwa-video-obb-v1/ppet/samples.json": "6169bbccc1c8facaab95eeab191b756ac6c31c7173984278efc9a9597de8c554",
+      "/home/eric/data/trans/site-61c92e81/projects/runs/62ff8bdd-ef84-4875-88ab-2723c7ff9077/safety/fhwa-video-obb-v1/ppet/summary.json": "a161fcc9e6b9513ee487315c9ef9dada4195252c9fc61e458beae59eae9b43fe",
+      "/home/eric/data/trans/site-61c92e81/projects/runs/62ff8bdd-ef84-4875-88ab-2723c7ff9077/safety/fhwa-video-obb-v1/sgap/results.json": "dc8cb22dedb221b266e178330ac65758d5049d5e4e4be3ef31b56b95d5ebe780",
+      "/home/eric/data/trans/site-61c92e81/projects/runs/62ff8bdd-ef84-4875-88ab-2723c7ff9077/safety/fhwa-video-obb-v1/sgap/samples.json": "d8b79f60a9bba1cf87e18359908ec38dfe80ab64c384cbed9c7833090ba22c9b",
+      "/home/eric/data/trans/site-61c92e81/projects/runs/62ff8bdd-ef84-4875-88ab-2723c7ff9077/safety/fhwa-video-obb-v1/sgap/summary.json": "6ec92cca0a0b2b9db40ffa40f5a52fa43c262d694673946c06d5abbd4695cc5f",
+      "/home/eric/data/trans/site-61c92e81/projects/runs/62ff8bdd-ef84-4875-88ab-2723c7ff9077/safety/fhwa-video-obb-v1/tgap/results.json": "786b1eb164a05b7b19be2cda5f83d0d9749ca5113305c9bd91a36538482ef0e0",
+      "/home/eric/data/trans/site-61c92e81/projects/runs/62ff8bdd-ef84-4875-88ab-2723c7ff9077/safety/fhwa-video-obb-v1/tgap/samples.json": "c7d1ad8063ec717038791327f0bfb984fee89c091c9b7e56a1a8aa6a0384b33a",
+      "/home/eric/data/trans/site-61c92e81/projects/runs/62ff8bdd-ef84-4875-88ab-2723c7ff9077/safety/fhwa-video-obb-v1/tgap/summary.json": "e673924412e37fb40db299e5f65003094cae3c8671ee7de498381eeeb00ff8c7",
+      "/home/eric/data/trans/site-61c92e81/projects/runs/62ff8bdd-ef84-4875-88ab-2723c7ff9077/safety/fhwa-video-obb-v1/ttc/events.json": "8993850a76957c67b49cf13a16dc4a3c1deb19817e7f1e2e8e43d7270c8a2335",
+      "/home/eric/data/trans/site-61c92e81/projects/runs/62ff8bdd-ef84-4875-88ab-2723c7ff9077/safety/fhwa-video-obb-v1/ttc/rejected-events.json": "2248dc90134aec43635788129c84faa0fc2d0a56d651648eded680ac6ff4215f",
+      "/home/eric/data/trans/site-61c92e81/projects/runs/62ff8bdd-ef84-4875-88ab-2723c7ff9077/safety/fhwa-video-obb-v1/ttc/samples.json": "d720cc48f287fc10d46ea00e6a412b8dd217bb5f83bcb61bb38d8c88ca2112fd",
+      "/home/eric/data/trans/site-61c92e81/projects/runs/62ff8bdd-ef84-4875-88ab-2723c7ff9077/safety/fhwa-video-obb-v1/ttc/summary.json": "e6ef8bd956b6bb2720683074e352979ca5802973fbda5aecb29853f65920de56"
+    },
+    "database": {
+      "tracking.carlist": {
+        "rows": 65371,
+        "sha256": "2c90a9c1d4860c95bb95ef008f3b0fb40be79ee15ceb6ebac22589bc7c1656d5"
+      },
+      "analysis.ttc_analysis_run": {
+        "rows": 1,
+        "sha256": "9d5fcdbc7c3a15760b9089e78dbc67093fd4710264b321b5fa4bd13f80f12915"
+      },
+      "analysis.fhwa_ttc_sample": {
+        "rows": 3,
+        "sha256": "3fe8012a5ee23c81fae865a4ab25c4a9854ad590ae4a4ab66ef130fda34f352e"
+      },
+      "analysis.conflict_event": {
+        "rows": 1,
+        "sha256": "aef1f3417b49bfff19cee1cb4ef58cccad0d7d6ca87858051b2941168972f3a8"
+      },
+      "analysis.conflict_participant": {
+        "rows": 2,
+        "sha256": "a584bcc3ff3d92b3df0f1833dc8d54396161e2c8581b9ac7516a0b5dea1f05b9"
+      },
+      "analysis.pet_analysis_run": {
+        "rows": 1,
+        "sha256": "b218a51f7bfee1e17c4996b3e15cae16912c2dfc9fd03dda20024961e7384466"
+      },
+      "analysis.conflict_pet_result": {
+        "rows": 1,
+        "sha256": "bda2afc6f83aa0be2b2959da212820a7473845b35c4e64d5aca61ee4789e2e14"
+      },
+      "simulation.experiment": {
+        "rows": 1,
+        "sha256": "3f87d292f4f7114b359185d18ebd46ea63001f0e69e4b53ee43e7998865d5601"
+      }
+    }
+  },
+  "after": {
+    "observations": {
+      "sig": "c2e2b4e428c283c35cfb5d85b2636b7caf4cacd74666c8779a67e6556a91b34b",
+      "samples": 51490,
+      "vehicles": 368
+    },
+    "database": {
+      "tracking.carlist": {
+        "rows": 65371,
+        "sha256": "2c90a9c1d4860c95bb95ef008f3b0fb40be79ee15ceb6ebac22589bc7c1656d5"
+      },
+      "analysis.ttc_analysis_run": {
+        "rows": 1,
+        "sha256": "9d5fcdbc7c3a15760b9089e78dbc67093fd4710264b321b5fa4bd13f80f12915"
+      },
+      "analysis.fhwa_ttc_sample": {
+        "rows": 3,
+        "sha256": "3fe8012a5ee23c81fae865a4ab25c4a9854ad590ae4a4ab66ef130fda34f352e"
+      },
+      "analysis.conflict_event": {
+        "rows": 1,
+        "sha256": "aef1f3417b49bfff19cee1cb4ef58cccad0d7d6ca87858051b2941168972f3a8"
+      },
+      "analysis.conflict_participant": {
+        "rows": 2,
+        "sha256": "a584bcc3ff3d92b3df0f1833dc8d54396161e2c8581b9ac7516a0b5dea1f05b9"
+      },
+      "analysis.pet_analysis_run": {
+        "rows": 1,
+        "sha256": "b218a51f7bfee1e17c4996b3e15cae16912c2dfc9fd03dda20024961e7384466"
+      },
+      "analysis.conflict_pet_result": {
+        "rows": 1,
+        "sha256": "bda2afc6f83aa0be2b2959da212820a7473845b35c4e64d5aca61ee4789e2e14"
+      },
+      "simulation.experiment": {
+        "rows": 1,
+        "sha256": "3f87d292f4f7114b359185d18ebd46ea63001f0e69e4b53ee43e7998865d5601"
+      }
+    },
+    "files": {
+      "/home/eric/data/trans/site-61c92e81/projects/runs/62ff8bdd-ef84-4875-88ab-2723c7ff9077/sumo/sumo-export.zip": "143adc1387c82860b7f113c2af06634494b95ab8d9d90f63c852d3b645bc9ac2",
+      "/home/eric/data/trans/site-61c92e81/projects/runs/62ff8bdd-ef84-4875-88ab-2723c7ff9077/safety/fhwa-video-obb-v1/normalized-tracks.csv": "798c16406221cb844f1f976289f5a010f718a76c5c77f7772d60d845e5a6e8a6",
+      "/home/eric/data/trans/site-61c92e81/projects/runs/62ff8bdd-ef84-4875-88ab-2723c7ff9077/safety/fhwa-video-obb-v1/physical-kinematics.csv": "9817176f7f00a18eff77bfefdaa20a524b8db59d4eee8b50e108c28fe5197e2e",
+      "/home/eric/data/trans/site-61c92e81/projects/runs/62ff8bdd-ef84-4875-88ab-2723c7ff9077/safety/fhwa-video-obb-v1/br/results.json": "80b1f1f47052e73e44fc0ba6363504173e1fed81c480d028cfa48fc0630499b1",
+      "/home/eric/data/trans/site-61c92e81/projects/runs/62ff8bdd-ef84-4875-88ab-2723c7ff9077/safety/fhwa-video-obb-v1/br/samples.json": "98e788246544fdb2d8bec4d24bbb294e19e93905b10f6dea6f8dcea0e1f87ec5",
+      "/home/eric/data/trans/site-61c92e81/projects/runs/62ff8bdd-ef84-4875-88ab-2723c7ff9077/safety/fhwa-video-obb-v1/br/summary.json": "f629c7c9c02c34bc428e33bc88704f0bec93d7460209ccaafb6431d86805929c",
+      "/home/eric/data/trans/site-61c92e81/projects/runs/62ff8bdd-ef84-4875-88ab-2723c7ff9077/safety/fhwa-video-obb-v1/conflict-zones/allowed-pairs.json": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+      "/home/eric/data/trans/site-61c92e81/projects/runs/62ff8bdd-ef84-4875-88ab-2723c7ff9077/safety/fhwa-video-obb-v1/conflict-zones/observations.json": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+      "/home/eric/data/trans/site-61c92e81/projects/runs/62ff8bdd-ef84-4875-88ab-2723c7ff9077/safety/fhwa-video-obb-v1/conflict-zones/summary.json": "c06e0f6b080581f4ce65f595783ef203787f598924a08e4877ad8c5488e5c426",
+      "/home/eric/data/trans/site-61c92e81/projects/runs/62ff8bdd-ef84-4875-88ab-2723c7ff9077/safety/fhwa-video-obb-v1/conflict-zones/zones.json": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+      "/home/eric/data/trans/site-61c92e81/projects/runs/62ff8bdd-ef84-4875-88ab-2723c7ff9077/safety/fhwa-video-obb-v1/drac/results.json": "e6fe4e0f60982eeaf5e62e271f854f6b3c785e1775e5986be009fd084a311e2a",
+      "/home/eric/data/trans/site-61c92e81/projects/runs/62ff8bdd-ef84-4875-88ab-2723c7ff9077/safety/fhwa-video-obb-v1/drac/samples.json": "e1da30ca805b1b960091e24b84905e91072d69e77bd468483f8e43d2e27e86c1",
+      "/home/eric/data/trans/site-61c92e81/projects/runs/62ff8bdd-ef84-4875-88ab-2723c7ff9077/safety/fhwa-video-obb-v1/drac/summary.json": "0426a08fdb1a79acba803e3f7aa496b6cfbe10ce729172e2ebf5d66a0c3fa7c5",
+      "/home/eric/data/trans/site-61c92e81/projects/runs/62ff8bdd-ef84-4875-88ab-2723c7ff9077/safety/fhwa-video-obb-v1/mdrac/results.json": "3bbb54809a0d0637474da63f5fe049a4f6e0e4f52453593564f873d0583ddace",
+      "/home/eric/data/trans/site-61c92e81/projects/runs/62ff8bdd-ef84-4875-88ab-2723c7ff9077/safety/fhwa-video-obb-v1/mdrac/samples.json": "1ad95d3d2f988e9d1f28dda8fe9ccdfcf8f3cda13434859efbf08de01e6e4c26",
+      "/home/eric/data/trans/site-61c92e81/projects/runs/62ff8bdd-ef84-4875-88ab-2723c7ff9077/safety/fhwa-video-obb-v1/mdrac/summary.json": "3c237bfe21a24489c2d2a3e4a4d990135ef7b2f42a925b46d64728c8308ddbe4",
+      "/home/eric/data/trans/site-61c92e81/projects/runs/62ff8bdd-ef84-4875-88ab-2723c7ff9077/safety/fhwa-video-obb-v1/pet/results.json": "296672b26d85aab60c35cd19f366fd6cb6ebff0b926bcd3a89b537c0e00c44d6",
+      "/home/eric/data/trans/site-61c92e81/projects/runs/62ff8bdd-ef84-4875-88ab-2723c7ff9077/safety/fhwa-video-obb-v1/pet/summary.json": "f0756c9daa1403f297b729435ff1119e6e2d1556f72d5db1d2e178683b7bcf50",
+      "/home/eric/data/trans/site-61c92e81/projects/runs/62ff8bdd-ef84-4875-88ab-2723c7ff9077/safety/fhwa-video-obb-v1/ppet/results.json": "ca852ec270f7333fde929457f38b16bf11978c819d0a022420296da4408a7560",
+      "/home/eric/data/trans/site-61c92e81/projects/runs/62ff8bdd-ef84-4875-88ab-2723c7ff9077/safety/fhwa-video-obb-v1/ppet/samples.json": "6169bbccc1c8facaab95eeab191b756ac6c31c7173984278efc9a9597de8c554",
+      "/home/eric/data/trans/site-61c92e81/projects/runs/62ff8bdd-ef84-4875-88ab-2723c7ff9077/safety/fhwa-video-obb-v1/ppet/summary.json": "a161fcc9e6b9513ee487315c9ef9dada4195252c9fc61e458beae59eae9b43fe",
+      "/home/eric/data/trans/site-61c92e81/projects/runs/62ff8bdd-ef84-4875-88ab-2723c7ff9077/safety/fhwa-video-obb-v1/sgap/results.json": "dc8cb22dedb221b266e178330ac65758d5049d5e4e4be3ef31b56b95d5ebe780",
+      "/home/eric/data/trans/site-61c92e81/projects/runs/62ff8bdd-ef84-4875-88ab-2723c7ff9077/safety/fhwa-video-obb-v1/sgap/samples.json": "d8b79f60a9bba1cf87e18359908ec38dfe80ab64c384cbed9c7833090ba22c9b",
+      "/home/eric/data/trans/site-61c92e81/projects/runs/62ff8bdd-ef84-4875-88ab-2723c7ff9077/safety/fhwa-video-obb-v1/sgap/summary.json": "6ec92cca0a0b2b9db40ffa40f5a52fa43c262d694673946c06d5abbd4695cc5f",
+      "/home/eric/data/trans/site-61c92e81/projects/runs/62ff8bdd-ef84-4875-88ab-2723c7ff9077/safety/fhwa-video-obb-v1/tgap/results.json": "786b1eb164a05b7b19be2cda5f83d0d9749ca5113305c9bd91a36538482ef0e0",
+      "/home/eric/data/trans/site-61c92e81/projects/runs/62ff8bdd-ef84-4875-88ab-2723c7ff9077/safety/fhwa-video-obb-v1/tgap/samples.json": "c7d1ad8063ec717038791327f0bfb984fee89c091c9b7e56a1a8aa6a0384b33a",
+      "/home/eric/data/trans/site-61c92e81/projects/runs/62ff8bdd-ef84-4875-88ab-2723c7ff9077/safety/fhwa-video-obb-v1/tgap/summary.json": "e673924412e37fb40db299e5f65003094cae3c8671ee7de498381eeeb00ff8c7",
+      "/home/eric/data/trans/site-61c92e81/projects/runs/62ff8bdd-ef84-4875-88ab-2723c7ff9077/safety/fhwa-video-obb-v1/ttc/events.json": "8993850a76957c67b49cf13a16dc4a3c1deb19817e7f1e2e8e43d7270c8a2335",
+      "/home/eric/data/trans/site-61c92e81/projects/runs/62ff8bdd-ef84-4875-88ab-2723c7ff9077/safety/fhwa-video-obb-v1/ttc/rejected-events.json": "2248dc90134aec43635788129c84faa0fc2d0a56d651648eded680ac6ff4215f",
+      "/home/eric/data/trans/site-61c92e81/projects/runs/62ff8bdd-ef84-4875-88ab-2723c7ff9077/safety/fhwa-video-obb-v1/ttc/samples.json": "d720cc48f287fc10d46ea00e6a412b8dd217bb5f83bcb61bb38d8c88ca2112fd",
+      "/home/eric/data/trans/site-61c92e81/projects/runs/62ff8bdd-ef84-4875-88ab-2723c7ff9077/safety/fhwa-video-obb-v1/ttc/summary.json": "e6ef8bd956b6bb2720683074e352979ca5802973fbda5aecb29853f65920de56"
+    }
+  },
+  "source_changed": false
+}

@@ -37,6 +37,7 @@ from .common import (
 )
 from .source import validate
 from .results import process
+from . import replay_source
 
 FILES = {
     "simulated.fcd.xml": ("simulation_fcd", "application/xml"),
@@ -113,7 +114,12 @@ def execute_job(dsn, sid, path, executable):
                 "source_changed",
                 "來源快照已改變",
             )
-            data = validate(db, source_file(db, run, a), run, a, cfg, path, params["mode"])
+            is_replay = params['mode'] == replay_source.MODE
+            data = validate(db, source_file(db, run, a), run, a, cfg, path,
+                            'routes' if is_replay else params['mode'])
+            if is_replay:
+                require(replay_source.snapshot(db, run, cfg) == job['source']['replay_snapshot'],
+                        'source_changed', '重播尺寸來源已改變')
         current = db.execute(RUN + " WHERE r.id=%s", (job["run_id"],)).fetchone()
         version = next((row for row in artifacts(db, current) if row["id"] == a["id"]), None)
         require(
@@ -135,6 +141,15 @@ def execute_job(dsn, sid, path, executable):
             "cancelled",
             "實驗已取消",
         )
+        if is_replay:
+            from .replay import execute
+            report = execute(path, job, run, data, executable)
+            require(size(path) <= cfg['limits']['max_output_bytes'], 'output_limit', '重播檔案超出配額')
+            require(db.execute("""UPDATE simulation.experiment SET phase='processing',updated_at=now()
+                WHERE simulation_id=%s AND status='running'""", (sid,)).rowcount,
+                'cancelled', '實驗已取消')
+            (path / 'result.json').write_bytes(encode(report))
+            return
         cmd = [
             executable,
             "--net-file",
@@ -218,6 +233,12 @@ def publish(db, job, path, root):
             "cancelled",
             "實驗已取消",
         )
+        if job['parameters']['mode'] == replay_source.MODE:
+            artifact = next((a for a in artifacts(db, run)
+                             if str(a['id']) == job['source']['artifact_id']), None)
+            require(artifact and snapshot(db, run, artifact, job['policy']) == job['fingerprint']
+                    and replay_source.snapshot(db, run, job['policy']) == job['source']['replay_snapshot'],
+                    'source_changed', '重播發布前來源已改變')
         dest = path.parent / str(sid)
         path.rename(dest)
         with db.cursor() as cur:
@@ -304,7 +325,7 @@ class Worker:
         cp = self.config["comparison_policy"]
         runtime = dict(
             sumo_version=self.version,
-            worker_version="v1",
+            worker_version="v2-observed-replay",
             comparison_policy_id=cp["id"],
             comparison_policy_version=cp["version"],
         )
@@ -419,11 +440,23 @@ class Worker:
                 parent = base / "simulations"
                 require(parent.resolve() == parent)
                 parent.mkdir(exist_ok=True)
-                with tempfile.TemporaryDirectory(
-                    dir=parent, prefix="." + str(job["simulation_id"])
-                ) as tmp:
-                    self.supervise(db, job, Path(tmp))
-                    publish(db, job, Path(tmp), root)
+                if job['parameters']['mode'] == replay_source.MODE:
+                    # Failed/cancelled replay diagnostics remain private and are never
+                    # advertised as completed results. No automatic retry or source writes.
+                    tmp = Path(tempfile.mkdtemp(dir=parent,prefix='.'+str(job['simulation_id'])))
+                    try:
+                        self.supervise(db, job, tmp)
+                        publish(db, job, tmp, root)
+                    finally:
+                        if tmp.exists():
+                            failed = parent / str(job['simulation_id'])
+                            if not failed.exists():tmp.rename(failed)
+                else:
+                    with tempfile.TemporaryDirectory(
+                        dir=parent, prefix="." + str(job["simulation_id"])
+                    ) as tmp:
+                        self.supervise(db, job, Path(tmp))
+                        publish(db, job, Path(tmp), root)
             except Exception as e:
                 failure = e if isinstance(e, Failure) else Failure("worker_error", "背景處理失敗")
                 db.execute(

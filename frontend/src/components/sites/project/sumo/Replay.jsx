@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Maximize2, Minimize2, RotateCcw, ZoomIn, ZoomOut } from 'lucide-react';
 import { getTrajectoryWindow, sumoError } from '@/api/sumoSimulation';
-import { afterTime, indexTracks, positionAt, timeline, isNumber, formatNumber as fmt, vehicleLabel, sceneLabelKeys } from '@/lib/sumoPlayback';
+import { trajectoryWindows, afterTime, indexTracks, positionAt, timeline, isNumber, formatNumber as fmt, vehicleLabel, sceneLabelKeys } from '@/lib/sumoPlayback';
 import { control, Notice } from './Shared';
 
 const colors = { observed: '#38bdf8', simulated: '#fb923c' };
@@ -39,12 +39,9 @@ export default function Replay({ id, scene, policy, maxWindow, selected, onSelec
     // Adjacent windows provide brackets at chunk boundaries without exceeding API limits.
     const load = async () => {
       const samples = [];
-      for (let i = Math.max(0, chunk - radius); i <= chunk + radius; i++) {
-        const start = range.start + i * maxWindow;
-        if (start > range.end) continue;
-        const end = Math.min(start + maxWindow, afterTime(range.end));
-        if (end > start) samples.push(...await getTrajectoryWindow(id, start, end, ac.signal));
-      }
+      const start = range.start + Math.max(0, chunk - radius) * maxWindow;
+      const end = Math.min(range.start + (chunk + radius + 1) * maxWindow, afterTime(range.end));
+      for (const [from, to] of trajectoryWindows(start, end, maxWindow)) samples.push(...await getTrajectoryWindow(id, from, to, ac.signal));
       ac.signal.throwIfAborted(); setWindowData({ chunk, tracks: indexTracks(samples) });
     };
     load().catch(e => { if (!ac.signal.aborted) setError(sumoError(e)); });

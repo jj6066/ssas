@@ -1,0 +1,5 @@
+<routes><vType id="passenger" vClass="passenger" length="4.5" />
+  <vType id="motorcycle" vClass="motorcycle" length="2.1" />
+  <vType id="bus" vClass="bus" length="12.0" />
+  <vType id="truck" vClass="truck" length="8.0" />
+  </routes>

@@ -4,7 +4,7 @@ import { api } from "@/api/client";
 import { reportDisabledAccount } from "@/lib/accountDisabled";
 import { Button } from "@/components/ui/button";
 
-export default function SumoExportButton({ runId }) {
+export default function SumoExportButton({ runId, label = "導出 SUMO", compact = true }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const downloading = useRef(false);
@@ -52,8 +52,8 @@ export default function SumoExportButton({ runId }) {
     }
   };
   return <div className="min-w-0">
-    <Button type="button" size="sm" variant="outline" className="h-8 w-full min-w-0 px-2 text-[10px]" disabled={!runId || busy} title={runId ? "下載這筆分析的 SUMO 匯出包" : "尚無可下載的分析 Run"} onClick={download}>
-      {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />} {busy ? "下載中…" : "導出 SUMO"}
+    <Button type="button" size="sm" variant="outline" className={`h-8 w-full min-w-0 px-2 ${compact ? "text-[10px]" : "text-sm"}`} disabled={!runId || busy} title={runId ? "下載這筆分析的 SUMO 匯出包" : "尚無可下載的分析 Run"} onClick={download}>
+      {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />} {busy ? "下載中…" : label}
     </Button>
     {message && <p role="status" className="mt-2 break-words text-xs text-destructive">{message}</p>}
   </div>;

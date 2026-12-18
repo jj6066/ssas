@@ -24,8 +24,19 @@ from .common import (
     fingerprint,
     issue,
     signature,
+    Failure,
 )
 from .source import MODES
+from . import replay_source
+
+
+class ReplayOptions(BaseModel):
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
+    interpolation: Literal['linear_consecutive_frames']
+    max_gap_s: StrictFloat
+    endpoint_policy: Literal['inside_observed_interval']
+    missing_speed_policy: Literal['preserve_null']
+    assessment: Literal['measurements_only']
 
 WRITE = {"owner", "admin", "analyst"}
 ACTIVE = ("queued", "running", "cancelling")
@@ -40,10 +51,11 @@ class Create(BaseModel):
     model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
     source_artifact_id: UUID
     source_token: str
-    mode: Literal["routes", "flows"]
+    mode: Literal["routes", "flows", "observed_replay"]
     seed: StrictInt
     step_length_s: StrictFloat
     drain_time_s: StrictFloat
+    replay: ReplayOptions | None = None
 
 
 def fail(status, code, message, fields=None, headers=None):
@@ -140,7 +152,7 @@ def register(app, pool, current_user, secret, config):
                     return result
         except (ValueError, TypeError):
             pass
-        if scope == "source":
+        if scope in ("source", "replay_source"):
             fail(409, "source_changed", "來源版本憑證失效，請重新讀取")
         fail(422, "invalid_cursor", "分頁游標與查詢不符")
 
@@ -176,6 +188,13 @@ def register(app, pool, current_user, secret, config):
             return options, blockers, warnings, None
         sig = signature(db, run["run_id"])
         expires = datetime.now(timezone.utc) + timedelta(seconds=limits["source_token_ttl_s"])
+        replay_snapshot = None
+        replay_blockers = []
+        try:
+            replay_snapshot = replay_source.snapshot(db, run, config)
+        except (Failure, OSError) as exc:
+            replay_blockers = [issue(getattr(exc, 'code', 'replay_dimensions_unavailable'),
+                                    str(exc) if isinstance(exc, Failure) else '重播尺寸來源無法讀取')]
         for a in available:
             fp = fingerprint(db, run, a, sig, config)
             problems = (
@@ -191,7 +210,16 @@ def register(app, pool, current_user, secret, config):
                         "source", [actor, run["run_id"], a["id"], fp, expires.timestamp()]
                     ),
                     expires_at=expires,
-                    modes=list(MODES),
+                    modes=list(MODES) + ([replay_source.MODE] if not problems and replay_snapshot else []),
+                    replay=dict(
+                        ready=not problems and replay_snapshot is not None,
+                        blockers=problems + replay_blockers,
+                        source_token=token('replay_source', [actor, run['run_id'], a['id'], fp,
+                            replay_snapshot['revision'], expires.timestamp()]) if replay_snapshot else None,
+                        source_snapshot=replay_snapshot,
+                        assessment='measurements_only',
+                        metrics_available=[],
+                    ),
                     ready=not problems,
                     observed_vehicle_count=sig["vehicles"],
                     observed_sample_count=sig["samples"],
@@ -242,7 +270,7 @@ def register(app, pool, current_user, secret, config):
             actor = user["id"]
             workspace = run["workspace_id"]
             db.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", ("simulation:" + str(workspace),))
-            payload = body.model_dump()
+            payload = body.model_dump(exclude_none=True)
             request_hash = digest(encode(payload))
             old = db.execute(
                 f"""SELECT {COLUMNS},request_hash FROM simulation.experiment
@@ -254,7 +282,19 @@ def register(app, pool, current_user, secret, config):
                     fail(409, "idempotency_conflict", "同一請求鍵已用於其他參數")
                 response.status_code = 200
                 return present(run, old, limits)
+            is_replay = body.mode == replay_source.MODE
+            if is_replay:
+                from decimal import Decimal
+                milliseconds = Decimal(str(body.step_length_s)) * 1000
+                if (body.replay is None or body.replay.max_gap_s <= 0 or body.drain_time_s != 0
+                    or milliseconds < 1 or milliseconds != milliseconds.to_integral_value()
+                    or body.step_length_s > config['parameter_policy']['step_length_s']['max']):
+                    fail(422, 'invalid_replay_parameter', '重播須明列插值／缺口規則、整毫秒步長及零延伸時間')
+            elif body.replay is not None:
+                fail(422, 'invalid_replay_parameter', '自由模擬不得攜帶重播設定')
             for field, spec in config["parameter_policy"].items():
+                if is_replay and field in ('step_length_s', 'drain_time_s'):
+                    continue
                 if not spec["min"] <= payload[field] <= spec["max"]:
                     fail(422, "invalid_parameter", "參數超出限制", {field: spec})
             if (
@@ -264,22 +304,25 @@ def register(app, pool, current_user, secret, config):
                 fail(409, "source_not_ready", "來源分析尚未完成")
             options, _, warnings, sig = sources(db, run, actor)
             aid = payload.pop("source_artifact_id")
-            binding = unpack("source", payload.pop("source_token"))
+            scope = 'replay_source' if is_replay else 'source'
+            binding = unpack(scope, payload.pop("source_token"))
             option = next((o for o in options if o["source_artifact_id"] == aid), None)
+            current_token = (option['replay']['source_token'] if is_replay else option['source_token']) if option else None
             if (
-                not option
-                or binding[:-1] != unpack("source", option["source_token"])[:-1]
+                not current_token
+                or binding[:-1] != unpack(scope, current_token)[:-1]
                 or binding[-1] <= datetime.now(timezone.utc).timestamp()
             ):
                 fail(409, "source_changed", "來源已更新或憑證過期")
-            if not option["ready"]:
-                problem = option["blockers"][0]
+            selected = option['replay'] if is_replay else option
+            if not selected["ready"]:
+                problem = selected["blockers"][0]
                 code = problem["code"]
                 fail(
                     409 if code in ("source_export_needs_refresh", "source_not_ready") else 422,
                     code,
                     problem["message"],
-                    {"issues": option["blockers"]},
+                    {"issues": selected["blockers"]},
                 )
             if not runtime(db)["worker_available"]:
                 fail(503, "worker_unavailable", "模擬服務未就緒")
@@ -306,6 +349,9 @@ def register(app, pool, current_user, secret, config):
                 exporter_version="first_valid_nonnegative",
                 snapshot_at=None,
             )
+            if is_replay:
+                source['replay_snapshot'] = option['replay']['source_snapshot']
+                warnings.append(issue('measurement_only', '觀測重播只報差異；容差與安全指標等價性未核定'))
             counts = dict(
                 expected_vehicles=sig["vehicles"],
                 observed_samples=sig["samples"],
@@ -323,7 +369,7 @@ def register(app, pool, current_user, secret, config):
                     request_hash,
                     Jsonb(payload),
                     Jsonb(config),
-                    binding[-2],
+                    binding[3],
                     Jsonb(source),
                     Jsonb(counts),
                     Jsonb(warnings),

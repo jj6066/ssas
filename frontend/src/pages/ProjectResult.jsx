@@ -122,7 +122,7 @@ export default function ProjectResult() {
     return <div className="space-y-4"><PagePlaceholder icon={FolderKanban} title="無法開啟分析結果" description={state.error} /><div className="flex justify-center"><Button onClick={() => navigate(`/sites/${siteId}`)}>返回調查地點</Button></div></div>;
   }
 
-  const timePanel = <PhysicalTimePanel videoId={state.result.project.video_asset_id} time={state.result.physical_time} canWrite={["owner", "admin", "analyst"].includes(state.site.membership_role)} onSaved={() => setRefreshKey((value) => value + 1)} />;
+  const timePanel = state.result.physical_time?.status === "time_confirmed" ? null : <PhysicalTimePanel videoId={state.result.project.video_asset_id} time={state.result.physical_time} canWrite={["owner", "admin", "analyst"].includes(state.site.membership_role)} onSaved={() => setRefreshKey((value) => value + 1)} />;
   const timeBlocked = state.result.physical_time && state.result.physical_time.status !== "time_confirmed";
   if (timeBlocked && !analysisIsReady(analysisViewStatus(state.result))) {
     return <div className="mx-auto max-w-4xl space-y-4"><h1 className="text-xl font-bold">{state.project.name}</h1>{timePanel}<Button variant="outline" onClick={() => navigate(`/sites/${siteId}?tab=projects`)}>返回專案影片</Button></div>;

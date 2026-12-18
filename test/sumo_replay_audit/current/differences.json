@@ -1,0 +1,172 @@
+{
+  "lane_vertex_counts": {
+    "down_0": 2,
+    "down_1": 2,
+    "down_2": 2,
+    "down_3": 2,
+    "up_0": 2,
+    "up_1": 2,
+    "up_2": 2
+  },
+  "junctions": [
+    {
+      "id": "down_from",
+      "type": "dead_end",
+      "x": "7.33",
+      "y": "64.11",
+      "incLanes": "",
+      "intLanes": "",
+      "shape": "13.07,64.03 2.23,64.18"
+    },
+    {
+      "id": "down_to",
+      "type": "dead_end",
+      "x": "6.42",
+      "y": "0.00",
+      "incLanes": "down_0 down_1 down_2 down_3",
+      "intLanes": "",
+      "shape": "1.33,0.07 12.16,-0.08"
+    },
+    {
+      "id": "up_from",
+      "type": "dead_end",
+      "x": "24.24",
+      "y": "0.00",
+      "incLanes": "",
+      "intLanes": "",
+      "shape": "17.64,0.09 31.92,-0.11"
+    },
+    {
+      "id": "up_to",
+      "type": "dead_end",
+      "x": "25.14",
+      "y": "64.11",
+      "incLanes": "up_0 up_1 up_2",
+      "intLanes": "",
+      "shape": "32.82,64.00 18.55,64.20"
+    }
+  ],
+  "connection_count": 0,
+  "vehicles": {
+    "117": {
+      "free_recomputed_position_m": {
+        "n": 114,
+        "rmse": 4.722216836732853,
+        "maximum": 12.067753429927695,
+        "mean": 3.261076897682179
+      },
+      "replay_on_same_free_paired_samples_m": {
+        "n": 114,
+        "rmse": 0.0002268528271028593,
+        "maximum": 0.0006477048146397137,
+        "mean": 0.00018327138688911432
+      },
+      "assigned_lane": "down_2",
+      "deviation_from_endpoint_chord_m": {
+        "n": 176,
+        "rmse": 0.061725946554196,
+        "maximum": 0.18491319048196794,
+        "mean": 0.04665025865098668
+      },
+      "deviation_from_assigned_lane_line_m": {
+        "n": 176,
+        "rmse": 0.8100434639681925,
+        "maximum": 1.3961187720800188,
+        "mean": 0.6788869724880175
+      },
+      "max_interpolated_path_speed_mps": 15.77074919888069,
+      "adjacent_velocity_jump_mps": 4.295836940039799,
+      "linear_resampling_position_bound_m": 0.0010739592350099498,
+      "adjacent_heading_rate_jump_radps": 0.11267887914620726,
+      "linear_resampling_heading_bound_rad": 2.8169719786551818e-05
+    },
+    "118": {
+      "free_recomputed_position_m": {
+        "n": 46,
+        "rmse": 31.109418639777974,
+        "maximum": 33.54277019740723,
+        "mean": 31.037221521850864
+      },
+      "replay_on_same_free_paired_samples_m": {
+        "n": 46,
+        "rmse": 0.00040977538008716343,
+        "maximum": 0.001271450333716093,
+        "mean": 0.0003084883082165968
+      },
+      "assigned_lane": "up_1",
+      "deviation_from_endpoint_chord_m": {
+        "n": 98,
+        "rmse": 0.6108778625626476,
+        "maximum": 0.9300566542095902,
+        "mean": 0.5439836852284471
+      },
+      "deviation_from_assigned_lane_line_m": {
+        "n": 98,
+        "rmse": 1.100488939877899,
+        "maximum": 1.4801458023965959,
+        "mean": 0.9970720964621848
+      },
+      "max_interpolated_path_speed_mps": 23.713422817069908,
+      "adjacent_velocity_jump_mps": 8.891051575615178,
+      "linear_resampling_position_bound_m": 0.0022227628939037944,
+      "adjacent_heading_rate_jump_radps": 0.10878868426769381,
+      "linear_resampling_heading_bound_rad": 2.719717106692345e-05
+    }
+  },
+  "injected_measurements": {
+    "parameters": {
+      "directory": "test/sumo_replay_audit/current",
+      "inject_position_m": 0.5,
+      "inject_time_s": 0.01,
+      "omit_id": "118"
+    },
+    "time_shift": {
+      "missing": 0,
+      "extra": 0,
+      "time_error_s": {
+        "n": 9067,
+        "rmse": 0.010000000000002517,
+        "maximum": 0.010000000000005116,
+        "mean": 0.010000000000002517
+      },
+      "position_error_m": {
+        "n": 9067,
+        "rmse": 0.0,
+        "maximum": 0.0,
+        "mean": 0.0
+      }
+    },
+    "position_shift": {
+      "missing": 0,
+      "extra": 0,
+      "time_error_s": {
+        "n": 9067,
+        "rmse": 0.0,
+        "maximum": 0.0,
+        "mean": 0.0
+      },
+      "position_error_m": {
+        "n": 9067,
+        "rmse": 0.5,
+        "maximum": 0.5000000000000009,
+        "mean": 0.5
+      }
+    },
+    "omitted_vehicle": {
+      "missing": 3233,
+      "extra": 0,
+      "time_error_s": {
+        "n": 5834,
+        "rmse": 0.0,
+        "maximum": 0.0,
+        "mean": 0.0
+      },
+      "position_error_m": {
+        "n": 5834,
+        "rmse": 0.0,
+        "maximum": 0.0,
+        "mean": 0.0
+      }
+    }
+  }
+}

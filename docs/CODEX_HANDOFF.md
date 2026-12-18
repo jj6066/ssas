@@ -1,32 +1,26 @@
 # AI-SSAS current handoff
-
-Read [AGENTS.md](../AGENTS.md). Updated 2026-12-17.
+Read [AGENTS.md](../AGENTS.md). Updated 2026-12-18.
 完整前版見 [12/15 前臺及歷史驗證](archive/handoff-before-archived-projects-20261215.md)。
-
 ## Status
-12/17 23:46 依使用者指示收工。API、分析 worker、SUMO worker、Nginx 均 active。台88與國3保留原包，等使用者確認後再處理，不自動重跑。
+12/18 依最新指示移除SUMO實驗分頁內重複的模型下載，保留右上角「導出 SUMO」及分頁工具包下載。流量增減／速限線上實驗留待下版本，本輪不開發或新增契約。
+12/18 22:54 依使用者「按你的意思做」完成並發布 SUMO 實驗分頁：模型／工具包下載、簡短操作說明、既有紀錄預設收合並按需載入；移除新增線上模擬入口，保留原模型／VISSIM下載及歷史播放。共用工具包1.0.0公開靜態資產不含場址模型；[契約v1.2](../test/sumo_exp/FRONTEND_CONTRACT.md)。未改後臺、工具算法或正式資料。
+12/18 20:25 使用者授權後，[SUMO觀測重播API](sumo-observed-replay-api.md)已在wenzao1上線：新增 observed_replay 與獨立SUMO worker執行路徑。SSAS分析／校正worker、正式觀測、安全算法和前臺不動。規則／容差未核定，只報差異；[安全交叉驗證契約](sumo-safety-verification-api.md)的獨立端點／TTC／PET比較／HLS仍未實作。
+12/18 依新指示完成結果頁精簡並發布：移除已確認時間列、標題改目前專案名稱、分頁與底圖／觀察區域合併一列。SUMO頂部亦收為一行，移除來源清單／UUID／重複標題，僅多次顯示實驗紀錄。僅前臺，未改資料或後臺。
+12/17 23:46 依使用者指示收工。SUMO前臺與後續搜尋、縮放／全螢幕、純數字車號及疊合標籤去重均已發布並驗證；下次待使用者續作指示，正式登入完整模擬仍待驗收。API、分析 worker、SUMO worker、Nginx 均 active。台88與國3保留原包，等使用者確認後再處理，不自動重跑。
 12/17 23:22 按指示更新目前 Run SUMO 下載，排除 songshan13。松山14、民生南路、堤頂已替換，行天宮兩案 94b3e02e／248a57f9 利用快取路網新增獨立下載（原 HLS 失敗未改）。5 包 XSD、原生兩模式、正式成員下載及 capabilities 通過，堤頂僅縮減 JSON 空白，隔離兩模式各3938輛完成。見 test/sumo_refresh/ 及備份 deploy/backups/sumo-refresh-20261217-232220/。未重跑影片或修改軌跡。
 12/17 [SUMO 現況比較](sumo-simulation-api.md) 第1至11節已實作。使用者確認正式值，23:17 在 wenzao1 套用060、啟動使用者級 worker 及 API HUP。未送正式實驗。前臺於23:24發布，新增建立／取消、同步回放、逐車比較與下載；見[前臺驗收](sumo-simulation-frontend.md)與[後臺設定](sumo-simulation-operations.md)。
 12/17 SUMO 估計初速已在 wenzao1 發布。sumo_display_export.py、export_existing_sumo.py 共用 sumo_depart_speed.py，按物理時間取第一筆非空、有限、非負速度，保留真零，無有效速度列出 ID 並中止。新匯出程序直接載入。未改 VISSIM、DB、舊 Run 下載或服務。備份 deploy/backups/sumo-depart-speed-20261217-201134。
 12/17 GET /api/sites/{site_id}/geographic-map 已在 wenzao1 發布，舊 GET /api/projects/{project_id}/geographic-map 保留。前臺已切換地點API，取消專案選單，標題及下載使用地點名稱；顯示框最大寬與圖片高度放大20%（受螢幕限制），見[地理位置圖](geographic-map-api.md)。東西中心沿用地點，南北改以觀測區上下界中點置中，四周各至少 85 m，松山擴至 108 m。
-
 12/17 依使用者指示直接修正正式 SUMO 車道推估並在 wenzao1 發布。只影響新建路網，未重算既有 Run、快取或下載包。歷史 songshan13 僅供對照，附圖吻合 Run e6a4ae81。
-
 12/16 使用者已續作，授權測試songshan13 SUMO匯出，僅測試不改正式程式。先前收工狀態解除。wenzao1 map2svg 已在127.0.0.1:7999發布5層與物件清單，SUMO模擬轉向虛線已移除；21項測試及線上產圖通過。國土測繪中心與交通部道路設施圖資僅做可行性查詢，尚未介接或確認指定路口涵蓋率。
-
 12/16 map_flow最新：使用者指出藍框未貼黑線，查出校正四角與SUMO定寬道路邊界不同。觀察區路面現直接採同一校正四角，四點展平後黑色左右路緣與矩形藍框重合。刪除4車道目視假設，真實車道數未知。8424筆原始經緯度不動、路外0；SVG邊界202點最大差2.4e-9px，原毫米級失敗保留。只標路段200.1°／20.1°，每車只ID。入口test/map_flow/current/index.html；僅test與交接文件，正式資料／服務未改。原片逐車核對、絕對定位與真實標線仍待驗收。
-
 12/15 校正鳥瞰圖更新修正已發布。既有 artifact ID 不變時，圖片 URL 現依 checksum 更新，並重設圖片檢視尺寸；日間新產物已核對。
-
 12/15 速度偏低討論僅做唯讀診斷。堤顶 17k+790 目前 Run 的 V0019，時間及速度計算內部一致；約 44 m 的道路縱向尺度尚待獨立核實，未修改算法、校正或正式結果。
-
 12/15 01:27 依新指示，前臺「系統設定 → 資料庫重整」已在 wenzao1 發布，名稱不加「手動」。僅管理員可進入，接 GET/POST、確認、輪詢及失敗明細。線上 OpenAPI 當次仍無此路由，未部署後臺或執行任何重整。
-
 12/15 [手動資料庫重整 API](database-maintenance-api.md) 及永久刪除檔案統計已完成隔離驗證。01:28 已依使用者指示套用 059，校正與分析 worker 已重啟，API 已滾動重載。使用者指定只做後臺，未動前臺，未對正式庫執行重整或刪除。
 12/15 00:28 wenzao1 已上線永久刪除後的[背景維護](archived-projects-api.md)。遷移 058、API 與常駐 worker 均已啟用，前臺契約不變。部署驗證時尚無正式永久刪除。
 12/15 00:20 依使用者明確授權，[封存專案管理 API](archived-projects-api.md) 已在 wenzao1 上線。正式庫已套用 057，API 滾動重載完成。未刪除正式專案。
 12/15 使用者通知後臺完成並明確授權啟用；前臺「系統設定 → 封存資料管理」已發布啟用版，ARCHIVED_PROJECTS_API_ENABLED=true。只驗證讀取，未刪除正式專案。
-
 ## Previous-day carry-over
 - 12/16 松山歷史包與新包原生模擬通過，車道估計仍有落差。map_flow 為獨立試作，實際標線及地圖定位未驗收。
 - 12/15 已完成下列封存／維護與校正頁變更；map_flow改用正式經緯度後使用者指出底圖錯位，12/16僅處理此test顯示退步。
@@ -49,16 +43,13 @@ Read [AGENTS.md](../AGENTS.md). Updated 2026-12-17.
 - 12/14 新分析及排隊快照用地點模式，未設定或 1 用新版低位，2 用多尺度高位。舊任務無快照保留 OC-SORT。見[模式契約](site-tracking-mode-api.md)。前臺已發布，NULL 預選低位，按儲存才寫入。
 - 12/14 [高位實驗](../test/HIGH_CAMERA.md)用 ./test/high_camera.py test/diting.json。堤頂限前 180 秒，已交付 first-180s/triple_weak.mp4，ID13 定點修正後 206 個 ID。勿續跑全片。松山僅短片。
 - 低位自動迭代後 102 個 ID，34 鎖定、68 待查，27 組抽查通過。test/road_tracking_results/current/ 有 preview-mp4v.mp4 與 low-review.jpg，舊 H.264 preview.mp4 已不在目錄。見[低位說明](../test/road_tracking/README.md)和[三階段引擎](universal-tracking-engine.md)。
-
 ## Today's objective
-
+12/18 已完成授權的SUMO API／worker觀測重播與部署；117／118及全案例隔離實測完成。待使用者核定容差與另行授權前臺接入；不改SSAS算法。以下保留既有工作記錄。
 新增獨立 SUMO 背景實驗、回放、比較與下載 API，沿用原 Run 權限，不重算既有分析。
-
 完成地點版地理位置圖後臺。依地點與相機共用校正產圖，無校正仍出圖，無額外可見說明。
-
 修正正式 SUMO 推估中路緣實線壓過虛線、相鄰誤分窄車道問題。
-
 ## Completed work
+- 12/18 新模式按物理時間逐車控制中心位置、方向與Run尺寸，保留曲線折線、缺口重入及空速度；不調播放倍率。來源版本於建立／執行／發布檢查，失敗留私有診斷；自由模式維持原行為。
 - 12/17 SUMO播放器已補原檢視器風格的符合寬度／完整顯示／縮放／重設／全螢幕，數字車號、疊合標籤去重（保留兩來源位置）。瀏覽器全螢幕進出、同步縮放及標籤驗證、lint/build通過，typecheck仍236項。已發布 index-B0Y1UH88.js，Nginx位元組一致，備份 deploy/backups/sumo-player-20261217-234119。
 - 12/17 修正 SUMO 搜尋車號逐鍵強制格式化，改為保留輸入原文並獨立配對；瀏覽器逐鍵、退格、清空、純數字及場景選車通過，lint/build通過、typecheck既有236項不增。已發布 index-JATbYpc0.js，Nginx位元組一致，備份 deploy/backups/sumo-search-20261217-233658。
 - 12/17 完成 [SUMO現況模擬API契約](sumo-simulation-api.md) 後臺與隔離驗收。已確認松山14舊包拒絕，松山13來源可用。
@@ -85,8 +76,9 @@ Read [AGENTS.md](../AGENTS.md). Updated 2026-12-17.
 - 成功刪除後靜置一個 autovacuum_naptime，按表合併清理和檢查索引。現場約 1 至 2 分鐘後開始。維護結果與最近錯誤保留在 core.archive_maintenance，僅補做未完成表。
 - 沿用系統管理員驗證。已封存且無排隊或執行工作才能刪除。資料庫清除與 files_pending 同交易，之後清理獨有檔案。失敗仍列在清單，重送同 UUID 可續刪。保留獨立稽核，原封存 API 不變。
 - 12/14 軌跡查詢先以 Run 和車輛 ID 取首筆，再彙總當頁。民生南路描邊時鐘補救沿用原有時間驗證，使用者自行重新上傳，勿代跑。
-
 ## Code/data/service changes
+- 12/18 前臺工具發布副本 frontend/src/assets/sumo-toolkit/；Vite建置核對SHA-256與大小，版本化ZIP。修改SumoSimulation／SumoExportButton／ProjectWorkspace，新增ToolkitDownload與下載驗證；正式服務不重啟。更新工具須同步複製release兩檔並重新建置。
+- 12/18 僅backend/ssas_api/sumo的routes.py、worker.py及新增replay.py／replay_source.py；無migration／政策預設變更。只重啟使用者SUMO worker及API HUP。備份deploy/backups/sumo-observed-replay-20261218-202448；原分析PID3865、校正PID3866未變。
 - 12/17 migration 060、backend/ssas_api/sumo/、worker unit 範本及測試。main.py 讀 deploy/sumo-policy.json，run_artifacts 分離下載，archived_projects 檢查模擬工作。systemctl --user 的 ssas-sumo-worker 已 enabled/active，linger=yes。正式庫新增 simulation 五表及封存觸發器。
 - 12/17 地點新路由使用 geographic_map.py、map2svg.py 與 project_map.py。不查專案、影片或 Run，缺校正時 calibration_id=null，省略藍框。API HUP 重載，備份 deploy/backups/site-geographic-map-20261217-134559。本輪未改前臺或正式 DB，未排程分析。
 - 12/17 後臺 main.py 註冊 geographic_map.py，依成員與專案所屬地點校正讀取。map2svg/ 更新為離線版，runtime.json 沿用本地 thb168 環境和兩個唯讀 SQLite 索引。產圖不依賴 7999。只對 API 主程序 HUP，兩子程序均換新。備份 deploy/backups/geographic-api-20261217-132423。後臺工作未改前臺、DB、校正或分析。
@@ -97,23 +89,27 @@ Read [AGENTS.md](../AGENTS.md). Updated 2026-12-17.
 - 前臺開關已啟用；備份 deploy/backups/archive-ui-enabled-20261215-002240，assets 先發布、index 最後替換，舊資產保留；本輪未改後臺或重啟服務。
 - 新增 backend/ssas_api/archived_projects.py、archive_files.py、migrations/057_archived_project_deletion.sql。main.py 註冊兩路由並沿用 HLS 根目錄。未修改前臺、正式專案、分析 worker 或服務設定。
 - 前臺另案新增 ArchivedProjectManagement、api/archivedProjects.js 和 Settings 分類，停用版備份 deploy/backups/archive-ui-disabled-20261215-000621。
-
 ## Verification evidence
+- 12/18 移除重複模型入口：lint/build通過，typecheck仍234項與前版完全相同；來源與發布bundle確認分頁文案消失、原下載保留，Nginx HTML/JS/CSS位元組一致。發布 index-DE25Wv1I.js，備份 deploy/backups/sumo-remove-model-20261218-230423。
+- 12/18 SUMO工具下載：lint/build、下載錯誤與雜湊／建置檢查、既有回放回歸通過；typecheck前後234項完全相同。隔離瀏覽器收合／空歷史／無Run／HTML錯誤／320px及實際ZIP下載雜湊通過。Nginx HTML/JS/CSS/ZIP逐位元組一致 index-CobvgksY.js；備份 deploy/backups/sumo-toolkit-ui-20261218-225417。證據 test/sumo_toolkit_ui/，未驗正式會員登入端到端。
+- 12/18 test/sumo_exp/evidence/release.log 松山測試副本 886 車、1.2 倍 1063 車完成。自由模擬速度配對僅 14129/59890，不能作精度驗收。插入碰撞與速限初速失敗見 first.log、second.log。Linux Xvfb 通過，Windows 及其他場址未驗。
+- 12/18 速度圖補SSAS藍線／SUMO橘線圖例及時間／速度軸；逐車截斷原因收至旅行時間ⓘ。瀏覽器圖例／軸／跳轉／展開說明、lint/build及回放回歸通過，typecheck既有234項無新增。發布 index-C5EXU_Rw.js，備份 deploy/backups/sumo-speed-label-20261218-202807，Nginx位元組一致，test/sumo_ui/speed-label-verified.png。此次亦包含前輪已驗但晚完成建置的連續切窗版本，未改計算／後臺。
+- 12/18 API環境隔離HTTP含原生FCD獨立核對、冪等／權限／取消／來源改變／缺口重入／空速度／可重現；自由模式回歸及7項pytest、analysis_healthcheck完成。全案例368車、51490觀測、742未配對；117／118 RMSE為0.000203945／0.000333980m，各2端點未配對。證據test/sumo_replay_api/及[說明](sumo-observed-replay-api.md)。
+- 12/18 線上OpenAPI含新模式、Nginx健康200／匿名401、程序內成員GET重播ready。正式實驗仍4筆，未送POST；前臺dist／workers檔案雜湊不變。sudo無密碼不可用，核對同帳號API程序後直接HUP成功；無改權限。
+- 12/18 test/sumo_replay_audit/：libsumo1.27.1兩次重播數據同雜湊，9067 tick讀回與FCD核對。117／118原RMSE 4.7222／31.1094m；原時間重採樣RMSE 0.203945／0.333980mm，274原樣本有4個端點未配對，首筆取整差+0.696／+0.648ms。8表與31檔雜湊未變。保留socket啟動失敗、初版時鐘標記問題及原生警告；僅兩車量測，非安全指標驗收。完整證據與限制見[報告](sumo-replay-audit-20261218.md)。
+- 12/18 修復SUMO小數時間窗：2026-03-25_1既有實驗成功，0.4秒起點使120.4−60.4略超60，前臺連續切窗修復回放與逐車曲線。邊界回歸／mock HTTP／相同0.4–438範圍瀏覽器通過；lint/build通過，typecheck無新增。發布 index-D6WJRhou.js，備份 deploy/backups/sumo-window-20261218-153041；未改後臺、原資料或重跑實驗。
+- 12/18 SUMO頂部精簡：單次／多次切換／排隊進度瀏覽器通過，test/sumo_ui/compact-verified.png；lint/build通過，typecheck仍234項既有診斷。Nginx位元組一致 index-CVEemI1P.js，備份 deploy/backups/sumo-compact-20261218-152443。未送正式模擬。
+- 12/18 緊湊結果頁 lint/build、隔離瀏覽器切換底圖／觀察區域／往返分頁及1887px同列檢查通過，test/compact_ui/verified.png。typecheck既有236→234項、無新增；Nginx位元組一致 index-BTOaXMjO.js，備份 deploy/backups/compact-results-20261218-151514。未另驗正式登入畫面。
 - 12/17 SUMO前臺：隔離原生SUMO 2車185樣本、分頁／缺口／NULL／角度插值測試及瀏覽器選車、播放、排序、相同鍵重試、取消、未啟用狀態通過；lint/build通過，typecheck仍236項既有診斷。Nginx HTML/JS/CSS位元組一致（index-DRQMUdBV.js），備份 deploy/backups/sumo-ui-20261217-232440。未送正式POST，正式登入完整模擬尚待驗收。
 - 12/17 deploy/backups/sumo-simulations-20261217-231659/ 有部署前版本及 preflight.log、migrate.log、live.log。33 項、隔離 HTTP、獨立 worker、CPU/CUDA、正式 OpenAPI 10 操作、Nginx 健康、匿名12次401、程序內會員6案兩種GET通過，正式實驗0。
 - 12/17 test/sumo_api/ 的 regression.log 33項、check-wSP4lt 隔離 HTTP、worker.log 常駐程序、case.log 原生兩模式通過。配額失敗初版誤分類保留 check-X5LY7d、check-yQwkzI，已修復。松山13 ca078512 隔離副本 949 輛全部完成，917位置／904速度／0完整旅行時間。松山14 e6a4ae81 當時為舊包，後已更新。兩支影片 FPS 不同造成 verify 切割2與1702，是否改物理時間另需指示。
 - 12/17 test/sumo_depart_speed/sumo-export.zip 用松山 e6a4ae81 原 (9).zip 路網重產，兩 XML 各886車只改 departSpeed，FCD及其他非manifest檔逐位元組相同。兩模式原生 SUMO 完成各886，平均延遲1.40秒，最大19.67秒。獨立入口隔離驗需求段，未重建其路網。tests.log 首次 pytest 路徑先載舊版失敗，指定候選優先後 candidate.log 32通過，live.log 12通過，兩XML XSD、包內19雜湊及worker健檢通過。舊sumocfg根節點限制仍在。
 - 12/17 依使用者要求，VideoTrajectory 圖表「縱向加速度」改為「加速度」並發布。建置前核對來源與線上資產一致，新舊 bundle 僅此文案差異；lint/build通過，typecheck前後同為236項既有錯誤。Nginx HTML/JS/CSS逐位元組驗證通過，未修改數據或算法。備份 deploy/backups/acceleration-label-20261217-201116。
 - 12/17 地點版前臺發布，備份 deploy/backups/site-geographic-ui-20261217-134833。民權東路-行天宮既有 HTTP 測試200，實際回應隔離瀏覽器顯示／同名下載／無選單通過，test/geographic_map_ui/site-preview.png。前臺契約、lint/build通過，typecheck仍236項既有錯誤，新檔0。Nginx HTML/JS/CSS逐位元組核對通過（index-Ung6fo8O.js）。本輪未改後臺或重啟服務，正式登入分頁未另驗。隔離頁首次沿用舊CSS快取而圖片過大，版本化測試CSS後確認完整顯示；正式發布用雜湊資產。
-
 - 12/17 地點版 tests/api_geographic_map.py --site-id 通過。成員程序內 7 地點及 9 舊專案 200，線上匿名 16 個 401，OpenAPI 雙路由及健康正常。隔離 PostgreSQL 零至多專案、封存、校正切換、缺校正、特殊字、權限及 422/503/504 通過。Chrome 17 張解碼、產圖 8 項、worker 健檢通過，抽驗產圖無外部連線。證據 /tmp/ssas-site-geo-AtPuIw/ 下 first.log、live.log、renderer-connect.log、dom。未測正式登入操作。
-
 - 12/17 使用者指出松山藍框偏下。map2svg.py 與 project_map.py 已同步平移南北視窗與本地 OSM 查詢範圍，按請求載入，未重啟服務。9 專案 HTTP、Chrome 解碼及 8 項產圖回歸通過，各案四角 X 與比例不變，藍框 Y 中心均 500，松山原約 750。證據 /tmp/ssas-center-S1oNsn/deltas.log、maps.png、live.log，備份 deploy/backups/geographic-center-20261217-133007。
-
 - 12/17 [HTTP 測試](../tests/api_geographic_map.py) 兩環境 7 地點 9 專案程序內 200，匿名 401、非成員 404、缺資料與無路網 422、特殊字元通過。系統 Python 缺 httpx，改用 API venv 完成線上 Nginx 9 個匿名 401。OpenAPI GET、健康 200、服務 active。產圖回歸 8 項、worker 健檢、前臺契約、Chrome 實圖驗證與 Blob 解碼 9/9 通過。證據 /tmp/ssas-geographic-RuavBu/ 下 live.log、maps.png 與各 SVG。尚未用正式登入分頁驗收。
-
 - 12/17 地理位置前臺 mocked HTTP tests/frontend_geographic_map.mjs、lint/build通過；typecheck仍236項既有錯誤，新檔0。隔離瀏覽器確認選擇／切換專案、SVG預覽、名稱／下載、404提示與關閉，SVG解析／被動內容5項通過。證據 test/geographic_map_ui/，正式帳號端到端未驗收。Nginx HTML/JS/CSS與候選逐位元組相符，index-fhPCIkjE.js。8000 OpenAPI確認尚無 geographic-map；初查 /api/openapi.json 404，改正至既有8000路徑確認。
-
 - 12/17 /tmp/ssas-sumo-8whkhE/ 保留舊程式失敗 check.log、候選 23 項通過 candidate.log、上線 9 項通過 live.log。worker 健檢及 CPU/CUDA NMS 通過，API、worker、Nginx active。以既有遮罩、軌跡離線 netconvert 與 SUMO-GUI 產圖，松山 e6a4ae81 左4右2→各3、民生南路 088550fd 左2右1→各2。未做實測線位或新片全流程驗收，窄專用道可能漏判。重產舊包需另授權。
 - 12/16 使用者指定Downloads/sumo-export (9).zip再測，該包Run e6a4ae81屬songshan14，已分開測試。ZIP CRC／19個包內雜湊、6資料XML通過；兩sumocfg舊根節點仍不符新XSD但SUMO1.27.1兩模式886車全部完成、0碰撞／teleport。65206觀測、5316缺speed；manifest另列182項未打包媒體，依匯出器設計排除MP4/HLS，不影響模擬。證據test/sumo_export_check/uploaded/README.md及report.json；未改正式資料／程式。
 - 12/16 songshan13歷史匯出（11/03、Run16896604）驗證見 [SUMO測試](../test/sumo_export_check/README.md)。現行庫無同名project，未以songshan14代替。SUMO1.27.1兩模式457車全完成，0碰撞／teleport；5個資料XML XSD通過，2個sumocfg舊configuration根節點不符新XSD但原生可執行，保留failed報告。32雜湊相符、47968觀測／457ID、2742筆缺speed、座標誤差1.42e-14m。未重分析／部署／寫正式資料。
@@ -144,9 +140,8 @@ Read [AGENTS.md](../AGENTS.md). Updated 2026-12-17.
 - 12/15 [檔案測試](../tests/test_archive_files.py)、帳號管理及地點刪除共 21 項通過。analysis_healthcheck 通過。唯讀盤點 46 個封存專案，6 支校正來源影片均排除在清理清單外。指定帳號為 active 系統管理員。
 - 12/15 前臺另案 lint/build 通過，typecheck 仍 236 項既有錯誤。Nginx 資產核對通過，停用建置無封存 API 路徑。
 - 12/14 軌跡 14 項測試及三案分頁 HTTP 通過，次頁命中 carlist_run_flag_frame_idx。OCR 回歸 27 項，民生南路離線首尾及台88舊46張通過。跟蹤分流回歸 74 項，低高位 180 秒快取與移植結果一致。完整證據見前版。
-
 ## Known issues and risks
-
+- 12/18 重播API已接，前臺已移除建立入口，既有自由模擬可查閱、尚無HLS。缺口／端點／空速度策略須請求明示，無核定容差或一致結論。仍要求既有匯出包有效；TTC／PET人工案例未做、定義不等價。原路網7條兩點lane／0 connection未改。待核定[誤差預算](sumo-replay-audit-20261218.md)，不得判SSAS錯誤。
 - 當次唯讀盤點 7,330,376 筆 carlist，45 個封存專案占 4,770,508 筆。封存保留結果及檔案，本輪已授權實作永久刪除 API，未授權實際清理正式資料。
 - 兩模式仍待獨立精度驗收和新片完整分析至報表驗證。未測長片並行 GPU／記憶體峰值。低位 OSNet 權重為本機部署檔，未納入 Git。兩模式沿用實驗類別，未含行人類別。
 - 堤頂 ID311 與13同組已排除。弱分停車、替換車與光照變動可能影響定點判斷，遠端標籤仍會重疊。無機車類保留軌跡，未逐幀核身，ID數非流量。
@@ -173,25 +168,19 @@ Read [AGENTS.md](../AGENTS.md). Updated 2026-12-17.
 - OCR其他樣式／遮擋、全生命周期、多影片GPU尖峰、八指標人工QA仍未全面驗收。
 - 3GP codec、舊Run模擬包、原生VISSIM、操作紀錄API、遠端同步均仍有未完成項。
 - 堤頂 17k+790 時間辨識問題仍待處理，先前抽查畫面標示 19K+790，本輪未改 OCR 或重送影片。
-
 ## Next ordered tasks
-
-- 台88 33 ID／611筆、國3 ID274／29筆全無物理時間與速度。依 ID+幀核對原快照與DB一致，原 FCD 已排除。待核准排除政策及驗證調整，保留兩案原包。勿代送正式模擬。前臺另案。
+- SUMO目前方向改為離線改善方案實驗，先用工具包完成一案；Windows及其他場址尚未驗收。觀測重播容差／安全等價仍未核定，不自動接入或重跑正式紀錄。
+- 台88 33 ID／611筆、國3 ID274／29筆全無物理時間與速度。依 ID+幀核對原快照與DB一致，原 FCD 已排除。待核准排除政策及驗證調整，保留兩案原包。勿代送正式模擬。前臺已發布，正式登入完整操作待使用者續作驗收。
 - 待前臺另行切換地點路由後驗收登入視窗。堤頂觀測區與本地地面路網未重疊，SVG 與 API 已警告，未補高架路網或變更校正，另需指示。
-
 - 明天待使用者續作指示，再核對民權／松江路口的國土測繪正射影像日期、解析度，以及交通部道路設施向量圖資涵蓋／取得條件。尚未授權自動更換資料源，勿自行排程。既有缺車道數與道路重疊問題仍待處理。
 - 前後臺已啟用。待使用者在頁面選擇實際要刪除的專案並確認，不代刪正式資料。
 - 待明確授權上線 059。先確認無工作與可恢復任務，再套用遷移、載入校正與分析 worker，最後重載 API。勿代送正式重整或刪除。前臺已接入並發布，待後臺部署後聯調。
-
 高位後續在其他片段逐幀檢驗原尺寸低分與多尺度低分的誤報和斷軌，保留等紅燈車。低位待辦如下。
-
 1. 以未參與調參且有獨立標註的低位片段驗證漏追、誤合併、斷軌與換車，保留兩組舊回歸與27組抽查。
 2. 檢查混框、位置跳變和38條局部軌跡、12條過線證據不足的軌跡，區分漏偵測、斷軌與影片截斷。
 3. 前臺已接入 PUT，待正式登入操作驗收。分流已上線。待有授權的新影片確認全流程，勿用舊結果重算驗收。
 4. 舊kao1恢復不足、帳號UI、台88修正、OCR全流程、VISSIM與遠端同步仍待各自正式方向。
-
 ## Restrictions for the next session
-
 12/15 起，後續已授權的正式變更通過相關測試與上線前檢查後，直接部署並驗證，無需再次詢問。範圍依 [AGENTS.md](../AGENTS.md)。
 遵守AGENTS：後端範圍、禁Base44，保留.env／DB／備份及所有不相關修改。
 本輪後續實驗與結果固定在./test，小修改覆蓋，不新增版本目錄；允許自主改算法與參數；case輸入與參數仍明列，不硬編碼案例。

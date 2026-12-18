@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { ArrowRight, Clock3 } from "lucide-react";
 import { api } from "@/api/client";
@@ -22,7 +23,7 @@ function timecode(seconds) {
   return `${String(Math.floor(value / 60)).padStart(2, "0")}:${String(Math.floor(value % 60)).padStart(2, "0")}`;
 }
 
-export default function AnalysisOverview({ project, onOpenTab }) {
+export default function AnalysisOverview({ project, onOpenTab, controlsTarget = null }) {
   const [showObservation, setShowObservation] = useState(false);
   const [observation, setObservation] = useState(null);
   const [observationError, setObservationError] = useState("");
@@ -93,9 +94,9 @@ export default function AnalysisOverview({ project, onOpenTab }) {
 
   return (
     <>
-      <BirdEyeBackgroundSelector project={project}>
+      {controlsTarget && createPortal(<BirdEyeBackgroundSelector project={project} compact>
       <div className="flex shrink-0 items-center gap-3 text-xs"><label className="flex cursor-pointer items-center gap-2"><input type="checkbox" checked={showObservation} onChange={(event) => setShowObservation(event.target.checked)} disabled={!observation} className="accent-primary" />觀察區域</label>{observationError && <span className="text-amber-700">{observationError}</span>}</div>
-      </BirdEyeBackgroundSelector>
+      </BirdEyeBackgroundSelector>, controlsTarget)}
     <div className="flex h-[calc(100dvh-110px)] min-h-0 flex-col gap-3 overflow-hidden">
       {state.warning && <div className="shrink-0 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">部分總覽資料無法載入：{state.warning}</div>}
       <div className="h-[60%] min-h-[390px] shrink-0"><SynchronizedHlsPlayer leftUrl={tracking} rightUrl={aerial} leftTitle="車輛 ID 影片" rightTitle={`鳥瞰圖 · ${project.birdEyeLabel || "模擬空拍圖"}`} rightStream={project.birdEyeStyle || "aerial"} rightEmptyMessage={aerialEmptyMessage} frameRate={project.fps} sourceWidth={project.width} sourceHeight={project.height} observationRegion={showObservation ? observation : null} selectedId={null} compact /></div>

@@ -14,6 +14,18 @@ export const statusText = (status) => ({ queued: '排隊中', running: '執行�
 export const phaseText = (phase) => ({ queued: '等待執行', validating: '驗證來源', simulating: '模擬車流', processing: '整理比較結果', completed: '完成', failed: '失敗', cancelled: '已取消' }[phase] || phase);
 export const arrivalText = (status) => ({ not_departed: '未進入', running_at_end: '結束時仍在行駛', arrived: '已到達', removed: '已移除' }[status] || '—');
 export const afterTime = (t) => t + Number.EPSILON * Math.max(1, Math.abs(t));
+// Keep each half-open request within the API limit after floating-point subtraction.
+// Carry the exact previous endpoint forward so no samples fall into a rounding gap.
+export function* trajectoryWindows(start, end, maximum) {
+  if (![start, end, maximum].every(isNumber) || maximum <= 0 || end <= start) throw new Error('缺少有效軌跡時間範圍');
+  while (start < end) {
+    let next = Math.min(end, start + maximum);
+    if (next - start > maximum) next -= Number.EPSILON * Math.max(1, Math.abs(next));
+    if (!(next > start && next - start <= maximum)) throw new Error('軌跡時間區間無法切分');
+    yield [start, next];
+    start = next;
+  }
+}
 export function timeline(scene) {
   const t = scene.time_basis;
   const values = [t.observed_begin_s, t.observed_end_s, t.simulated_begin_s, t.simulated_end_s].filter(isNumber);

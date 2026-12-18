@@ -1,14 +1,30 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { sumoApi, getVehicles, sumoError } from '@/api/sumoSimulation';
 import { activeSimulation, statusText, phaseText, formatNumber as fmt } from '@/lib/sumoPlayback';
-import CreateSimulation from './sumo/CreateSimulation';
+import ToolkitDownload from './sumo/ToolkitDownload';
 import SimulationResults from './sumo/SimulationResults';
 import { control, panel, Issues, Notice } from './sumo/Shared';
 
 export default function SumoSimulation({ project }) {
+  const [expanded, setExpanded] = useState(false);
+  return <section aria-label="SUMO 實驗" className="space-y-3">
+    <div className="rounded-xl border border-border bg-card p-4 space-y-3">
+      <div className="flex flex-wrap items-center gap-3">
+        <ToolkitDownload />
+      </div>
+      <p className="text-sm text-muted-foreground">解壓工具包 → 啟動選單 → 選擇模型 ZIP → 執行實驗</p>
+      <details className="text-xs text-muted-foreground"><summary className="cursor-pointer w-fit">使用說明</summary><p className="mt-2">需安裝 Python 3.11 以上與 SUMO。Windows 執行 menu.bat，Linux 執行 sh menu.sh。模型 ZIP 保留壓縮狀態；工具包不含模型，同版本只需下載一次。完整操作見包內 README.md。</p></details>
+    </div>
+    <details className="rounded-xl border border-border bg-card p-3" onToggle={e => setExpanded(e.currentTarget.open)}>
+      <summary className="cursor-pointer text-sm font-medium">既有模擬紀錄</summary>
+      {expanded && <div className="mt-3"><SimulationHistory key={project.run || 'no-run'} project={project} /></div>}
+    </details>
+  </section>;
+}
+function SimulationHistory({ project }) {
   const run = project.run;
   const [revision, setRevision] = useState(0), [cap, setCap] = useState(null), [history, setHistory] = useState([]), [cursor, setCursor] = useState(null);
-  const [selected, setSelected] = useState(''), [error, setError] = useState(''), [loading, setLoading] = useState(true), [create, setCreate] = useState(false), [more, setMore] = useState(false);
+  const [selected, setSelected] = useState(''), [error, setError] = useState(''), [loading, setLoading] = useState(true), [more, setMore] = useState(false);
   useEffect(() => {
     const ac = new AbortController(); setLoading(true); setError(''); setCap(null);
     if (!run) { setError('此專案尚無分析結果。'); setLoading(false); return () => ac.abort(); }
@@ -21,15 +37,23 @@ export default function SumoSimulation({ project }) {
   }, [run, revision]);
   const updateHistory = useCallback(d => setHistory(rows => rows.some(r => r.simulation_id === d.simulation_id) ? rows.map(r => r.simulation_id === d.simulation_id ? d : r) : [d, ...rows]), []);
   const loadMore = async () => { setMore(true); try { const h = await sumoApi.history(run, cursor); if (h.items.some(x => x.run_id !== run)) throw new Error('來源分析不一致'); setHistory(rows => [...rows, ...h.items.filter(x => !rows.some(r => r.simulation_id === x.simulation_id))]); setCursor(h.next_cursor); } catch (e) { setError(sumoError(e)); } finally { setMore(false); } };
-  return <section aria-label="SUMO 模擬" className="space-y-4">
-    <div className={`${panel} flex flex-wrap items-center justify-between gap-3`}><div><h2 className="font-semibold">SUMO 現況模擬</h2><p className="text-xs text-muted-foreground">{project.name || project.title} · 分析 {run}</p></div><div className="flex flex-wrap gap-2"><button className={control} onClick={() => setRevision(x => x + 1)} disabled={loading}>重新整理</button><button className={`${control} bg-primary text-primary-foreground`} disabled={!cap?.available || !cap?.permissions?.can_create || !cap?.source_options?.some(s => s.ready)} onClick={() => setCreate(true)}>新增模擬</button></div></div>
-    {loading && <Notice>讀取模擬服務與歷史紀錄…</Notice>}{error && <p role="alert" className={`${panel} text-red-600`}>{error}</p>}
-    {cap && <><Issues items={cap.blockers} />{!selected && <Issues items={cap.warnings} />}<details className="text-sm"><summary className="cursor-pointer text-muted-foreground">來源檢查：{cap.source_options?.filter(s => s.ready).length || 0} 個可用匯出包</summary>{cap.source_options?.map(s => <div className="mt-2" key={s.source_artifact_id}><p className="break-all text-xs">{s.source_artifact_id} · {s.ready ? "可用" : "未就緒"}</p><Issues items={s.blockers} /><Issues items={s.warnings} /></div>)}</details>
-      <div className="flex flex-wrap gap-2 items-center"><label className="text-sm">實驗紀錄 <select aria-label="實驗紀錄" className={control} value={selected} onChange={e => setSelected(e.target.value)}><option value="">選擇實驗</option>{history.map(h => <option key={h.simulation_id} value={h.simulation_id}>{new Date(h.created_at).toLocaleString('zh-TW')} · {statusText(h.status)} · {h.simulation_id.slice(0, 8)}</option>)}</select></label>{cursor && <button className={control} disabled={more} onClick={loadMore}>{more ? '載入中…' : '較早紀錄'}</button>}</div>
-      {!selected && <Notice>尚未選擇實驗。來源檢查完成後可建立模擬。</Notice>}
+  const current = history.find(h => h.simulation_id === selected);
+  const multiple = history.length > 1 || Boolean(cursor);
+  const warnings = current?.warnings || cap?.warnings || [];
+  const estimatedNetwork = warnings.some(w => w.code === 'estimated_network');
+  return <section aria-label="模擬紀錄" className="space-y-3">
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-3 py-2">
+      <div className="flex flex-wrap items-center gap-3">
+        {multiple ? <label className="flex items-center gap-2 text-sm">實驗紀錄 <select aria-label="實驗紀錄" className={control} value={selected} onChange={e => setSelected(e.target.value)}>{!selected && <option value="">選擇實驗</option>}{history.map(h => <option key={h.simulation_id} value={h.simulation_id}>{new Date(h.created_at).toLocaleString('zh-TW', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false })} · {statusText(h.status)}</option>)}</select></label> : <span role="status" className="text-sm font-medium">{loading ? '載入中…' : current ? statusText(current.status) : '尚無實驗'}</span>}
+        {cursor && <button className={control} disabled={more} onClick={loadMore}>{more ? '載入中…' : '較早紀錄'}</button>}
+        {estimatedNetwork && <span className="text-xs text-amber-700">路網：影像推估</span>}
+      </div>
+      <div className="flex gap-2"><button className={control} onClick={() => setRevision(x => x + 1)} disabled={loading}>重新整理</button></div>
+    </div>
+    {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
+    {cap && <><Issues items={cap.blockers} />{!selected && <Issues items={cap.warnings?.filter(w => w.code !== 'estimated_network')} />}
       {selected && <Experiment key={selected} id={selected} run={run} cap={cap} revision={revision} onDetail={updateHistory} />}
     </>}
-    {create && cap && <CreateSimulation runId={run} capabilities={cap} onClose={() => setCreate(false)} onCreated={d => { setCreate(false); setSelected(d.simulation_id); setRevision(x => x + 1); }} />}
   </section>;
 }
 function Experiment({ id, run, cap, revision, onDetail }) {
@@ -59,9 +83,10 @@ function Experiment({ id, run, cap, revision, onDetail }) {
   }, [id, run, ready, refresh, revision]);
   const cancel = async () => { setCancelling(true); try { await sumoApi.cancel(id); setRefresh(x => x + 1); } catch (e) { setError(sumoError(e)); } finally { setCancelling(false); } };
   return <div className="space-y-3">{error && <div role="alert" className={`${panel} text-red-600`}>{error} <button className={control} onClick={() => setRefresh(x => x + 1)}>重試讀取</button></div>}
-    {!detail ? <Notice>讀取實驗…</Notice> : <><div className={`${panel} space-y-2`}><div className="flex justify-between gap-2"><strong>{statusText(detail.status)} · {phaseText(detail.phase)}</strong>{activeSimulation(detail.status) && cap.permissions.can_cancel && <button className={control} disabled={cancelling || detail.status === 'cancelling'} onClick={cancel}>取消實驗</button>}</div>
+    {!detail ? <Notice>讀取實驗…</Notice> : <>{activeSimulation(detail.status) && <div className="space-y-2"><div className="flex items-center justify-between gap-2"><span className="text-sm">{phaseText(detail.phase)}</span>{activeSimulation(detail.status) && cap.permissions.can_cancel && <button className={control} disabled={cancelling || detail.status === 'cancelling'} onClick={cancel}>取消實驗</button>}</div>
       {activeSimulation(detail.status) && <p className="text-sm">模擬時間 {fmt(detail.progress?.simulation_time_s)} / {fmt(detail.progress?.simulation_end_s)} 秒 · 已載入 {fmt(detail.progress?.loaded, 0)} · 已出發 {fmt(detail.progress?.departed, 0)} · 行駛中 {fmt(detail.progress?.running, 0)} · 等待 {fmt(detail.progress?.waiting, 0)} · 已到達 {fmt(detail.progress?.arrived, 0)}</p>}
-      {!results && <Issues items={detail.warnings} />}{detail.error && <p role="alert" className="text-sm text-red-600">{detail.error.message}（{detail.error.code}）</p>}</div>
+      </div>}
+      {!results && <Issues items={detail.warnings?.filter(w => w.code !== 'estimated_network')} />}{detail.error && <p role="alert" className="text-sm text-red-600">{detail.error.message}</p>}
       {ready && !results && !error && <Notice>載入場景及完整逐車比較…已讀取 {count} 輛</Notice>}
       {ready && results && <SimulationResults key={id} detail={detail} cap={cap} {...results} />}
     </>}

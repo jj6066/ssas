@@ -1,0 +1,10 @@
+{
+  "backup": "/var/www/ssas/deploy/backups/sumo-toolkit-ui-20261218-225417",
+  "assets": [
+    "/assets/index-CobvgksY.js",
+    "/assets/index-CJrS84cq.css",
+    "/assets/SUMO_Experiment_Toolkit-BZh-vfIS.zip"
+  ],
+  "zip_sha256": "a3a9bc6592e921e06b75c3a0e549634fc6002eb1e75dfd62df3125ed5cfabd99",
+  "status": "verified"
+}

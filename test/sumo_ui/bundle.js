@@ -24722,6 +24722,16 @@ var statusText = (status) => ({ queued: "\u6392\u968A\u4E2D", running: "\u57F7\u
 var phaseText = (phase) => ({ queued: "\u7B49\u5F85\u57F7\u884C", validating: "\u9A57\u8B49\u4F86\u6E90", simulating: "\u6A21\u64EC\u8ECA\u6D41", processing: "\u6574\u7406\u6BD4\u8F03\u7D50\u679C", completed: "\u5B8C\u6210", failed: "\u5931\u6557", cancelled: "\u5DF2\u53D6\u6D88" })[phase] || phase;
 var arrivalText = (status) => ({ not_departed: "\u672A\u9032\u5165", running_at_end: "\u7D50\u675F\u6642\u4ECD\u5728\u884C\u99DB", arrived: "\u5DF2\u5230\u9054", removed: "\u5DF2\u79FB\u9664" })[status] || "\u2014";
 var afterTime = (t) => t + Number.EPSILON * Math.max(1, Math.abs(t));
+function* trajectoryWindows(start, end, maximum) {
+  if (![start, end, maximum].every(isNumber) || maximum <= 0 || end <= start) throw new Error("\u7F3A\u5C11\u6709\u6548\u8ECC\u8DE1\u6642\u9593\u7BC4\u570D");
+  while (start < end) {
+    let next = Math.min(end, start + maximum);
+    if (next - start > maximum) next -= Number.EPSILON * Math.max(1, Math.abs(next));
+    if (!(next > start && next - start <= maximum)) throw new Error("\u8ECC\u8DE1\u6642\u9593\u5340\u9593\u7121\u6CD5\u5207\u5206");
+    yield [start, next];
+    start = next;
+  }
+}
 function timeline(scene) {
   const t = scene.time_basis;
   const values = [t.observed_begin_s, t.observed_end_s, t.simulated_begin_s, t.simulated_end_s].filter(isNumber);
@@ -27232,12 +27242,9 @@ function Replay({ id, scene, policy, maxWindow, selected, onSelect, seek, onTime
     }
     const load = async () => {
       const samples = [];
-      for (let i = Math.max(0, chunk - radius); i <= chunk + radius; i++) {
-        const start = range.start + i * maxWindow;
-        if (start > range.end) continue;
-        const end = Math.min(start + maxWindow, afterTime(range.end));
-        if (end > start) samples.push(...await getTrajectoryWindow(id, start, end, ac.signal));
-      }
+      const start = range.start + Math.max(0, chunk - radius) * maxWindow;
+      const end = Math.min(range.start + (chunk + radius + 1) * maxWindow, afterTime(range.end));
+      for (const [from, to] of trajectoryWindows(start, end, maxWindow)) samples.push(...await getTrajectoryWindow(id, from, to, ac.signal));
       ac.signal.throwIfAborted();
       setWindowData({ chunk, tracks: indexTracks(samples) });
     };
@@ -27460,7 +27467,7 @@ function SimulationResults({ detail, cap, scene, comparison, artifacts, vehicles
   const [time, setTime] = (0, import_react7.useState)(timeline(scene).start);
   const warnings = [...new Map([...detail.warnings || [], ...scene.warnings || [], ...comparison.warnings || []].map((w) => [w.code, w])).values()];
   return /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "space-y-4", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(Issues, { items: warnings }),
+    /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(Issues, { items: warnings.filter((w) => w.code !== "estimated_network") }),
     /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_19rem]", children: [
       /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: panel, children: /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(Replay, { id: detail.simulation_id, scene, policy: comparison.policy, maxWindow: cap.limits.max_window_s, selected, onSelect: select, seek, onTime: setTime }) }),
       /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("aside", { className: `${panel} space-y-3`, children: [
@@ -27477,12 +27484,15 @@ function SimulationResults({ detail, cap, scene, comparison, artifacts, vehicles
           ] }),
           /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("p", { className: "text-xs text-muted-foreground", children: arrivalText(row.arrival_status) }),
           /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("dl", { className: "space-y-2 text-sm", children: [["\u4F30\u8A08\u521D\u901F", `${formatNumber(isNumber(row.initial_speed_mps) ? row.initial_speed_mps * 3.6 : null)} km/h`], ["\u4F30\u8A08\u53D6\u6A23\u6642\u9593\u504F\u79FB", `${formatNumber(row.initial_speed_estimation_offset_s)} \u79D2`], ["\u9810\u5B9A\u9032\u5165\u6642\u9593", `${formatNumber(row.requested_depart_s)} \u79D2`], ["\u5BE6\u969B\u9032\u5165\u6642\u9593", `${formatNumber(row.actual_depart_s)} \u79D2`], ["\u9032\u5165\u5EF6\u9072", `${formatNumber(row.entry_delay_s)} \u79D2`], ["\u89C0\u6E2C\uFF0F\u6A21\u64EC\u65C5\u884C\u6642\u9593", `${formatNumber(row.observed_travel_time_s)} / ${formatNumber(row.simulated_travel_time_s)} \u79D2`], ["\u4F4D\u7F6E\uFF0F\u901F\u5EA6\u8986\u84CB\u7387", `${formatNumber(isNumber(row.position_coverage) ? row.position_coverage * 100 : null)}% / ${formatNumber(isNumber(row.speed_coverage) ? row.speed_coverage * 100 : null)}%`]].map(([k, v]) => /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "flex justify-between gap-2", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("dt", { className: "text-muted-foreground", children: k }),
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("dt", { className: "text-muted-foreground", children: [
+              k,
+              k === "\u89C0\u6E2C\uFF0F\u6A21\u64EC\u65C5\u884C\u6642\u9593" && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(TravelTimeNote, { reasons: row.comparison_reasons })
+            ] }),
             /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("dd", { className: "text-right tabular-nums", children: v })
           ] }, k)) }),
           /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("p", { className: "text-xs text-muted-foreground", children: "\u521D\u901F\u70BA\u7B2C\u4E00\u7B46\u6709\u6548\u901F\u5EA6\u7684\u4F30\u8A08\u503C\u3002" }),
           /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(SpeedChart, { id: detail.simulation_id, vehicle: row, maxWindow: cap.limits.max_window_s, time, onSeek: (t) => setSeek({ time: t }) }, selected),
-          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(Issues, { items: row.comparison_reasons })
+          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(Issues, { items: row.comparison_reasons?.filter((r) => !["observed_truncated", "simulated_truncated"].includes(r.code)) })
         ] }) : /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(Notice, { children: vehicleQuery.trim() ? "\u627E\u4E0D\u5230\u6B64\u8ECA\u865F" : "\u9EDE\u9078\u5834\u666F\u4E2D\u7684\u8ECA\u8F1B\uFF0C\u6216\u8F38\u5165\u8ECA\u865F\u3002" })
       ] })
     ] }),
@@ -27546,6 +27556,20 @@ function SimulationResults({ detail, cap, scene, comparison, artifacts, vehicles
         }) }),
         !artifacts.items?.length && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(Notice, { children: "\u6C92\u6709\u53EF\u4E0B\u8F09\u7684\u7D50\u679C\u6A94\u3002" })
       ] })
+    ] })
+  ] });
+}
+function TravelTimeNote({ reasons = [] }) {
+  const truncated = reasons.filter((r) => ["observed_truncated", "simulated_truncated"].includes(r.code));
+  if (!truncated.length) return null;
+  return /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("details", { className: "relative ml-1 inline-block align-middle", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("summary", { "aria-label": "\u65C5\u884C\u6642\u9593\u8AAA\u660E", className: "cursor-pointer list-none text-xs text-muted-foreground", children: "\u24D8" }),
+    /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "absolute left-0 top-full z-30 mt-1 w-52 rounded-md border border-border bg-card p-2 text-xs text-foreground shadow-lg", children: [
+      truncated.map((r) => /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("p", { children: [
+        r.code === "observed_truncated" ? "SSAS" : "SUMO",
+        "\uFF1A\u672A\u8A18\u9304\u5B8C\u6574\u9032\u51FA\u89C0\u6E2C\u5340\u7684\u904E\u7A0B\u3002"
+      ] }, r.code)),
+      /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("p", { children: "\u56E0\u6B64\u7121\u6CD5\u6BD4\u8F03\u5B8C\u6574\u65C5\u884C\u6642\u9593\uFF0C\u4EE5 \u2014 \u8868\u793A\u3002" })
     ] })
   ] });
 }
@@ -27623,12 +27647,7 @@ function SpeedChart({ id, vehicle, maxWindow, time, onSeek }) {
     const load = async () => {
       if (!(maxWindow > 0) || !Number.isFinite(start) || !Number.isFinite(end)) throw new Error("\u7F3A\u5C11\u9010\u8ECA\u6642\u9593\u7BC4\u570D");
       const samples = [];
-      let from = start;
-      do {
-        const to = Math.min(from + maxWindow, afterTime(end));
-        samples.push(...await getTrajectoryWindow(id, from, to, ac.signal, vehicle.vehicle_id));
-        from = to;
-      } while (from <= end);
+      for (const [from, to] of trajectoryWindows(start, afterTime(end), maxWindow)) samples.push(...await getTrajectoryWindow(id, from, to, ac.signal, vehicle.vehicle_id));
       ac.signal.throwIfAborted();
       setState({ tracks: indexTracks(samples), error: "" });
     };
@@ -27646,16 +27665,31 @@ function SpeedChart({ id, vehicle, maxWindow, time, onSeek }) {
   const values = [...state.tracks.values()].flat().map((p) => p.speed_mps).filter(isNumber);
   if (!values.length) return /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(Notice, { children: "\u6B64\u8ECA\u6C92\u6709\u6709\u6548\u901F\u5EA6\u3002" });
   const maximum = Math.max(...values) * 3.6 || 1;
-  const x = (t) => 28 + (t - start) / (end - start || 1) * 244, y = (v) => 128 - v * 3.6 / maximum * 108;
+  const x = (t) => 28 + (t - start) / (end - start || 1) * 244, y = (v) => 128 - v * 3.6 / maximum * 100;
   return /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { children: [
-    /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("p", { className: "text-xs text-muted-foreground", children: "\u901F\u5EA6 km/h \xB7 \u9EDE\u9078\u66F2\u7DDA\u79FB\u52D5\u6642\u9593" }),
-    /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("svg", { "aria-label": "\u89C0\u6E2C\u8207\u6A21\u64EC\u901F\u5EA6\u66F2\u7DDA", className: "w-full cursor-crosshair", viewBox: "0 0 290 160", onClick: (e) => {
+    /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "flex flex-wrap items-center justify-between gap-1 text-xs", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { className: "font-medium", children: "\u901F\u5EA6\u6BD4\u8F03" }),
+      /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("span", { className: "flex gap-2", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("span", { className: "inline-flex items-center gap-1", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { "aria-hidden": "true", className: "inline-block w-3 border-t-2", style: { borderColor: "#0284c7" } }),
+          "SSAS \u89C0\u6E2C"
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("span", { className: "inline-flex items-center gap-1", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { "aria-hidden": "true", className: "inline-block w-3 border-t-2", style: { borderColor: "#ea580c" } }),
+          "SUMO \u6A21\u64EC"
+        ] })
+      ] })
+    ] }),
+    /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("svg", { role: "img", "aria-label": "\u901F\u5EA6\u6BD4\u8F03\uFF1AX \u8EF8\u70BA\u7269\u7406\u6642\u9593\uFF08\u79D2\uFF09\uFF0CY \u8EF8\u70BA\u901F\u5EA6\uFF08km/h\uFF09\uFF1B\u85CD\u7DDA\u70BA SSAS \u89C0\u6E2C\uFF0C\u6A58\u7DDA\u70BA SUMO \u6A21\u64EC", className: "w-full cursor-crosshair", viewBox: "0 0 290 180", onClick: (e) => {
       const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(e.currentTarget.getScreenCTM().inverse());
       onSeek(start + Math.max(0, Math.min(1, (p.x - 28) / 244)) * (end - start));
     }, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("path", { d: "M28 16V128H272", fill: "none", stroke: "#94a3b8" }),
-      /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("text", { x: "2", y: "20", fontSize: "10", fill: "currentColor", children: formatNumber(maximum, 0) }),
-      /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("text", { x: "8", y: "130", fontSize: "10", fill: "currentColor", children: "0" }),
+      /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("title", { children: "\u9EDE\u9078\u66F2\u7DDA\u79FB\u52D5\u6642\u9593" }),
+      /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("text", { x: "28", y: "13", fontSize: "10", fill: "currentColor", children: "\u901F\u5EA6\uFF08km/h\uFF09" }),
+      /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("text", { x: "150", y: "173", textAnchor: "middle", fontSize: "10", fill: "currentColor", children: "\u7269\u7406\u6642\u9593\uFF08\u79D2\uFF09" }),
+      /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("path", { d: "M28 24V128H272", fill: "none", stroke: "#94a3b8" }),
+      /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("text", { x: "24", y: "31", textAnchor: "end", fontSize: "10", fill: "currentColor", children: formatNumber(maximum, 0) }),
+      /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("text", { x: "24", y: "130", textAnchor: "end", fontSize: "10", fill: "currentColor", children: "0" }),
       [...state.tracks.entries()].flatMap(([key, points]) => chartSegments(points).map((segment, i) => {
         let open = false;
         const d = segment.map((p) => {
@@ -27670,7 +27704,7 @@ function SpeedChart({ id, vehicle, maxWindow, time, onSeek }) {
         return /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("path", { d, fill: "none", stroke: key.startsWith("observed:") ? "#0284c7" : "#ea580c", strokeWidth: "2" }, `${key}:${i}`);
       })),
       [...state.tracks.entries()].flatMap(([key, points]) => points.filter((p) => isNumber(p.speed_mps)).map((p) => /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("circle", { cx: x(p.time_s), cy: y(p.speed_mps), r: "1.5", fill: key.startsWith("observed:") ? "#0284c7" : "#ea580c" }, `${key}:${p.time_s}`))),
-      time >= start && time <= end && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("path", { d: `M${x(time)} 16V128`, stroke: "#64748b", strokeDasharray: "3 3" }),
+      time >= start && time <= end && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("path", { d: `M${x(time)} 24V128`, stroke: "#64748b", strokeDasharray: "3 3" }),
       /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("text", { x: "28", y: "150", fontSize: "10", fill: "currentColor", children: [
         formatNumber(start),
         " s"
@@ -27727,59 +27761,36 @@ function SumoSimulation({ project }) {
       setMore(false);
     }
   };
-  return /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("section", { "aria-label": "SUMO \u6A21\u64EC", className: "space-y-4", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: `${panel} flex flex-wrap items-center justify-between gap-3`, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("h2", { className: "font-semibold", children: "SUMO \u73FE\u6CC1\u6A21\u64EC" }),
-        /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("p", { className: "text-xs text-muted-foreground", children: [
-          project.name || project.title,
-          " \xB7 \u5206\u6790 ",
-          run
-        ] })
+  const current = history.find((h) => h.simulation_id === selected);
+  const multiple = history.length > 1 || Boolean(cursor);
+  const warnings = current?.warnings || cap?.warnings || [];
+  const estimatedNetwork = warnings.some((w) => w.code === "estimated_network");
+  return /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("section", { "aria-label": "SUMO \u6A21\u64EC", className: "space-y-3", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-3 py-2", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "flex flex-wrap items-center gap-3", children: [
+        multiple ? /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("label", { className: "flex items-center gap-2 text-sm", children: [
+          "\u5BE6\u9A57\u7D00\u9304 ",
+          /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("select", { "aria-label": "\u5BE6\u9A57\u7D00\u9304", className: control, value: selected, onChange: (e) => setSelected(e.target.value), children: [
+            !selected && /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("option", { value: "", children: "\u9078\u64C7\u5BE6\u9A57" }),
+            history.map((h) => /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("option", { value: h.simulation_id, children: [
+              new Date(h.created_at).toLocaleString("zh-TW", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false }),
+              " \xB7 ",
+              statusText(h.status)
+            ] }, h.simulation_id))
+          ] })
+        ] }) : /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { role: "status", className: "text-sm font-medium", children: loading ? "\u8F09\u5165\u4E2D\u2026" : current ? statusText(current.status) : "\u5C1A\u7121\u5BE6\u9A57" }),
+        cursor && /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("button", { className: control, disabled: more, onClick: loadMore, children: more ? "\u8F09\u5165\u4E2D\u2026" : "\u8F03\u65E9\u7D00\u9304" }),
+        estimatedNetwork && /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: "text-xs text-amber-700", children: "\u8DEF\u7DB2\uFF1A\u5F71\u50CF\u63A8\u4F30" })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "flex flex-wrap gap-2", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "flex gap-2", children: [
         /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("button", { className: control, onClick: () => setRevision((x) => x + 1), disabled: loading, children: "\u91CD\u65B0\u6574\u7406" }),
         /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("button", { className: `${control} bg-primary text-primary-foreground`, disabled: !cap?.available || !cap?.permissions?.can_create || !cap?.source_options?.some((s) => s.ready), onClick: () => setCreate(true), children: "\u65B0\u589E\u6A21\u64EC" })
       ] })
     ] }),
-    loading && /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Notice, { children: "\u8B80\u53D6\u6A21\u64EC\u670D\u52D9\u8207\u6B77\u53F2\u7D00\u9304\u2026" }),
-    error && /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("p", { role: "alert", className: `${panel} text-red-600`, children: error }),
+    error && /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("p", { role: "alert", className: "text-sm text-red-600", children: error }),
     cap && /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(import_jsx_runtime13.Fragment, { children: [
       /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Issues, { items: cap.blockers }),
-      !selected && /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Issues, { items: cap.warnings }),
-      /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("details", { className: "text-sm", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("summary", { className: "cursor-pointer text-muted-foreground", children: [
-          "\u4F86\u6E90\u6AA2\u67E5\uFF1A",
-          cap.source_options?.filter((s) => s.ready).length || 0,
-          " \u500B\u53EF\u7528\u532F\u51FA\u5305"
-        ] }),
-        cap.source_options?.map((s) => /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "mt-2", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("p", { className: "break-all text-xs", children: [
-            s.source_artifact_id,
-            " \xB7 ",
-            s.ready ? "\u53EF\u7528" : "\u672A\u5C31\u7DD2"
-          ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Issues, { items: s.blockers }),
-          /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Issues, { items: s.warnings })
-        ] }, s.source_artifact_id))
-      ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "flex flex-wrap gap-2 items-center", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("label", { className: "text-sm", children: [
-          "\u5BE6\u9A57\u7D00\u9304 ",
-          /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("select", { "aria-label": "\u5BE6\u9A57\u7D00\u9304", className: control, value: selected, onChange: (e) => setSelected(e.target.value), children: [
-            /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("option", { value: "", children: "\u9078\u64C7\u5BE6\u9A57" }),
-            history.map((h) => /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("option", { value: h.simulation_id, children: [
-              new Date(h.created_at).toLocaleString("zh-TW"),
-              " \xB7 ",
-              statusText(h.status),
-              " \xB7 ",
-              h.simulation_id.slice(0, 8)
-            ] }, h.simulation_id))
-          ] })
-        ] }),
-        cursor && /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("button", { className: control, disabled: more, onClick: loadMore, children: more ? "\u8F09\u5165\u4E2D\u2026" : "\u8F03\u65E9\u7D00\u9304" })
-      ] }),
-      !selected && /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Notice, { children: "\u5C1A\u672A\u9078\u64C7\u5BE6\u9A57\u3002\u4F86\u6E90\u6AA2\u67E5\u5B8C\u6210\u5F8C\u53EF\u5EFA\u7ACB\u6A21\u64EC\u3002" }),
+      !selected && /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Issues, { items: cap.warnings?.filter((w) => w.code !== "estimated_network") }),
       selected && /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Experiment, { id: selected, run, cap, revision, onDetail: updateHistory }, selected)
     ] }),
     create && cap && /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(CreateSimulation, { runId: run, capabilities: cap, onClose: () => setCreate(false), onCreated: (d) => {
@@ -27850,13 +27861,9 @@ function Experiment({ id, run, cap, revision, onDetail }) {
       /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("button", { className: control, onClick: () => setRefresh((x) => x + 1), children: "\u91CD\u8A66\u8B80\u53D6" })
     ] }),
     !detail ? /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Notice, { children: "\u8B80\u53D6\u5BE6\u9A57\u2026" }) : /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(import_jsx_runtime13.Fragment, { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: `${panel} space-y-2`, children: [
-        /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "flex justify-between gap-2", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("strong", { children: [
-            statusText(detail.status),
-            " \xB7 ",
-            phaseText(detail.phase)
-          ] }),
+      activeSimulation(detail.status) && /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "space-y-2", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "flex items-center justify-between gap-2", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: "text-sm", children: phaseText(detail.phase) }),
           activeSimulation(detail.status) && cap.permissions.can_cancel && /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("button", { className: control, disabled: cancelling || detail.status === "cancelling", onClick: cancel, children: "\u53D6\u6D88\u5BE6\u9A57" })
         ] }),
         activeSimulation(detail.status) && /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("p", { className: "text-sm", children: [
@@ -27874,15 +27881,10 @@ function Experiment({ id, run, cap, revision, onDetail }) {
           formatNumber(detail.progress?.waiting, 0),
           " \xB7 \u5DF2\u5230\u9054 ",
           formatNumber(detail.progress?.arrived, 0)
-        ] }),
-        !results && /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Issues, { items: detail.warnings }),
-        detail.error && /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("p", { role: "alert", className: "text-sm text-red-600", children: [
-          detail.error.message,
-          "\uFF08",
-          detail.error.code,
-          "\uFF09"
         ] })
       ] }),
+      !results && /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Issues, { items: detail.warnings?.filter((w) => w.code !== "estimated_network") }),
+      detail.error && /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("p", { role: "alert", className: "text-sm text-red-600", children: detail.error.message }),
       ready && !results && !error && /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(Notice, { children: [
         "\u8F09\u5165\u5834\u666F\u53CA\u5B8C\u6574\u9010\u8ECA\u6BD4\u8F03\u2026\u5DF2\u8B80\u53D6 ",
         count3,
@@ -27899,6 +27901,14 @@ var responses_default = { run_id: "dd1c9bd2-4fce-4964-bf6e-a9e27afbfa3d", capabi
 // test/sumo_ui/entry.jsx
 var params = new URLSearchParams(location.search);
 var scenario = params.get("scenario") || "success";
+if (scenario === "multiple") {
+  const older = { ...responses_default.detail, simulation_id: "fixture-older-experiment", created_at: "2026-12-16T12:00:00+08:00" };
+  responses_default.history.items.push(older);
+}
+if (scenario === "decimal") {
+  responses_default.scene.time_basis = { kind: "physical_time_seconds", observed_begin_s: 0.400032, observed_end_s: 416, simulated_begin_s: 0.4, simulated_end_s: 438 };
+  responses_default.capabilities.limits.max_window_s = 60;
+}
 var posted = false;
 var failedOnce = false;
 var cancelled = false;
@@ -27928,6 +27938,7 @@ window.fetch = async (url, options = {}) => {
   }
   if (u.pathname.endsWith("/sumo-simulations")) return json(scenario === "retry" && !posted ? { items: [], next_cursor: null } : responses_default.history);
   const part = u.pathname.split("/").at(-1);
+  if (part === "fixture-older-experiment") return json({ ...responses_default.detail, simulation_id: part, status: "cancelled", phase: "cancelled", results_ready: false });
   if (part === responses_default.detail.simulation_id) return json(cancelled ? { ...responses_default.queued, status: "cancelled", phase: "cancelled", poll_after_ms: null } : scenario === "running" || posted ? responses_default.queued : responses_default.detail);
   if (["scene", "comparison", "artifacts"].includes(part)) return json(responses_default[part]);
   if (part === "vehicles") {
@@ -27936,6 +27947,7 @@ window.fetch = async (url, options = {}) => {
   }
   if (part === "trajectories") {
     const start = Number(u.searchParams.get("start_s")), end = Number(u.searchParams.get("end_s")), vid = u.searchParams.get("vehicle_id");
+    if (!(end > start && end - start <= responses_default.capabilities.limits.max_window_s)) return json({ detail: { code: "invalid_window", message: "\u7269\u7406\u6642\u9593\u5340\u9593\u7121\u6548" } }, 422);
     const points = responses_default.samples.filter((p) => p.time_s >= start && p.time_s < end && (!vid || p.vehicle_id === vid));
     const offset = Number(u.searchParams.get("cursor") || 0), size = 13, next = offset + size < points.length ? String(offset + size) : null;
     return json({ simulation_id: responses_default.detail.simulation_id, source: "both", start_s: start, end_s: end, samples: points.slice(offset, offset + size), next_cursor: next, complete: !next });

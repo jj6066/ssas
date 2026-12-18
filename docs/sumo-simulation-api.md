@@ -216,3 +216,7 @@ Artifacts端點回 `{simulation_id,items:[{id,simulation_id,artifact_type,filena
 - 時間：不同影片FPS、非零起始物理秒、缺速度、斷軌、延遲插入；不補0、不外插；旅行時間有截尾或缺邊界證據回null。
 - 分頁：跨頁無重複／漏點，密集同時間點、空區間、車號篩選、大資料量；未完整頁面不得顯示成完整車流。
 - 回放：完成後才發布；切換實驗不殘留舊資料；檔案可下載且符合雜湊；原DB軌跡與既有Run artifacts不變。
+
+## 觀測重播擴充（2026-12-18）
+
+新增獨立 `observed_replay` 模式，請求、差異語義與限制見 [觀測重播API](sumo-observed-replay-api.md)。原 `routes`／`flows` 保持自由模擬；不得將自由模擬結果當作觀測同步重播。

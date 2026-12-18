@@ -4,7 +4,7 @@ import {createRequire} from 'node:module';
 const require=createRequire(new URL('../frontend/package.json',import.meta.url));
 const {build}=require('esbuild');
 async function module(path){const b=await build({entryPoints:[path],bundle:true,write:false,format:'esm',platform:'node'});return import(`data:text/javascript;base64,${Buffer.from(b.outputFiles[0].text).toString('base64')}`);}
-const {positionAt,indexTracks,sortVehicles,chartSegments,formatNumber,afterTime,vehicleLabel,sceneLabelKeys}=await module('frontend/src/lib/sumoPlayback.js');
+const {trajectoryWindows,positionAt,indexTracks,sortVehicles,chartSegments,formatNumber,afterTime,vehicleLabel,sceneLabelKeys}=await module('frontend/src/lib/sumoPlayback.js');
 const {collectPages,getTrajectoryWindow,sumoApi,artifactLink}=await module('frontend/src/api/sumoSimulation.js');
 const policy={max_observed_gap_s:1,max_simulated_gap_s:.5};
 const point=(time,x,extra={})=>({source:'observed',vehicle_id:'1',segment_id:'a',time_s:time,x_m:x,y_m:0,heading_rad:0,speed_mps:4,...extra});
@@ -42,3 +42,14 @@ const payload={source_token:'original',seed:42};handler=()=>json({simulation_id:
 const n=calls.length;handler=()=>json({detail:{code:'source_not_ready',message:'尚未檢查'}},409);await assert.rejects(sumoApi.create('run',payload,'key-1'),/尚未檢查/);assert.equal(calls.length,n+1);
 assert.equal(artifactLink({content_url:'https://other/file'}),null);assert.equal(artifactLink({content_url:'/api/artifacts/abc/content'}),'/api/artifacts/abc/content');
 console.log('SUMO playback and mocked HTTP contract checks passed.');
+
+// Regression: decimal origins can exceed an exact 60-second API cap on subtraction.
+assert.ok(120.4 - 60.4 > 60);
+for (const [start, end, cap] of [[0.4, afterTime(438), 60], [60.4,120.4,60], [0.400032,afterTime(416),60], [1,afterTime(1),60], [0,afterTime(120),60]]) {
+ const windows=[...trajectoryWindows(start,end,cap)];
+ assert.equal(windows[0][0],start); assert.equal(windows.at(-1)[1],end);
+ windows.forEach(([a,b],i)=>{assert.ok(b>a && b-a<=cap);if(i)assert.equal(a,windows[i-1][1]);});
+ const samples=[start,end-Number.EPSILON*Math.max(1,Math.abs(end)),...windows.slice(1).map(w=>w[0])];
+ for(const t of samples) assert.equal(windows.filter(([a,b])=>t>=a&&t<b).length,1);
+}
+console.log('Decimal time-window continuity and strict API limit checks passed.');

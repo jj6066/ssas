@@ -29,7 +29,7 @@ const TABS = [
   { key: "conflicts", icon: CarFront, label: "安全衝突" },
   { key: "conflict-zones", icon: MapPinned, label: "衝突區域" },
   { key: "surrogate", icon: LineChart, label: "替代安全指標" },
-  { key: "sumo", icon: Route, label: "SUMO 模擬" },
+  { key: "sumo", icon: Route, label: "SUMO 實驗" },
   { key: "report", icon: FileBarChart, label: "分析報告" },
 ];
 
@@ -46,6 +46,7 @@ export default function ProjectWorkspace({ site, project, onEditCalibration }) {
       onBirdEyeStyleChange: setBackground,
     };
   }, [project, background]);
+  const [overviewControls, setOverviewControls] = useState(null);
   const [tab, setTab] = useState("overview");
   const [conflictTarget, setConflictTarget] = useState(null);
 
@@ -56,14 +57,15 @@ export default function ProjectWorkspace({ site, project, onEditCalibration }) {
 
   return (
     <div className="space-y-5">
-      <section aria-label="模擬格式匯出" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-4 shadow-soft">
-        <h2 className="text-sm font-semibold">模擬格式匯出</h2>
+      <section aria-label={project.name} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-4 shadow-soft">
+        <h2 className="text-sm font-semibold">{project.name}</h2>
         <div className="grid w-full grid-cols-2 gap-3 sm:w-auto">
           <SumoExportButton key={`sumo-${project.run || "no-run"}`} runId={project.run} />
           <VissimExportButton key={`vissim-${project.run || "no-run"}`} runId={project.run} />
         </div>
       </section>
-      <nav aria-label="專案分析結果" className="flex flex-wrap gap-1 rounded-xl border border-border bg-card p-1.5 shadow-soft">
+      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-card p-1.5 shadow-soft">
+      <nav aria-label="專案分析結果" className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto whitespace-nowrap">
         {TABS.map((item) => {
           const Icon = item.icon;
           return (
@@ -71,7 +73,7 @@ export default function ProjectWorkspace({ site, project, onEditCalibration }) {
               key={item.key}
               onClick={() => setTab(item.key)}
               className={cn(
-                "flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+                "flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
                 tab === item.key ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground"
               )}
             >
@@ -79,15 +81,16 @@ export default function ProjectWorkspace({ site, project, onEditCalibration }) {
             </button>
           );
         })}
-        <span className="mx-1 hidden w-px bg-border sm:block" />
-        <button onClick={onEditCalibration} className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
+        <span className="mx-1 hidden h-8 w-px shrink-0 bg-border sm:block" />
+        <button onClick={onEditCalibration} className="flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
           <Crosshair className="h-4 w-4" /> Calibration v1
         </button>
       </nav>
+      <div ref={setOverviewControls} className={tab === "overview" ? "max-w-full shrink-0" : "hidden"} />
+      {["video", "traffic", "conflicts", "conflict-zones"].includes(tab) && <BirdEyeBackgroundSelector project={displayProject} compact />}
+      </div>
 
-      {["video", "traffic", "conflicts", "conflict-zones"].includes(tab) && <BirdEyeBackgroundSelector project={displayProject} />}
-
-      {tab === "overview" && <AnalysisOverview project={displayProject} onOpenTab={setTab} />}
+      {tab === "overview" && <AnalysisOverview project={displayProject} onOpenTab={setTab} controlsTarget={overviewControls} />}
       {tab === "video" && <VideoTrajectory project={displayProject} />}
       {tab === "traffic" && <TrafficAnalysis project={displayProject} site={site} />}
       {tab === "conflicts" && <ConflictAnalysis project={displayProject} targetEvent={conflictTarget} />}

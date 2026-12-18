@@ -1,0 +1,16 @@
+{
+  "run_id": "62ff8bdd-ef84-4875-88ab-2723c7ff9077",
+  "simulation_id": "973c0e25-9f25-4c2c-9653-8ab2db6c6f29",
+  "vehicle_ids": [
+    117,
+    118
+  ],
+  "output": "test/sumo_replay_audit/current",
+  "sumo_home": "/usr/share/sumo",
+  "sumo_binary": "/usr/bin/sumo",
+  "step_s": 0.001,
+  "speed_mode": 96,
+  "lane_change_mode": 0,
+  "keep_route": 2,
+  "interpolation": "linear-consecutive-frames"
+}

@@ -1,0 +1,22 @@
+<net version="1.20" junctionCornerDetail="5" limitTurnSpeed="5.50">
+
+    <location netOffset="0.00,0.00" convBoundary="6.42,0.00,25.14,64.11" origBoundary="2.42,0.00,29.77,64.11" projParameter="!" />
+
+    <edge id="down" from="down_from" to="down_to" priority="-1" spreadType="center">
+        <lane id="down_0" index="0" speed="35.79" length="64.15" width="2.18" customShape="1" shape="3.32,64.17 2.42,0.00" />
+        <lane id="down_1" index="1" speed="35.79" length="64.15" width="2.97" customShape="1" shape="5.90,64.13 4.99,0.00" />
+        <lane id="down_2" index="2" speed="35.79" length="64.15" width="2.48" customShape="1" shape="8.62,64.11 7.72,-0.02" />
+        <lane id="down_3" index="3" speed="35.79" length="64.15" width="3.20" customShape="1" shape="11.47,64.11 10.56,-0.06" />
+    </edge>
+    <edge id="up" from="up_from" to="up_to" priority="-1" spreadType="center">
+        <lane id="up_0" index="0" speed="35.79" length="64.16" width="6.10" customShape="1" shape="28.87,-0.07 29.77,64.11" />
+        <lane id="up_1" index="1" speed="35.79" length="64.16" width="3.69" customShape="1" shape="23.97,0.00 24.87,64.11" />
+        <lane id="up_2" index="2" speed="35.79" length="64.16" width="4.48" customShape="1" shape="19.88,0.00 20.79,64.17" />
+    </edge>
+
+    <junction id="down_from" type="dead_end" x="7.33" y="64.11" incLanes="" intLanes="" shape="13.07,64.03 2.23,64.18" />
+    <junction id="down_to" type="dead_end" x="6.42" y="0.00" incLanes="down_0 down_1 down_2 down_3" intLanes="" shape="1.33,0.07 12.16,-0.08" />
+    <junction id="up_from" type="dead_end" x="24.24" y="0.00" incLanes="" intLanes="" shape="17.64,0.09 31.92,-0.11" />
+    <junction id="up_to" type="dead_end" x="25.14" y="64.11" incLanes="up_0 up_1 up_2" intLanes="" shape="32.82,64.00 18.55,64.20" />
+
+</net>

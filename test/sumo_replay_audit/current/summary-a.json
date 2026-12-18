@@ -1,0 +1,190 @@
+{
+  "version": [
+    22,
+    "SUMO 1.27.1"
+  ],
+  "engine_command": [
+    "/usr/bin/sumo",
+    "--net-file",
+    "/var/www/ssas/test/sumo_replay_audit/current/net.xml",
+    "--begin",
+    "62.038000000000004",
+    "--route-files",
+    "/var/www/ssas/test/sumo_replay_audit/current/types.xml",
+    "--step-length",
+    "0.001",
+    "--seed",
+    "42",
+    "--no-step-log",
+    "--collision.action",
+    "none",
+    "--time-to-teleport",
+    "-1",
+    "--precision",
+    "15",
+    "--fcd-output",
+    "/var/www/ssas/test/sumo_replay_audit/current/replay-a.fcd.xml",
+    "--error-log",
+    "/var/www/ssas/test/sumo_replay_audit/current/replay-a.log",
+    "--xml-validation",
+    "never"
+  ],
+  "original_type_dimensions": {
+    "passenger": {
+      "length_m": 4.5,
+      "width_m": 1.8
+    },
+    "motorcycle": {
+      "length_m": 2.1,
+      "width_m": 0.9
+    },
+    "bus": {
+      "length_m": 12.0,
+      "width_m": 2.5
+    },
+    "truck": {
+      "length_m": 8.0,
+      "width_m": 2.4
+    }
+  },
+  "missing_engine_samples": [],
+  "extra_engine_samples": [],
+  "vehicles": {
+    "117": {
+      "observation_samples": 176,
+      "engine_samples": 5834,
+      "source_first_s": 62.038304,
+      "source_last_s": 67.872105,
+      "engine_first_s": 62.039,
+      "engine_last_s": 67.872,
+      "entry_time_delta_s": 0.0006960000000049149,
+      "exit_time_delta_s": -0.00010500000000490672,
+      "source_null_speed_count": 6,
+      "unpaired_original_samples": 2,
+      "same_time_position_m": {
+        "n": 174,
+        "rmse": 0.00020394456515051014,
+        "maximum": 0.0006477048146397137,
+        "mean": 0.0001593563445364956
+      },
+      "same_time_heading_rad": {
+        "n": 174,
+        "rmse": 6.4325279347528655e-06,
+        "maximum": 2.2272779489851402e-05,
+        "mean": 3.6664401372860023e-06
+      },
+      "commanded_position_m": {
+        "n": 5834,
+        "rmse": 2.102373381044254e-15,
+        "maximum": 7.32410687763558e-15,
+        "mean": 1.3585701739061174e-15
+      },
+      "commanded_heading_rad": {
+        "n": 5834,
+        "rmse": 3.0191675917495653e-16,
+        "maximum": 8.881784197001252e-16,
+        "mean": 2.1367130820176994e-16
+      },
+      "length_error_m": {
+        "n": 5834,
+        "rmse": 0.0,
+        "maximum": 0.0,
+        "mean": 0.0
+      },
+      "width_error_m": {
+        "n": 5834,
+        "rmse": 0.0,
+        "maximum": 0.0,
+        "mean": 0.0
+      },
+      "valid_speed_error_mps": {
+        "n": 5634,
+        "rmse": 0.0,
+        "maximum": 0.0,
+        "mean": 0.0
+      },
+      "engine_time_error_s": {
+        "n": 5834,
+        "rmse": 4.003386151895103e-15,
+        "maximum": 1.4210854715202004e-14,
+        "mean": 1.3494709482725248e-15
+      }
+    },
+    "118": {
+      "observation_samples": 98,
+      "engine_samples": 3233,
+      "source_first_s": 62.638352,
+      "source_last_s": 65.871945,
+      "engine_first_s": 62.639,
+      "engine_last_s": 65.871,
+      "entry_time_delta_s": 0.000648000000005311,
+      "exit_time_delta_s": -0.000945000000001528,
+      "source_null_speed_count": 6,
+      "unpaired_original_samples": 2,
+      "same_time_position_m": {
+        "n": 96,
+        "rmse": 0.0003339798377386067,
+        "maximum": 0.001271450333716093,
+        "mean": 0.00023088440316235885
+      },
+      "same_time_heading_rad": {
+        "n": 96,
+        "rmse": 4.5703132729940024e-06,
+        "maximum": 1.6783497046146678e-05,
+        "mean": 2.829537518322008e-06
+      },
+      "commanded_position_m": {
+        "n": 3233,
+        "rmse": 2.758650846129122e-15,
+        "maximum": 8.545111909127925e-15,
+        "mean": 1.7795943725082383e-15
+      },
+      "commanded_heading_rad": {
+        "n": 3233,
+        "rmse": 4.522726601417431e-16,
+        "maximum": 1.9984014443252818e-15,
+        "mean": 2.76851779292546e-16
+      },
+      "length_error_m": {
+        "n": 3233,
+        "rmse": 0.0,
+        "maximum": 0.0,
+        "mean": 0.0
+      },
+      "width_error_m": {
+        "n": 3233,
+        "rmse": 0.0,
+        "maximum": 0.0,
+        "mean": 0.0
+      },
+      "valid_speed_error_mps": {
+        "n": 3033,
+        "rmse": 0.0,
+        "maximum": 0.0,
+        "mean": 0.0
+      },
+      "engine_time_error_s": {
+        "n": 3233,
+        "rmse": 3.89601377698347e-15,
+        "maximum": 1.4210854715202004e-14,
+        "mean": 1.3450422341020146e-15
+      }
+    }
+  },
+  "fcd_crosscheck": {
+    "samples": 9067,
+    "unmatched": 0,
+    "position_m": {
+      "n": 9067,
+      "rmse": 1.9983647100175055e-16,
+      "maximum": 3.552713678800501e-15,
+      "mean": 4.3003234393774673e-17
+    },
+    "heading_rad": {
+      "n": 9067,
+      "rmse": 2.3318919200516015e-18,
+      "maximum": 2.220446049250313e-16,
+      "mean": 2.4489313436090362e-20
+    }
+  }
+}

@@ -3,6 +3,8 @@ import {createRoot} from 'react-dom/client';
 import SumoSimulation from '../../frontend/src/components/sites/project/SumoSimulation';
 import data from './responses.json';
 const params=new URLSearchParams(location.search), scenario=params.get('scenario')||'success';
+if(scenario==='multiple'){const older={...data.detail,simulation_id:'fixture-older-experiment',created_at:'2026-12-16T12:00:00+08:00'};data.history.items.push(older);}
+if(scenario==='decimal'){data.scene.time_basis={kind:'physical_time_seconds',observed_begin_s:0.400032,observed_end_s:416,simulated_begin_s:0.4,simulated_end_s:438};data.capabilities.limits.max_window_s=60;}
 let posted=false, failedOnce=false, cancelled=false, firstPost=null;
 const json=(body,status=200)=>new Response(JSON.stringify(body),{status,headers:{'content-type':'application/json'}});
 const record=[];
@@ -19,11 +21,13 @@ window.fetch=async(url,options={})=>{
  }
  if(u.pathname.endsWith('/sumo-simulations'))return json(scenario==='retry'&&!posted?{items:[],next_cursor:null}:data.history);
  const part=u.pathname.split('/').at(-1);
+ if(part==='fixture-older-experiment')return json({...data.detail,simulation_id:part,status:'cancelled',phase:'cancelled',results_ready:false});
  if(part===data.detail.simulation_id)return json(cancelled?{...data.queued,status:'cancelled',phase:'cancelled',poll_after_ms:null}:scenario==='running'||posted?data.queued:data.detail);
  if(['scene','comparison','artifacts'].includes(part))return json(data[part]);
  if(part==='vehicles') { const page=Number(u.searchParams.get('cursor')||0);return json({items:data.vehicles.items.slice(page,page+1),next_cursor:page+1<data.vehicles.items.length?String(page+1):null}); }
  if(part==='trajectories'){
   const start=Number(u.searchParams.get('start_s')),end=Number(u.searchParams.get('end_s')),vid=u.searchParams.get('vehicle_id');
+  if(!(end>start && end-start<=data.capabilities.limits.max_window_s))return json({detail:{code:'invalid_window',message:'物理時間區間無效'}},422);
   const points=data.samples.filter(p=>p.time_s>=start&&p.time_s<end&&(!vid||p.vehicle_id===vid));
   const offset=Number(u.searchParams.get('cursor')||0),size=13,next=offset+size<points.length?String(offset+size):null;
   return json({simulation_id:data.detail.simulation_id,source:'both',start_s:start,end_s:end,samples:points.slice(offset,offset+size),next_cursor:next,complete:!next});
